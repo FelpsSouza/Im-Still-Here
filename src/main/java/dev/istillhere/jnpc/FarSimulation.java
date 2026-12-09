@@ -420,7 +420,8 @@ public final class FarSimulation {
 		JnpcManager.saveNow(server);
 		jnpc.markLeavingForFar();
 		IStillHere.LOGGER.info("JNPC of {} has no real player nearby: leaving the world as data at {} in {} ({})",
-				jnpc.getPlainTextName(), pos.pos().toShortString(), pos.dimension().identifier(),
+				// O lugar da ficha (far.farPos): depois de um Pedido de Socorro da situação B é o lugar de antes.
+				jnpc.getPlainTextName(), far.farPos().orElse(pos).pos().toShortString(), far.farPos().orElse(pos).dimension().identifier(),
 				endsAt > 0L ? "predicted end in " + (endsAt - now) / 1200L + " min" : "no end predicted");
 		jnpc.connection.disconnect(Component.literal("Longe dos jogadores"));
 	}
