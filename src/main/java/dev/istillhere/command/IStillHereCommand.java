@@ -6,6 +6,8 @@
  *   /istillhere <área> <chave> [valor] -> mostra ou altera a configuração (ver ConfigCommand)
  *   /istillhere debug event <número> [jogador] -> força o evento N da Fase 6 perto de quem digitou (hoje só
  *                                       o 1, Pedido de Socorro; sem jogador, usa o primeiro JNPC longe)
+ *   /istillhere debug resurrect <jogador> -> traz de volta um JNPC morto, onde ele morreu (sem desfazer a
+ *                                       punição; o TAB sugere os mortos)
  *   /istillhere debug walk <jogador> <x y z> -> manda o JNPC andar até um bloco (teste do movimento)
  *   /istillhere debug restart <jogador> -> relê o livro do JNPC e recomeça as tarefas da primeira linha
  *   /istillhere debug hunger <jogador> <0-20> -> muda a fome do JNPC (testar comer e "sem comida")
@@ -72,6 +74,7 @@ import dev.istillhere.data.ModAttachments;
 import dev.istillhere.book.ToDoListBook;
 import dev.istillhere.config.IStillHereConfig;
 import dev.istillhere.data.DangerProfile;
+import dev.istillhere.data.DeadJnpc;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.JnpcSavedData;
 import dev.istillhere.jnpc.DangerScanner;
@@ -217,6 +220,13 @@ public final class IStillHereCommand {
 				// gravar vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou.
 				// Ficava na raiz (/istillhere event) até 2026-12-09, quando o usuário pediu para movê-lo para
 				// dentro do grupo debug, junto das outras ferramentas de teste.
+				// /istillhere debug resurrect <jogador>: traz de volta um JNPC morto, onde ele morreu (2026-12-09).
+				// O TAB sugere só os nomes com ficha de morto.
+				.then(Commands.literal("resurrect")
+						.then(Commands.argument(PLAYER_ARGUMENT, StringArgumentType.word())
+								.suggests((context, builder) -> SharedSuggestionProvider.suggest(
+										JnpcSavedData.get(context.getSource().getServer()).deadList().stream().map(DeadJnpc::name), builder))
+								.executes(IStillHereCommand::debugResurrect)))
 				.then(Commands.literal("event")
 						.then(Commands.argument(EVENT_NUMBER_ARGUMENT, IntegerArgumentType.integer(1, EVENT_COUNT))
 								.executes(context -> forceEvent(context, null))
@@ -351,6 +361,26 @@ public final class IStillHereCommand {
 		// /istillhere <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
 		ConfigCommand.attach(root);
 		return root;
+	}
+
+	/**
+	 * /istillhere debug resurrect &lt;jogador&gt;: ressuscita o JNPC morto do jogador, onde ele morreu, com
+	 * vida e fome cheias e as tarefas recomeçando da primeira linha do livro. A punição da morte não é
+	 * desfeita. O trabalho fica em JnpcManager.resurrect.
+	 *
+	 * @param context o contexto do comando
+	 * @return 1 se ressuscitou, 0 se foi recusado (motivo na resposta)
+	 */
+	private static int debugResurrect(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		String name = StringArgumentType.getString(context, PLAYER_ARGUMENT);
+		String why = JnpcManager.resurrect(source.getServer(), name);
+		if (why != null) {
+			source.sendFailure(Component.literal("JNPC não ressuscitado: " + why + "."));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.literal("JNPC de " + name + " ressuscitado onde morreu."), true);
+		return 1;
 	}
 
 	/**

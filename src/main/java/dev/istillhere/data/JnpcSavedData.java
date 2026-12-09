@@ -8,6 +8,10 @@
  * guardada no mesmo arquivo (campo "queue"). A ficha da fila é a do logout; quando abre uma vaga, o
  * JnpcManager cria o JNPC com ela. Entrar no servidor tira o jogador da fila.
  *
+ * MORTOS (ferramenta de debug, 2026-12-09): a ficha normal some na morte do JNPC; uma "ficha de morto"
+ * (DeadJnpc) fica no campo "dead" até o jogador entrar ou o JNPC ser ressuscitado pelo
+ * /istillhere debug resurrect. Não entra na conta do limite de JNPCs (não está no mundo).
+ *
  * Arquivo no disco: world/data/i_still_here/jnpcs.dat
  */
 package dev.istillhere.data;
@@ -44,7 +48,10 @@ public class JnpcSavedData extends SavedData {
 	public static final Codec<JnpcSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			JnpcRecord.CODEC.listOf().fieldOf("jnpcs").forGetter(data -> List.copyOf(data.records.values())),
 			// Campo novo da Fase 5 (etapa 5): opcional, para arquivos antigos (sem fila) continuarem valendo.
-			JnpcRecord.CODEC.listOf().optionalFieldOf("queue", List.of()).forGetter(data -> List.copyOf(data.queue.values()))
+			JnpcRecord.CODEC.listOf().optionalFieldOf("queue", List.of()).forGetter(data -> List.copyOf(data.queue.values())),
+			// Campo novo de 2026-12-09 (ferramenta de debug): opcional pelo mesmo motivo. "lenient": uma ficha
+			// de morto ilegível vira lista vazia em vez de impedir a leitura do arquivo inteiro.
+			DeadJnpc.CODEC.listOf().lenientOptionalFieldOf("dead", List.of()).forGetter(data -> List.copyOf(data.dead.values()))
 	).apply(instance, JnpcSavedData::new));
 
 	/**
@@ -62,6 +69,9 @@ public class JnpcSavedData extends SavedData {
 	/** A fila (Fase 5, etapa 5), na ordem de chegada (LinkedHashMap mantém a ordem). */
 	private final Map<UUID, JnpcRecord> queue = new LinkedHashMap<>();
 
+	/** As fichas de morto (ferramenta de debug), na ordem das mortes. */
+	private final Map<UUID, DeadJnpc> dead = new LinkedHashMap<>();
+
 	/** Cria uma lista vazia (mundo novo ou mundo sem o arquivo ainda). */
 	public JnpcSavedData() {
 	}
@@ -71,13 +81,17 @@ public class JnpcSavedData extends SavedData {
 	 *
 	 * @param loaded fichas lidas do arquivo
 	 * @param queued fichas da fila lidas do arquivo
+	 * @param deadList fichas de morto lidas do arquivo
 	 */
-	private JnpcSavedData(List<JnpcRecord> loaded, List<JnpcRecord> queued) {
+	private JnpcSavedData(List<JnpcRecord> loaded, List<JnpcRecord> queued, List<DeadJnpc> deadList) {
 		for (JnpcRecord record : loaded) {
 			this.records.put(record.uuid(), record);
 		}
 		for (JnpcRecord record : queued) {
 			this.queue.put(record.uuid(), record);
+		}
+		for (DeadJnpc entry : deadList) {
+			this.dead.put(entry.uuid(), entry);
 		}
 	}
 
@@ -170,6 +184,46 @@ public class JnpcSavedData extends SavedData {
 	/** @return a fila, na ordem, só para leitura */
 	public Collection<JnpcRecord> queued() {
 		return Collections.unmodifiableCollection(this.queue.values());
+	}
+
+	/**
+	 * Guarda a ficha de morto de um JNPC (substitui uma anterior do mesmo jogador).
+	 *
+	 * @param entry a ficha de morto
+	 */
+	public void putDead(DeadJnpc entry) {
+		this.dead.remove(entry.uuid());
+		this.dead.put(entry.uuid(), entry);
+		this.setDirty();
+	}
+
+	/**
+	 * Tira a ficha de morto de um jogador (ele entrou no servidor, ou o JNPC foi ressuscitado).
+	 *
+	 * @param uuid UUID do jogador
+	 * @return a ficha tirada, ou vazio se não havia
+	 */
+	public Optional<DeadJnpc> removeDead(UUID uuid) {
+		DeadJnpc removed = this.dead.remove(uuid);
+		if (removed != null) {
+			this.setDirty();
+		}
+		return Optional.ofNullable(removed);
+	}
+
+	/**
+	 * Procura uma ficha de morto pelo nome do jogador, sem diferenciar maiúsculas.
+	 *
+	 * @param name nome do jogador
+	 * @return a ficha de morto, ou vazio
+	 */
+	public Optional<DeadJnpc> findDeadByName(String name) {
+		return this.dead.values().stream().filter(entry -> entry.name().equalsIgnoreCase(name)).findFirst();
+	}
+
+	/** @return as fichas de morto, na ordem das mortes, só para leitura */
+	public Collection<DeadJnpc> deadList() {
+		return Collections.unmodifiableCollection(this.dead.values());
 	}
 
 	/** @return todas as fichas, só para leitura (para mudar, use put/remove) */

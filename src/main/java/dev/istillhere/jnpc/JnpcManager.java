@@ -30,6 +30,7 @@ import dev.istillhere.book.ToDoListBook;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.TravelInfo;
 import dev.istillhere.data.PendingReplant;
+import dev.istillhere.data.DeadJnpc;
 import dev.istillhere.data.JnpcSavedData;
 import dev.istillhere.data.ModAttachments;
 import dev.istillhere.task.JnpcTask;
@@ -354,6 +355,8 @@ public final class JnpcManager {
 		// cálculo longe (FarSimulation.onPlayerLoggedIn, prioridade HIGH), que ainda usa o começo da sessão.
 		WorkPace.endSession(player);
 		ActivityLog.clear(player.getUUID()); // o JNPC acabou: o próximo começa com o log do radar limpo
+		// Ferramenta de debug: o jogador voltou, então o JNPC morto não pode mais ser ressuscitado.
+		JnpcSavedData.get(player.level().getServer()).removeDead(player.getUUID());
 		if (RECENTLY_REMOVED.remove(player.getUUID()) != null) {
 			IStillHere.LOGGER.info("{} logged in: state restored from their JNPC (at {} in {})",
 					player.getPlainTextName(), player.blockPosition().toShortString(), player.level().dimension().identifier());
@@ -561,6 +564,23 @@ public final class JnpcManager {
 	 * @return {@code true} se o JNPC foi criado
 	 */
 	static boolean spawn(MinecraftServer server, JnpcRecord record, @Nullable JnpcRecord farRecord, @Nullable Vec3 at) {
+		return spawn(server, record, farRecord, at, null);
+	}
+
+	/**
+	 * Igual a {@link #spawn(MinecraftServer, JnpcRecord, JnpcRecord, Vec3)}, podendo trocar também a
+	 * dimensão gravada no .dat. Usado pelo /istillhere debug resurrect: depois da morte, o .dat diz "na
+	 * base" (ver JnpcPlayer.markDead), que pode ficar em outra dimensão que o lugar da morte.
+	 *
+	 * @param server    servidor
+	 * @param record    ficha do JNPC (já "no mundo")
+	 * @param farRecord a ficha da sessão longe que está acabando, ou {@code null}
+	 * @param at        onde pôr o JNPC, ou {@code null} para a posição do .dat
+	 * @param atLevel   em que dimensão pôr o JNPC, ou {@code null} para a dimensão do .dat
+	 * @return {@code true} se o JNPC foi criado
+	 */
+	static boolean spawn(MinecraftServer server, JnpcRecord record, @Nullable JnpcRecord farRecord, @Nullable Vec3 at,
+			@Nullable ServerLevel atLevel) {
 		PlayerList playerList = server.getPlayerList();
 		NameAndId nameAndId = new NameAndId(record.profile());
 
@@ -585,7 +605,7 @@ public final class JnpcManager {
 
 			ServerPlayer.SavedPosition savedPosition = input.read(ServerPlayer.SavedPosition.MAP_CODEC)
 					.orElse(ServerPlayer.SavedPosition.EMPTY);
-			ServerLevel level = savedPosition.dimension().map(server::getLevel).orElse(null);
+			ServerLevel level = atLevel != null ? atLevel : savedPosition.dimension().map(server::getLevel).orElse(null);
 			if (level == null || savedPosition.position().isEmpty()) {
 				IStillHere.LOGGER.warn("Not creating JNPC for {}: saved position or dimension is missing", record.name());
 				return false;
@@ -752,6 +772,58 @@ public final class JnpcManager {
 	}
 
 	/**
+	 * Ressuscita um JNPC morto (comando de teste /istillhere debug resurrect, pedido do usuário em
+	 * 2026-12-09): cria o JNPC de novo ONDE ELE MORREU, com uma ficha nova (tarefas da primeira linha do
+	 * livro). A punição da morte NÃO é desfeita: ele volta com o que sobrou no .dat (vida e fome cheias,
+	 * porque a morte já "renasceu" o personagem antes de gravar o .dat).
+	 *
+	 * <p>ORDEM: a ficha normal entra na lista ANTES do spawn (o spawn e o cérebro gravam nela), e sai de
+	 * novo se o spawn falhar. A ficha de morto só sai depois de dar certo, para poder tentar outra vez.
+	 *
+	 * @param server o servidor
+	 * @param name   o nome do jogador do JNPC morto
+	 * @return {@code null} se deu certo, ou o motivo da recusa (em português, para o comando)
+	 */
+	public static @Nullable String resurrect(MinecraftServer server, String name) {
+		JnpcSavedData data = JnpcSavedData.get(server);
+		Optional<DeadJnpc> found = data.findDeadByName(name);
+		if (found.isEmpty()) {
+			return "nenhum JNPC morto com o nome " + name;
+		}
+		DeadJnpc dead = found.get();
+		if (server.getPlayerList().getPlayer(dead.uuid()) != null) {
+			return name + " está no servidor";
+		}
+		if (data.get(dead.uuid()).isPresent()) {
+			return name + " já tem um JNPC";
+		}
+		// O limite de JNPCs do servidor (balance.max_jnpcs) vale aqui também.
+		int max = IStillHereConfig.BALANCE_MAX_JNPCS.get();
+		if (data.all().size() >= max) {
+			return "o limite de JNPCs está cheio (" + data.all().size() + " de " + max + ")";
+		}
+		ServerLevel level = server.getLevel(dead.deathPos().dimension());
+		if (level == null) {
+			return "a dimensão da morte não existe mais (" + dead.deathPos().dimension().identifier() + ")";
+		}
+		JnpcRecord record = dead.toFreshRecord();
+		data.put(record);
+		// O centro do bloco da morte, no chão do bloco (o JNPC cai se o chão tiver sumido).
+		Vec3 at = Vec3.atBottomCenterOf(dead.deathPos().pos());
+		if (!spawn(server, record, null, at, level)) {
+			data.remove(record.uuid());
+			saveNow(server);
+			return "o JNPC não pôde ser criado (motivo no log do servidor)";
+		}
+		data.removeDead(dead.uuid());
+		saveNow(server);
+		ActivityLog.add(record.uuid(), "resurrect", "ressuscitado (teste) onde morreu");
+		IStillHere.LOGGER.info("JNPC of {} resurrected at {} in {} (debug command)", dead.name(),
+				dead.deathPos().pos().toShortString(), dead.deathPos().dimension().identifier());
+		return null;
+	}
+
+	/**
 	 * Pede a morte do JNPC (golpe letal ao vivo, ou sessão longe que acabou em morte). Executada no fim
 	 * do tick por {@link #processDeaths}.
 	 *
@@ -783,6 +855,11 @@ public final class JnpcManager {
 			// ORDEM IMPORTA: a base é calculada antes de mexer no jogador, e a punição vem antes da saída
 			// (a saída grava o .dat com tudo já aplicado).
 			HomePoint home = HomePoint.of(jnpc);
+			// Ferramenta de debug (2026-12-09): a ficha de morto guarda o lugar da morte ANTES da punição e
+			// da saída (que apaga a ficha normal), para o /istillhere debug resurrect poder trazê-lo de volta.
+			GlobalPos deathPos = GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition());
+			JnpcSavedData deathData = JnpcSavedData.get(server);
+			deathData.get(jnpc.getUUID()).ifPresent(record -> deathData.putDead(DeadJnpc.of(record, deathPos, death.getValue())));
 			JnpcDeath.punish(jnpc, death.getValue(), JnpcDeath.graveModLoaded());
 			// Com mod de lápide, o JNPC morre de verdade aqui (depois do desgaste, antes da saída) e o mod
 			// cria a lápide onde ele está. Sem mod de lápide, não faz nada.
