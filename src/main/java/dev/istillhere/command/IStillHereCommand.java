@@ -6,6 +6,8 @@
  *   /istillhere <área> <chave> [valor] -> mostra ou altera a configuração (ver ConfigCommand)
  *   /istillhere debug event <número> [jogador] -> força o evento N da Fase 6 perto de quem digitou (hoje só
  *                                       o 1, Pedido de Socorro; sem jogador, usa o primeiro JNPC longe)
+ *   /istillhere debug status [on|off] -> Debug Status Viewer: vida, fome, ação e chances acima dos JNPCs,
+ *                                       só para quem digitou (sem on/off, inverte)
  *   /istillhere debug allList           -> todos os JNPCs registrados: no mundo, longe, viajando, na fila e mortos
  *   /istillhere debug resurrect <jogador> -> traz de volta um JNPC morto, onde ele morreu (sem desfazer a
  *                                       punição; o TAB sugere os mortos)
@@ -221,6 +223,13 @@ public final class IStillHereCommand {
 				// gravar vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou.
 				// Ficava na raiz (/istillhere event) até 2026-12-09, quando o usuário pediu para movê-lo para
 				// dentro do grupo debug, junto das outras ferramentas de teste.
+				// /istillhere debug status [on|off]: o Debug Status Viewer, só para quem digitou (2026-12-09).
+				.then(Commands.literal("status")
+						.executes(context -> debugStatus(context, null))
+						.then(Commands.literal("on")
+								.executes(context -> debugStatus(context, true)))
+						.then(Commands.literal("off")
+								.executes(context -> debugStatus(context, false))))
 				// /istillhere debug allList: tudo o que o servidor tem registrado (no mundo, longe, viajando, fila e
 				// mortos), uma linha por jogador (2026-12-09).
 				.then(Commands.literal("allList")
@@ -366,6 +375,29 @@ public final class IStillHereCommand {
 		// /istillhere <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
 		ConfigCommand.attach(root);
 		return root;
+	}
+
+	/**
+	 * /istillhere debug status [on|off]: liga ou desliga o Debug Status Viewer para quem digitou (sem on/off,
+	 * inverte). Com ele ligado, cada JNPC no mundo mostra acima do nick a vida (vermelho), a fome e a
+	 * saciedade (laranja), a ação e a chance de vencer o alvo. Só quem ligou vê; ver StatusViewer.
+	 *
+	 * @param context o contexto do comando
+	 * @param on      {@code true} liga, {@code false} desliga, {@code null} inverte
+	 * @return 1 se ficou ligado, 0 se ficou desligado ou se não foi digitado por um jogador
+	 */
+	private static int debugStatus(CommandContext<CommandSourceStack> context, @Nullable Boolean on) {
+		CommandSourceStack source = context.getSource();
+		ServerPlayer player = source.getPlayer();
+		if (player == null || player instanceof JnpcPlayer) {
+			source.sendFailure(Component.literal("Use este comando no jogo: o texto aparece só para quem digita."));
+			return 0;
+		}
+		boolean enabled = dev.istillhere.jnpc.StatusViewer.toggle(player, on);
+		source.sendSuccess(() -> Component.literal(enabled
+				? "Debug Status Viewer ligado: vida, fome, ação e chances acima dos JNPCs (só você vê)."
+				: "Debug Status Viewer desligado."), false);
+		return enabled ? 1 : 0;
 	}
 
 	/**

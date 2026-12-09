@@ -164,6 +164,13 @@ public final class IStillHere {
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onLivingDeath);
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onLivingDamagePost);
 
+		// Debug Status Viewer (/istillhere debug status): texto acima dos JNPCs, só por pacotes de rede para quem
+		// ligou. Os eventos de "começou/parou de ver uma entidade" criam e apagam o texto no cliente.
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.StatusViewer::onStartTracking);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.StatusViewer::onStopTracking);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.StatusViewer::onPlayerLoggedOut);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.StatusViewer::onServerTick);
+
 		// Comandos de depuração /istillhere (só OPs).
 		NeoForge.EVENT_BUS.addListener(IStillHereCommand::onRegisterCommands);
 

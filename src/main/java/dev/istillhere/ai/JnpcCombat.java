@@ -294,6 +294,15 @@ public class JnpcCombat {
 	}
 
 	/**
+	 * O alvo da luta ou da caça de agora (usado pelo Debug Status Viewer, para mostrar a chance de vencer).
+	 *
+	 * @return o alvo, ou {@code null} se o JNPC não está lutando nem caçando
+	 */
+	public @Nullable LivingEntity target() {
+		return this.target;
+	}
+
+	/**
 	 * Texto para o /istillhere list.
 	 *
 	 * @return ex.: "lutando contra Zumbi", ou {@code null} se não está lutando
