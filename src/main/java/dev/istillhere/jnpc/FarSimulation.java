@@ -457,6 +457,24 @@ public final class FarSimulation {
 	}
 
 	/**
+	 * Tira o JNPC do mundo agora, como dados (o mesmo caminho da saída por distância). Usado depois de um
+	 * Pedido de Socorro da situação B (Fase 6): quando ele quer voltar para casa, volta a ser dados no lugar
+	 * de antes (goFar usa o lugar guardado).
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o JNPC
+	 */
+	public static void goFarNow(MinecraftServer server, JnpcPlayer jnpc) {
+		JnpcSavedData data = JnpcSavedData.get(server);
+		JnpcRecord record = data.get(jnpc.getUUID()).orElse(null);
+		if (record == null || record.isTraveling() || jnpc.isRemoved() || jnpc.keepsRecordOnLeave()) {
+			return;
+		}
+		SECONDS_ALONE.remove(jnpc.getUUID());
+		goFar(server, data, jnpc, record);
+	}
+
+	/**
 	 * Traz o JNPC "longe" de volta ao mundo num ponto escolhido (Fase 6, Pedido de Socorro, situação B: ele
 	 * aparece no ponto do pedido, perto de um jogador). O tempo passado longe é aplicado como numa volta
 	 * normal (FarClock.catchUp dentro do spawn).

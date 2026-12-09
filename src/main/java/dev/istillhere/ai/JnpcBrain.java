@@ -854,7 +854,10 @@ public class JnpcBrain {
 		if (this.bridge.isActive() && this.bridge.owner() != this.behavior) {
 			this.bridge.stop("a tarefa mudou");
 		}
-		boolean handled = this.raiders.tick() || this.potions.tick() || this.combat.tick();
+		// Fase 6, evento 1: durante a emboscada de um Pedido de Socorro o JNPC não foge (pedido do usuário,
+		// 2026-12-09): a fuga de pillagers e monstros "de medo" fica de fora e o combate assume.
+		boolean ambush = dev.istillhere.event.SosEvents.hasActiveAmbush(this.jnpc.level().getServer(), this.jnpc.getUUID());
+		boolean handled = (!ambush && this.raiders.tick()) || this.potions.tick() || this.combat.tick();
 		if (handled) {
 			// Luta, poção ou fuga: solta o bloco (o progresso da quebra se perde, como num jogador) e
 			// desfaz a torre (lutar em cima dela faria o JNPC cair).

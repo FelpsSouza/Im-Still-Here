@@ -483,8 +483,8 @@ public final class SosEvents {
 		BlockPos spot = BlockPos.containing(target.getX() + Math.cos(angle) * distance, target.getY(), target.getZ() + Math.sin(angle) * distance);
 		create(server, record, SosEvent.Situation.FAR, GlobalPos.of(level.dimension(), spot), Optional.of(target.getUUID()), Optional.of(restore),
 				data.alertKit(record.uuid()), now);
-		IStillHere.LOGGER.info("SOS (far): the JNPC of {} calls for help near {} ({} blocks away)", record.name(), target.getPlainTextName(),
-				(int) distance);
+		IStillHere.LOGGER.info("SOS (far): the JNPC of {} calls for help near {} ({} blocks away, at {})", record.name(), target.getPlainTextName(),
+				(int) distance, spot.toShortString());
 		return null;
 	}
 
@@ -1279,6 +1279,39 @@ public final class SosEvents {
 	 */
 	private static String jnpcName(MinecraftServer server, SosEvent event) {
 		return JnpcSavedData.get(server).get(event.jnpc).map(JnpcRecord::name).orElse(DEFAULT_JNPC_NAME);
+	}
+
+	/**
+	 * Diz se o JNPC de um jogador está no meio de uma emboscada (pedido ACTIVE). Usado pelo JnpcManager para
+	 * segurar a viagem enquanto ele luta.
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o UUID do jogador do JNPC
+	 * @return {@code true} se há emboscada em andamento
+	 */
+	public static boolean hasActiveAmbush(MinecraftServer server, UUID jnpc) {
+		return EventSavedData.get(server).sosOf(jnpc).map(event -> event.phase == SosEvent.Phase.ACTIVE).orElse(false);
+	}
+
+	/**
+	 * Os monstros vivos da emboscada do JNPC (pedido ACTIVE), na dimensão dele. Usado pelo JnpcCombat, que
+	 * luta contra eles até o fim.
+	 *
+	 * @param jnpc o JNPC
+	 * @return os monstros (vazio sem emboscada)
+	 */
+	public static List<Mob> ambushMobs(JnpcPlayer jnpc) {
+		SosEvent event = EventSavedData.get(jnpc.level().getServer()).sosOf(jnpc.getUUID()).orElse(null);
+		if (event == null || event.phase != SosEvent.Phase.ACTIVE) {
+			return List.of();
+		}
+		List<Mob> mobs = new ArrayList<>();
+		for (UUID id : event.mobs) {
+			if (jnpc.level().getEntity(id) instanceof Mob mob && mob.isAlive()) {
+				mobs.add(mob);
+			}
+		}
+		return mobs;
 	}
 
 	/**

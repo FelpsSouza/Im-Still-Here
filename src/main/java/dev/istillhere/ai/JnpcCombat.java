@@ -80,7 +80,13 @@ public class JnpcCombat {
 		/** Animal escolhido pelo HuntWork (caça). */
 		HUNT,
 		/** Um jogador o atacou e a chance de vencê-lo é boa (PlayerThreat, 2026-12-08). */
-		PLAYER
+		PLAYER,
+		/**
+		 * Monstro da emboscada de um Pedido de Socorro (Fase 6, evento 1). Pedido do usuário (2026-12-09):
+		 * durante todo o evento o JNPC fica em estado de luta, sem retirada por vida baixa, sem desistir e
+		 * sem fugir.
+		 */
+		AMBUSH
 	}
 
 	/**
@@ -381,6 +387,10 @@ public class JnpcCombat {
 	 */
 	public boolean tick() {
 		this.deflectFireballs();
+		// Emboscada do Pedido de Socorro: luta até o fim, contra os monstros dela (ver tickAmbush).
+		if (this.tickAmbush()) {
+			return true;
+		}
 		this.acquireTarget();
 		if (this.target != null && !this.isStillValid(this.target)) {
 			IStillHere.LOGGER.debug("JNPC of {} stopped fighting {}", this.brain.jnpc().getPlainTextName(), this.target.getName().getString());
@@ -401,6 +411,40 @@ public class JnpcCombat {
 			this.fightRanged(this.target);
 		} else if (this.shouldKeepRange(this.target)) {
 			this.moveAwayFrom(this.target); // mob de arco primeiro, perto demais: recua para atirar
+		} else {
+			this.fightMelee(this.target);
+		}
+		return true;
+	}
+
+	/**
+	 * Luta da emboscada do Pedido de Socorro (Fase 6, evento 1). Enquanto houver monstro vivo da emboscada,
+	 * o JNPC luta contra ele: o atual, se ainda vivo, senão o mais perto. Pedido do usuário (2026-12-09): o
+	 * JNPC fica em estado de luta durante todo o evento. Por isso aqui NÃO valem a retirada com vida baixa,
+	 * a desistência (inimigo longe ou 10 s sem acertar) nem a fuga (o JnpcBrain também pula a fuga de
+	 * pillagers e monstros "de medo" durante a emboscada). O ataque em si (espada, arco, escudo) é o mesmo.
+	 *
+	 * @return {@code true} se havia monstro da emboscada (o tick foi da luta)
+	 */
+	private boolean tickAmbush() {
+		JnpcPlayer jnpc = this.brain.jnpc();
+		List<Mob> mobs = dev.istillhere.event.SosEvents.ambushMobs(jnpc);
+		if (mobs.isEmpty()) {
+			if (this.reason == Reason.AMBUSH) {
+				this.clear(); // a emboscada acabou: volta à vida normal
+			}
+			return false;
+		}
+		if (this.target == null || this.reason != Reason.AMBUSH || !this.target.isAlive() || !mobs.contains(this.target)) {
+			Mob nearest = mobs.stream().min(Comparator.comparingDouble(jnpc::distanceToSqr)).orElseThrow();
+			this.setTarget(nearest, Reason.AMBUSH);
+		}
+		this.ticks++;
+		this.ticksWithoutHit++;
+		if (CombatTargets.isCreeper(this.target)) {
+			this.fightCreeper((Creeper) this.target);
+		} else if (this.canShoot(this.target)) {
+			this.fightRanged(this.target);
 		} else {
 			this.fightMelee(this.target);
 		}
@@ -658,7 +702,8 @@ public class JnpcCombat {
 				yield player != null && player.level() == jnpc.level() && jnpc.distanceToSqr(player) <= limit * limit;
 			}
 			case INVADER -> this.brain.currentPatrol() instanceof PatrolBehavior && this.isWithinPursuit(enemy);
-			case HUNT, PLAYER -> true; // já tratados acima
+			// AMBUSH: a emboscada é tratada em tickAmbush e não passa por aqui; se passar, vale enquanto vivo.
+			case HUNT, PLAYER, AMBUSH -> true; // já tratados acima
 		};
 	}
 

@@ -1069,6 +1069,25 @@ public final class JnpcManager {
 			if (jnpc.isRemoved() || record.isEmpty()) {
 				continue; // já saiu (jogador entrou, /istillhere clear...)
 			}
+			// Fase 6, evento 1: no meio de uma emboscada do Pedido de Socorro o JNPC fica e luta. O pedido de
+			// viagem volta para a fila e é tentado de novo no próximo tick, até a emboscada acabar. Sem isso, o
+			// prazo da volta para casa (patrol.vanish_timeout) corre durante a luta e a viagem vira "abandono".
+			if (dev.istillhere.event.SosEvents.hasActiveAmbush(server, jnpc.getUUID())) {
+				TRAVEL_REQUESTS.put(jnpc.getUUID(), jnpc);
+				if (depositMillis != null) {
+					DEPOSIT_TRIP_MILLIS.put(jnpc.getUUID(), depositMillis);
+				}
+				if (expedition != null) {
+					EXPEDITION_TRIPS.put(jnpc.getUUID(), expedition);
+				}
+				continue;
+			}
+			// Depois de um pedido da situação B, a volta para casa não é uma viagem: o JNPC volta a ser dados
+			// no lugar de antes (onde estava trabalhando quando pediu socorro), como na saída por distância.
+			if (depositMillis == null && expedition == null && dev.istillhere.event.SosEvents.restoreFor(server, jnpc.getUUID()).isPresent()) {
+				FarSimulation.goFarNow(server, jnpc);
+				continue;
+			}
 			if (expedition != null) {
 				ServerLevel destinationLevel = server.getLevel(expedition.dimension());
 				if (destinationLevel != null) {
