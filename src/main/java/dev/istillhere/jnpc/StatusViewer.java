@@ -3,6 +3,7 @@
  *
  * O QUE FAZ: com /istillhere debug status ligado, quem digitou passa a ver, acima do nick de cada JNPC
  * que está no mundo, algumas linhas de texto:
+ *   Bob                                 (o nick, branco; ver ARMADILHA abaixo)
  *   ❤ Vida 18,0/20                      (vermelho)
  *   Fome 15/20 · Saciedade 4,0          (laranja)
  *   Ação: patrulhando (raio 8)          (a mesma descrição do /istillhere list e do radar)
@@ -21,6 +22,11 @@
  *
  * "MONTADA" (passageiro): a entidade de texto vai como passageira do JNPC, igual a um jogador num cavalo.
  * Assim o cliente a move junto com a cabeça do JNPC sem o servidor mandar a posição a cada tick.
+ *
+ * ARMADILHA (conferida nos fontes do cliente da 26.1.2, LivingEntityRenderer.shouldShowName): o jogo NÃO
+ * desenha o nick de uma entidade que carrega um passageiro ("!entity.isVehicle()"). Com o texto montado, o
+ * nick do JNPC some para quem ligou o viewer. Por isso o próprio viewer escreve o nick na primeira linha, no
+ * lugar onde o jogo o desenharia. Desligado o viewer, o passageiro some e o nick volta.
  *
  * QUANDO OS PACOTES SAEM:
  *   - ao ligar o viewer: para cada JNPC que o cliente já está vendo;
@@ -94,10 +100,13 @@ public final class StatusViewer {
 	private static final int CHANCE_REFRESH_TICKS = 40;
 
 	/**
-	 * Quanto o texto sobe acima do ponto onde o passageiro "senta" (o alto da cabeça), em blocos. 0,6 deixa
-	 * o texto logo acima do nick, que o jogo desenha no mesmo lugar.
+	 * Quanto o texto sobe acima do ponto onde o passageiro "senta" (o alto da cabeça), em blocos. 0,3 põe a
+	 * linha de baixo do texto mais ou menos onde o jogo desenharia o nick (que ele esconde; ver ARMADILHA).
 	 */
-	private static final float TEXT_HEIGHT_OFFSET = 0.6F;
+	private static final float TEXT_HEIGHT_OFFSET = 0.3F;
+
+	/** Números com vírgula decimal, como no português do Brasil ("18,5" em vez de "18.5"). */
+	private static final Locale NUMBERS = Locale.of("pt", "BR");
 
 	/** Cor do fundo do texto, em ARGB (0x40000000 = preto com 25% de opacidade, o padrão do nick). */
 	private static final int BACKGROUND_COLOR = 0x40000000;
@@ -335,8 +344,8 @@ public final class StatusViewer {
 	}
 
 	/**
-	 * Monta o texto do JNPC: vida (vermelho), fome e saciedade (laranja), ação e, quando houver, a chance
-	 * de vencer o alvo.
+	 * Monta o texto do JNPC: nick (branco), vida (vermelho), fome e saciedade (laranja), ação e, quando
+	 * houver, a chance de vencer o alvo.
 	 *
 	 * <p>SACIEDADE: o nome que usamos para a "saturação" do jogo, uma reserva escondida que é gasta antes
 	 * da barra de fome. Com saciedade, a barra de fome não desce.
@@ -345,9 +354,11 @@ public final class StatusViewer {
 	 * @return o texto, com uma linha por informação
 	 */
 	private static Component buildText(JnpcPlayer jnpc) {
-		MutableComponent text = Component.literal(String.format(Locale.ROOT, "❤ Vida %.1f/%.0f", jnpc.getHealth(), jnpc.getMaxHealth()))
-				.withStyle(ChatFormatting.RED);
-		text.append(Component.literal(String.format(Locale.ROOT, "\nFome %d/20 · Saciedade %.1f",
+		// O nick primeiro: o jogo o esconde enquanto o texto está montado no JNPC (ver ARMADILHA no topo).
+		MutableComponent text = Component.literal(jnpc.getPlainTextName()).withStyle(ChatFormatting.WHITE);
+		text.append(Component.literal(String.format(NUMBERS, "\n❤ Vida %.1f/%.0f", jnpc.getHealth(), jnpc.getMaxHealth()))
+				.withStyle(ChatFormatting.RED));
+		text.append(Component.literal(String.format(NUMBERS, "\nFome %d/20 · Saciedade %.1f",
 				jnpc.getFoodData().getFoodLevel(), jnpc.getFoodData().getSaturationLevel()))
 				.withStyle(style -> style.withColor(TextColor.fromRgb(HUNGER_COLOR))));
 		JnpcBrain brain = jnpc.brain();
@@ -386,7 +397,7 @@ public final class StatusViewer {
 					: FarCombat.winChance(jnpc, BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()));
 			CHANCE_CACHE.put(jnpc.getUUID(), new double[] {now, target.getId(), chance});
 		}
-		return String.format(Locale.ROOT, "Chance de vencer %s: %.0f%%", target.getName().getString(), chance * 100.0);
+		return String.format(NUMBERS, "Chance de vencer %s: %.0f%%", target.getName().getString(), chance * 100.0);
 	}
 
 	/**
