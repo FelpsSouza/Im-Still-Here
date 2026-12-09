@@ -438,6 +438,8 @@ public final class JnpcManager {
 		if (!serverStopping && server.getTickCount() % ARRIVAL_CHECK_INTERVAL_TICKS == 0) {
 			processInactivityLeaves(server);
 			processQueue(server);
+			// Fase 6, evento 1: andamento dos Pedidos de Socorro (expiração, revelação, avisos, fim).
+			dev.istillhere.event.SosEvents.tick(server);
 		}
 		if (PENDING.isEmpty()) {
 			return;

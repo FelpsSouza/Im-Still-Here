@@ -5,20 +5,31 @@
  *
  * O QUE GUARDA (cresce evento a evento):
  *  - a ficha de eventos de cada JNPC (JnpcEventState), por UUID do jogador: contadores da sessão,
- *    cooldowns, bônus e registros para o Diário.
+ *    cooldowns, bônus e registros para o Diário;
+ *  - os Pedidos de Socorro em andamento (SosEvent, evento 1);
+ *  - o cooldown de cada ajudante do Pedido de Socorro (events.sos_helper_cooldown_minutes), por UUID do
+ *    ajudante. Fica aqui, e não no .dat do ajudante, porque o pedido pode acabar com ele offline;
+ *  - as recompensas do Pedido de Socorro esperando o ajudante entrar no servidor (ele estava offline
+ *    quando o pedido acabou bem): quantas, por UUID do ajudante. A recompensa é sorteada na entrega,
+ *    com a sorte que ele tiver nessa hora.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
  *
- * CONEXÕES: lida e mudada pela EventRules (regras comuns dos eventos).
+ * CONEXÕES: lida e mudada pela EventRules (regras comuns) e pela SosEvents (Pedido de Socorro).
  */
 package dev.istillhere.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.istillhere.IStillHere;
+import dev.istillhere.event.SosEvent;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
@@ -33,10 +44,17 @@ public class EventSavedData extends SavedData {
 
 	/**
 	 * Codec do arquivo. UUIDUtil.STRING_CODEC grava o UUID como texto, porque as chaves de um mapa no
-	 * NBT precisam ser textos.
+	 * NBT precisam ser textos. Todos os campos são opcionais: um arquivo antigo abre sem erro.
 	 */
 	public static final Codec<EventSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			Codec.unboundedMap(UUIDUtil.STRING_CODEC, JnpcEventState.CODEC).optionalFieldOf("jnpcs", Map.of()).forGetter(data -> Map.copyOf(data.jnpcs))
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, JnpcEventState.CODEC).optionalFieldOf("jnpcs", Map.of()).forGetter(data -> Map.copyOf(data.jnpcs)),
+			// "lenient": um pedido que não pode ser lido (ex.: dimensão de um mod removido) some da lista em vez
+			// de o arquivo inteiro falhar.
+			SosEvent.CODEC.listOf().lenientOptionalFieldOf("sos", List.of()).forGetter(data -> List.copyOf(data.sos)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("helper_ready_at", Map.of())
+					.forGetter(data -> Map.copyOf(data.helperReadyAt)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("pending_rewards", Map.of())
+					.forGetter(data -> Map.copyOf(data.pendingRewards))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -46,6 +64,15 @@ public class EventSavedData extends SavedData {
 	/** Fichas de eventos por UUID do jogador do JNPC. */
 	private final Map<UUID, JnpcEventState> jnpcs = new HashMap<>();
 
+	/** Pedidos de Socorro em andamento (no máximo um por JNPC). */
+	private final List<SosEvent> sos = new ArrayList<>();
+
+	/** Cooldown dos ajudantes: quando cada um pode ganhar de novo (relógio do mundo). */
+	private final Map<UUID, Long> helperReadyAt = new HashMap<>();
+
+	/** Recompensas esperando o ajudante entrar: quantas, por UUID do ajudante. */
+	private final Map<UUID, Integer> pendingRewards = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -53,10 +80,17 @@ public class EventSavedData extends SavedData {
 	/**
 	 * Cria os dados a partir do arquivo (usado só pelo CODEC).
 	 *
-	 * @param jnpcs as fichas lidas
+	 * @param jnpcs          as fichas lidas
+	 * @param sos            os pedidos lidos
+	 * @param helperReadyAt  os cooldowns dos ajudantes lidos
+	 * @param pendingRewards as recompensas pendentes lidas
 	 */
-	private EventSavedData(Map<UUID, JnpcEventState> jnpcs) {
+	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
+			Map<UUID, Integer> pendingRewards) {
 		this.jnpcs.putAll(jnpcs);
+		this.sos.addAll(sos);
+		this.helperReadyAt.putAll(helperReadyAt);
+		this.pendingRewards.putAll(pendingRewards);
 	}
 
 	/**
@@ -88,5 +122,87 @@ public class EventSavedData extends SavedData {
 	public void putJnpc(UUID uuid, JnpcEventState state) {
 		this.jnpcs.put(uuid, state);
 		this.setDirty();
+	}
+
+	/** @return os pedidos de socorro em andamento, só para leitura (para mudar, use addSos/removeSos) */
+	public List<SosEvent> sos() {
+		return Collections.unmodifiableList(this.sos);
+	}
+
+	/**
+	 * O pedido de socorro em andamento de um JNPC.
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return o pedido, ou vazio
+	 */
+	public Optional<SosEvent> sosOf(UUID jnpc) {
+		return this.sos.stream().filter(event -> event.jnpc().equals(jnpc)).findFirst();
+	}
+
+	/**
+	 * Acrescenta um pedido de socorro (um JNPC só tem um de cada vez: o antigo, se houver, sai).
+	 *
+	 * @param event o pedido
+	 */
+	public void addSos(SosEvent event) {
+		this.sos.removeIf(other -> other.jnpc().equals(event.jnpc()));
+		this.sos.add(event);
+		this.setDirty();
+	}
+
+	/**
+	 * Tira um pedido de socorro da lista.
+	 *
+	 * @param event o pedido
+	 */
+	public void removeSos(SosEvent event) {
+		if (this.sos.remove(event)) {
+			this.setDirty();
+		}
+	}
+
+	/**
+	 * Quando um ajudante pode ganhar outra recompensa.
+	 *
+	 * @param helper o UUID do ajudante
+	 * @return o relógio do mundo (0 = já pode)
+	 */
+	public long helperReadyAt(UUID helper) {
+		return this.helperReadyAt.getOrDefault(helper, 0L);
+	}
+
+	/**
+	 * Grava o cooldown de um ajudante.
+	 *
+	 * @param helper  o UUID do ajudante
+	 * @param readyAt quando ele pode ganhar de novo (relógio do mundo)
+	 */
+	public void setHelperReadyAt(UUID helper, long readyAt) {
+		this.helperReadyAt.put(helper, readyAt);
+		this.setDirty();
+	}
+
+	/**
+	 * Acrescenta uma recompensa à espera de um ajudante offline.
+	 *
+	 * @param helper o UUID do ajudante
+	 */
+	public void addPendingReward(UUID helper) {
+		this.pendingRewards.merge(helper, 1, Integer::sum);
+		this.setDirty();
+	}
+
+	/**
+	 * Tira as recompensas à espera de um ajudante (ele entrou e vai recebê-las agora).
+	 *
+	 * @param helper o UUID do ajudante
+	 * @return quantas havia (0 se nenhuma)
+	 */
+	public int takePendingRewards(UUID helper) {
+		Integer count = this.pendingRewards.remove(helper);
+		if (count != null) {
+			this.setDirty();
+		}
+		return count == null ? 0 : count;
 	}
 }

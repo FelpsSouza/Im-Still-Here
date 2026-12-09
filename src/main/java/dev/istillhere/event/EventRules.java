@@ -51,8 +51,21 @@ public final class EventRules {
 	 * @return a ficha de eventos da sessão atual
 	 */
 	public static JnpcEventState state(MinecraftServer server, JnpcRecord record) {
-		JnpcEventState stored = EventSavedData.get(server).jnpc(record.uuid());
-		return stored.session() == record.createdAtMillis() ? stored : stored.newSession(record.createdAtMillis());
+		return state(server, record.uuid(), record.createdAtMillis());
+	}
+
+	/**
+	 * Igual a {@link #state(MinecraftServer, JnpcRecord)}, com o UUID e o número da sessão soltos (usado
+	 * quando a ficha do JNPC já não existe, ex.: no login do jogador, depois de o JNPC sair do mundo).
+	 *
+	 * @param server  o servidor
+	 * @param uuid    o UUID do jogador do JNPC
+	 * @param session o número da sessão (createdAtMillis da ficha)
+	 * @return a ficha de eventos da sessão
+	 */
+	public static JnpcEventState state(MinecraftServer server, UUID uuid, long session) {
+		JnpcEventState stored = EventSavedData.get(server).jnpc(uuid);
+		return stored.session() == session ? stored : stored.newSession(session);
 	}
 
 	/**
@@ -97,25 +110,27 @@ public final class EventRules {
 	 * Guarda um registro para o Diário de Expedição (evento 2).
 	 *
 	 * @param server  o servidor
-	 * @param record  a ficha do JNPC
+	 * @param uuid    o UUID do jogador do JNPC
+	 * @param session o número da sessão do JNPC (createdAtMillis da ficha; o evento o guarda ao nascer)
 	 * @param event   o id do evento
 	 * @param outcome como terminou (ex.: "success", "abandoned", "expired")
 	 * @param detail  um detalhe livre (pode ser vazio)
 	 */
-	public static void addRecord(MinecraftServer server, JnpcRecord record, String event, String outcome, String detail) {
+	public static void addRecord(MinecraftServer server, UUID uuid, long session, String event, String outcome, String detail) {
 		long now = server.overworld().getGameTime();
-		EventSavedData.get(server).putJnpc(record.uuid(), state(server, record).withRecord(new EventRecord(event, outcome, now, detail)));
+		EventSavedData.get(server).putJnpc(uuid, state(server, uuid, session).withRecord(new EventRecord(event, outcome, now, detail)));
 	}
 
 	/**
 	 * Grava o bônus da sessão: a fração do dano que o JNPC deixa de tomar nas lutas longe.
 	 *
 	 * @param server    o servidor
-	 * @param record    a ficha do JNPC
+	 * @param uuid      o UUID do jogador do JNPC
+	 * @param session   o número da sessão do JNPC
 	 * @param reduction a fração (0 a 1)
 	 */
-	public static void setFarDamageReduction(MinecraftServer server, JnpcRecord record, double reduction) {
-		EventSavedData.get(server).putJnpc(record.uuid(), state(server, record).withFarDamageReduction(Math.clamp(reduction, 0.0, 1.0)));
+	public static void setFarDamageReduction(MinecraftServer server, UUID uuid, long session, double reduction) {
+		EventSavedData.get(server).putJnpc(uuid, state(server, uuid, session).withFarDamageReduction(Math.clamp(reduction, 0.0, 1.0)));
 	}
 
 	/**

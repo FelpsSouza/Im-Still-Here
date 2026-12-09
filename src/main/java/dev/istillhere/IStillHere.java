@@ -153,6 +153,14 @@ public final class IStillHere {
 		// Radar (fora do jogo): arquivo com o estado dos JNPCs, com radar.enabled ligado.
 		NeoForge.EVENT_BUS.addListener(RadarExport::onServerTick);
 
+		// Fase 6, evento 1 (Pedido de Socorro): limpeza no início do servidor, monstros da emboscada que não
+		// somem enquanto o pedido está ativo (e que saem do mundo se sobrarem sem pedido) e o login do
+		// jogador do JNPC no meio de um pedido. O andamento roda no tick do JnpcManager.
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onServerStarted);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onMobDespawn);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onEntityJoinLevel);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onPlayerLoggedIn);
+
 		// Comandos de depuração /istillhere (só OPs).
 		NeoForge.EVENT_BUS.addListener(IStillHereCommand::onRegisterCommands);
 
