@@ -275,4 +275,19 @@ Todo o código é **comentado em português**, pensado para quem quer estudar e 
 
 ## Licença
 
-Este projeto está atualmente sob a licença [CC0 1.0](LICENSE), herdada do template da primeira versão do projeto. A licença definitiva ainda será escolhida.
+O I Still Here é distribuído sob a licença [Apache 2.0](LICENSE). O aviso de autoria do mod original está no arquivo [NOTICE](NOTICE).
+
+As versões publicadas antes de 2026-12-09 foram lançadas sob a CC0 1.0.
+
+## Derivados e créditos
+
+Você pode estudar o código, fazer um fork, portar o mod para outra versão ou outro loader e criar a sua própria vertente. Só pedimos que siga estas regras:
+
+- **Mantenha o crédito.** Leve o arquivo `NOTICE` junto e diga, na página do seu projeto, que ele é baseado no **I Still Here, de FelpsSouza**, com um link para este repositório.
+- **Marque o que mudou.** Os arquivos que você alterar precisam dizer que foram modificados (regra da Apache 2.0).
+- **Não use o nome como se fosse o oficial.** "I Still Here" identifica o mod original. Um derivado precisa de um nome próprio; "baseado no I Still Here" pode, "I Still Here 2" ou "I Still Here Reforged" não.
+- **Quer contribuir com o original?** Pull Requests e issues são bem-vindos aqui.
+
+## Derivatives and credits (English)
+
+You may study, fork, port or build your own take on this mod under the [Apache 2.0](LICENSE) license. Please keep the [NOTICE](NOTICE) file, credit **I Still Here by FelpsSouza** with a link to this repository, mark the files you changed, and give your project its own name: "I Still Here" identifies the original mod.

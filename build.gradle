@@ -26,6 +26,14 @@ base {
     archivesName = mod_id
 }
 
+// Coloca a licença (LICENSE) e o aviso de autoria (NOTICE) dentro do .jar, na pasta META-INF.
+// Por quê: a licença Apache 2.0 pede que quem redistribui o mod leve os dois arquivos junto.
+// Com eles dentro do .jar, mesmo quem copiar só o arquivo compilado carrega o crédito do mod original.
+tasks.named('jar', Jar).configure {
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+    from(rootProject.file('NOTICE')) { into 'META-INF' }
+}
+
 // A Mojang distribui a 26.1.2 com Java 25; o mod é compilado para Java 25.
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 

@@ -26,7 +26,8 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `settings.gradle` | Nome do projeto e onde o Gradle busca plugins. |
 | `gradle/gradle-daemon-jvm.properties` | Diz ao Gradle para rodar com **Java 25** (exigido pela 26.1.2). Não é preciso definir `JAVA_HOME`. |
 | `gradlew` / `gradlew.bat` | Rodam o Gradle sem instalar nada (`./gradlew build`). |
-| `LICENSE` | Licença (CC0, herdada do template antigo). **Troque pela licença que você quiser** (e o `mod_license` do `gradle.properties` junto). |
+| `LICENSE` | Licença **Apache 2.0** (desde 2026-12-09; antes era CC0). Permite copiar e criar derivados, desde que levem o `NOTICE`, marquem o que mudaram e não usem o nome do mod como se fossem o oficial. Se trocar, mude junto o `mod_license` do `gradle.properties`. |
+| `NOTICE` | Aviso de autoria do **mod original**. A Apache 2.0 obriga todo derivado a carregar esse texto. O `build.gradle` coloca o `LICENSE` e o `NOTICE` dentro do `.jar` (pasta `META-INF`). |
 | `DESIGN.md` / `CLAUDE.md` / `PROXIMOS_PASSOS.md` | Design, instruções do projeto e notas de passagem entre conversas. |
 | `FUNCIONALIDADES.md` | Tudo o que o JNPC faz hoje e o que está planejado, em forma de roteiro para a demonstração final com o Watcher. Atualizar a cada etapa. |
 | `HISTORICO.md` | Problemas encontrados desde a Fase 1, com causa, solução e lição, para estudo. Atualizar a cada etapa. |

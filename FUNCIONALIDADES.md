@@ -186,6 +186,7 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 - ⬜ O I Still Here reorganizado para usar o Core, com o mesmo comportamento de antes.
 
 ## Atualização antes do release final
+- ✅ Licença **Apache 2.0** com o `NOTICE` do mod original (2026-12-09): derivados são permitidos, mas precisam dar o crédito e não podem usar o nome "I Still Here". O `LICENSE` e o `NOTICE` vão dentro do `.jar`.
 - 🟡 Chamar o jogador de "Jogador" (nunca "dono"), com um comando para escolher como ser chamado. Feito: nenhum texto do mod usa mais a palavra (falas, avisos, config, comentários). Falta: o comando.
 
 ### Versão beta 0.2 (depois do primeiro grande release)

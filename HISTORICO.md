@@ -479,6 +479,16 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 
 ---
 
+## Antes da divulgação
+
+### Licença herdada do template
+**Problema:** o mod estava público no GitHub sob a CC0, que coloca o código em domínio público: qualquer pessoa podia copiar e republicar sem dar crédito.
+**Causa:** a licença veio do template da primeira versão e ficou marcada como "a escolher", sem prazo.
+**Solução:** em 2026-12-09 a licença passou a ser a **Apache 2.0**, com um arquivo `NOTICE` de autoria do mod original, a regra do nome no `README` e os dois arquivos dentro do `.jar`. As versões já publicadas continuam CC0 (uma licença dada não pode ser retirada).
+**Lição:** escolha a licença antes do primeiro push público. Ela vale para o que já foi publicado, para sempre.
+
+---
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.
