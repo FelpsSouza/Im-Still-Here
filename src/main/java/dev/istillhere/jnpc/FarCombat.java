@@ -142,6 +142,18 @@ public final class FarCombat {
 	/** Ver {@link #NIGHT_START}. */
 	private static final long NIGHT_END = 23000L;
 
+	/**
+	 * Diz se um relógio do dia (Level.getOverworldClockTime) está na noite, pela mesma régua das lutas
+	 * longe. Usado também pelo Pedido de Socorro (Fase 6) para escolher entre o perigo de dia e o de noite.
+	 *
+	 * @param dayClock o relógio do dia
+	 * @return {@code true} de noite
+	 */
+	public static boolean isNightClock(long dayClock) {
+		long clock = Math.floorMod(dayClock, DAY_LENGTH);
+		return clock >= NIGHT_START && clock < NIGHT_END;
+	}
+
 	/** Armaduras: as quatro partes do corpo que levam desgaste ao tomar dano. */
 	private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 

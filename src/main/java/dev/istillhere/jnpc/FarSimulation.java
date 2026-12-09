@@ -132,7 +132,10 @@ public final class FarSimulation {
 				continue; // dimensão que não existe mais (mod removido): a ficha fica até o jogador entrar
 			}
 			if (hasRealPlayerNear(level, ChunkPos.containing(pos.pos()), simulationDistance)) {
-				comeBack(server, data, record, "a real player came near");
+				if (comeBack(server, data, record, "a real player came near")) {
+					// Fase 6, evento 1 (situação A): o encontro pode virar um Pedido de Socorro.
+					dev.istillhere.event.SosEvents.onMeet(server, record);
+				}
 			} else if (record.farEndsAt() > 0L && server.overworld().getGameTime() >= record.farEndsAt()) {
 				// Hora prevista do fim: volta por um instante para sair pelo caminho normal.
 				IStillHere.LOGGER.info("JNPC of {} reached the predicted end of its far session; coming back to leave", record.name());
@@ -257,6 +260,8 @@ public final class FarSimulation {
 			}
 			IStillHere.LOGGER.info("JNPC of {} was met on its way home: it reappears at {} and walks the rest",
 					record.name(), ground.toShortString());
+			// Fase 6, evento 1 (situação A): o encontro no caminho também pode virar um Pedido de Socorro.
+			dev.istillhere.event.SosEvents.onMeet(server, record);
 		} else {
 			data.remove(record.uuid());
 		}
@@ -271,7 +276,8 @@ public final class FarSimulation {
 
 	/**
 	 * Procura o chão seguro mais perto de um ponto, em anéis cada vez maiores (só em chunks já
-	 * carregados: um jogador real está perto, então os chunks em volta estão).
+	 * carregados: um jogador real está perto, então os chunks em volta estão). Público: o Pedido de
+	 * Socorro (Fase 6) usa para pôr o JNPC e os monstros da emboscada no chão.
 	 *
 	 * <p>Sem teto (mundo normal): o chão de cada coluna é o do heightmap (o bloco mais alto onde se pode
 	 * ficar de pé, ignorando folhas). Com teto (Nether): o heightmap daria o teto de bedrock, então a
@@ -281,7 +287,7 @@ public final class FarSimulation {
 	 * @param center o ponto (a altura é só um palpite)
 	 * @return os pés do JNPC no chão achado, ou {@code null}
 	 */
-	private static @Nullable BlockPos safeGround(ServerLevel level, BlockPos center) {
+	public static @Nullable BlockPos safeGround(ServerLevel level, BlockPos center) {
 		boolean ceiling = level.dimensionType().hasCeiling();
 		for (int r = 0; r <= SAFE_GROUND_RADIUS; r++) {
 			for (int dx = -r; dx <= r; dx++) {
@@ -345,7 +351,7 @@ public final class FarSimulation {
 	 * @param feet  o bloco dos pés
 	 * @return {@code true} se é seguro
 	 */
-	private static boolean isSafeFeet(ServerLevel level, BlockPos feet) {
+	public static boolean isSafeFeet(ServerLevel level, BlockPos feet) {
 		BlockPos below = feet.below();
 		BlockPos head = feet.above();
 		if (!level.isInsideBuildHeight(below.getY()) || !level.isInsideBuildHeight(head.getY())) {
@@ -410,20 +416,23 @@ public final class FarSimulation {
 	 * @param data   a lista de fichas
 	 * @param record a ficha "longe"
 	 * @param why    motivo da volta, para o log
+	 * @return {@code true} se o JNPC voltou ao mundo
 	 */
-	private static void comeBack(MinecraftServer server, JnpcSavedData data, JnpcRecord record, String why) {
+	private static boolean comeBack(MinecraftServer server, JnpcSavedData data, JnpcRecord record, String why) {
 		if (server.getPlayerList().getPlayer(record.uuid()) != null || JnpcManager.isLoggingIn(server, record.uuid())) {
-			return;
+			return false;
 		}
 		// O tempo passado longe é aplicado dentro do spawn (FarClock.catchUp), com a ficha da sessão.
 		JnpcRecord back = record.withoutFar();
 		data.put(back);
-		if (JnpcManager.spawn(server, back, record)) {
+		boolean spawned = JnpcManager.spawn(server, back, record);
+		if (spawned) {
 			IStillHere.LOGGER.info("JNPC of {} is back in the world: {}", record.name(), why);
 		} else {
 			data.remove(record.uuid());
 		}
 		JnpcManager.saveNow(server);
+		return spawned;
 	}
 
 	/**

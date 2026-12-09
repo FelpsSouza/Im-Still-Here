@@ -160,6 +160,9 @@ public final class IStillHere {
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onMobDespawn);
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onEntityJoinLevel);
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onPlayerLoggedIn);
+		// Mortes dos monstros da emboscada, dano tomado pelo JNPC e quem ajudou.
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onLivingDeath);
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.event.SosEvents::onLivingDamagePost);
 
 		// Comandos de depuração /istillhere (só OPs).
 		NeoForge.EVENT_BUS.addListener(IStillHereCommand::onRegisterCommands);
