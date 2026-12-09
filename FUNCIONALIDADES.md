@@ -173,7 +173,7 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 - ⬜ Mais testes contra jogadores reais.
 
 ### Fase 6 — Eventos (em andamento; um evento por vez, do mais complexo ao mais simples)
-- ⬜ Pedido de Socorro: o JNPC longe é emboscado quando um jogador o encontra, ou perto de um jogador sorteado; chifre, fogos e chat guiam o jogador até lá; quem ajuda na luta ganha recompensa se o JNPC sobreviver, e o JNPC ganha até 20% de bônus.
+- ⬜ Pedido de Socorro: o JNPC longe é emboscado quando um jogador o encontra (1 em cada 5 encontros), ou perto de um jogador escolhido (a 128-224 blocos dele); chifre, fogos e um sussurro com a direção guiam o jogador até lá; os monstros (o dobro por dificuldade, de capacete se queimam no sol) aparecem quando ele chega a 48 blocos; quem ajuda na luta ganha recompensa se o JNPC sobreviver, e o JNPC ganha até 20% de bônus, menor se apanhar muito na emboscada. Se ninguém vier, nada muda; se o ajudante abandonar a luta, o JNPC é "salvo por dados" e o Diário registra.
 - ⬜ Diário de Expedição: livro que só o JNPC escreve, com o relato da sessão ao entrar, a árvore grande que ficou pela metade e a expedição contada como aventura.
 - ⬜ Mapa do tesouro: o JNPC traz um mapa do tesouro de verdade de naufrágios e ruínas do oceano.
 - ⬜ Acampamento: longe, à noite, o JNPC acampa (menos lutas, recupera vida, gasta comida).

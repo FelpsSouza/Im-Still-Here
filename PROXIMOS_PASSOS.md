@@ -55,7 +55,58 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 - **Bônus para o JNPC ajudado:** sobe a "taxa de vitória" da exploração (proposta: o JNPC toma menos dano nas lutas longe até o fim da sessão). O bônus é de **no máximo 20%**, variando com a dificuldade, para nunca garantir a vitória.
 - **Cooldown:** **1 pedido por exploração** do JNPC e, entre um pedido e outro do mesmo JNPC, **de 5 a 12 horas de jogo** (sorteadas a cada pedido). O cooldown é **por JNPC**.
 - **Depois do evento:** o JNPC faz o caminho de volta, a pé, até sair do mundo e virar dados de novo (como se a viagem tivesse sido interrompida pela emboscada).
-- **A confirmar no chat do evento:** "exploração" = sessão do JNPC (do logout ao login)?; "horas de jogo" = tempo de servidor ligado (como as 24 h da Fase 5)?; o bônus por dificuldade (maior no fácil ou no difícil?); "caminho de volta" = para a base ou para o lugar de trabalho?; chance da situação A e frequência da B; raio; quantidade de monstros por dificuldade; o que acontece se o jogador nunca chegar (o evento expira? e o JNPC?) ou se ele se afastar no meio da emboscada; o trajeto dos fogos; e se cada ajudante a mais soma bônus.
+- ~~A confirmar no chat do evento~~: respondido em 2026-12-09 (lista abaixo).
+
+#### Respostas do usuário às perguntas "A confirmar" (2026-12-09)
+
+1. **"Exploração" = sessão do JNPC** (do logout ao login). Uma sessão tem várias idas para longe; o limite é 1 pedido por sessão.
+2. **"Horas de jogo" = tempo de servidor ligado** (relógio do mundo principal, `overworld().getGameTime()`, como as 24 h da Fase 5). O intervalo de 5 a 12 h é sorteado e gravado na ficha a cada pedido.
+3. **Bônus maior no difícil** e **medido pelo dano da emboscada**: bônus = teto da dificuldade × (1 − vida perdida na emboscada ÷ vida máxima). Tetos: fácil 10%, normal 15%, difícil 20%. É uma redução do dano que o JNPC toma nas lutas longe (`FarCombat`) até o fim da sessão. No pacífico o evento não acontece.
+4. **Caminho de volta:** na situação A o JNPC já está no lugar dele: depois da luta retoma a tarefa e sai do mundo pela regra normal. Na situação B ele anda a pé para longe do jogador e, ao sair do mundo, volta a ser dados **no lugar e com os dados de antes** (posição longe, perigo e área de trabalho), como se a viagem interrompida tivesse terminado.
+5. **Situação A:** 20% a cada encontro (um jogador real faz o JNPC longe voltar ao mundo; 1 de cada 5 encontros), respeitando os limites. Explicado ao usuário: longe, o JNPC "está" numa coordenada real (`farPos`, ou o ponto da viagem pelo `travelPoint`); a ida da expedição não é encontrável, só vale a B. **Situação B:** a cada 10 min longe, 5% por JNPC (média de um pedido a cada ~3 h longe). Tudo na área `events`.
+6. **Raio:** o pedido nasce a **128 a 224 blocos** do jogador escolhido; o JNPC e os monstros aparecem quando um jogador chega à **distância de revelação, 48 blocos**, sempre abaixo da distância de simulação do servidor (monstros em chunk que não roda ficam parados). Os monstros da emboscada não somem sozinhos (persistentes). **Anotar para os testes** (lista abaixo).
+7. **Quantidade dobrada:** fácil 4 a 6, normal 6 a 8, difícil 8 a 12. Motivo do usuário: o ajudante é uma "variável incalculável" (um jogador habilidoso pode limpar a onda com técnicas impossíveis de calcular; um casual pode ter dificuldade), então a quantidade não tenta "cravar" uma dificuldade real. Tipos: o perigo do local do evento no horário atual, filtrado pela tag `jnpc_ambush_mobs`.
+8. **Fins do evento:**
+   - **Ninguém chega:** expira em 10 min e **nada muda para o JNPC** (o pedido conta para o limite e o intervalo começa a correr).
+   - **O jogador se afasta no meio da emboscada (abandono):** o JNPC vai para longe pela regra normal; os monstros que sobraram saem do mundo sem soltar nada e viram uma luta na conta longe. Se o dano bastasse para matar, o JNPC é **"salvo por dados"** e segue a tarefa (nunca morre por essa luta). O bônus cai pela mesma conta do item 3, contando o dano dessa luta. Os ajudantes que já acertaram algum monstro ganham a recompensa (o JNPC sobreviveu). **O abandono é registrado no Diário.**
+   - **O jogador do JNPC entra no servidor no meio do evento:** **50% ou mais** dos monstros mortos = sucesso (ajudantes ganham); menos = cancelado. Exatamente metade conta como sucesso.
+   - Na luta ao vivo, a morte do JNPC segue as regras das Fases 4 e 5 (e os ajudantes não ganham nada).
+9. **Avisos:** ponto fixo, sem trajeto. Chifre (não se gasta) tocado no local do evento (ouvido a até 256 blocos); fogos só se o JNPC tiver foguetes (se gastam); com o jogador a mais de 64 blocos, o mod toca o som distante da explosão. Ritmo: rajada de 3 avisos com 2 s entre eles e pausa de 15 s. **Sem chifre e sem fogos** (e também como o aviso do chat em todos os casos): sussurro só para o jogador escolhido, com a direção em 8 pontos, ex.: "Você escuta sons de alguém lutando pela própria vida a noroeste de onde você está...". Enviado quando o pedido nasce e a cada 60 s, com a direção atualizada.
+10. **Ajudantes a mais não somam bônus:** o bônus é fixo pela dificuldade (e pelo dano), qualquer que seja o número de ajudantes; cada ajudante ganha só a sua recompensa.
+11. **Recompensa padrão na alfa:** loot table `i_still_here:events/sos_reward` com pão e esmeraldas (sorte do ajudante) e XP de 3 níveis por chave de config (loot table não dá XP). Inventário cheio: os itens caem aos pés do ajudante; ajudante offline: a recompensa fica guardada até ele entrar. **Recompensas variáveis (itens da região) vão para "Atualizações futuras".**
+12. **De dia**, emboscadas são mais raras (o perigo da área no horário atual quase não tem monstros na superfície), mas, se acontecerem, **os monstros que queimam no sol ganham capacete**, com **0% de chance de cair** (o mod não cria itens além das recompensas).
+13. **Quem pode ser escolhido na B:** mesma dimensão do JNPC, fora do espectador, fora do cooldown de ajudante (360 min); quem está num bioma ou estrutura igual ao do lugar do JNPC tem peso 3.
+14. **Reinício do servidor no meio do evento:** o pedido fica gravado; monstros da emboscada no mundo sem um pedido ativo saem do mundo no carregamento.
+
+#### Plano do evento 1 (um commit por etapa; confirmado em 2026-12-09)
+
+1. Registro das decisões (este texto).
+2. Base comum dos eventos: área `events` (teto por sessão, padrão 3, e uma chave para ligar cada evento), ficha do JNPC com contador de eventos da sessão, cooldown por evento e registros para o Diário; tag `jnpc_ambush_mobs`.
+3. O pedido como dados: gravado, com expiração e limpeza no reinício.
+4. Emboscada (tipos, quantidade, capacete, revelação a 48 blocos) e situação A.
+5. Avisos: chifre, fogos, som distante e sussurro com a direção; textos no `jnpc_messages`.
+6. Situação B: sorteio, escolha do jogador, ponto, revelação e volta aos dados de antes.
+7. Fim do evento: ajudantes, recompensa, cooldown de 360 min, bônus, abandono e login do jogador do JNPC.
+8. Testes e fechamento.
+
+#### Valores para os testes do evento 1
+
+| O que testar | Valor padrão | Chave |
+|---|---|---|
+| Chance da situação A por encontro | 20% | `events.sos_meet_chance` |
+| Intervalo e chance da situação B | 10 min, 5% | `events.sos_check_minutes`, `events.sos_far_chance` |
+| Distância do ponto da B ao jogador | 128 a 224 blocos | `events.sos_min_distance`, `events.sos_max_distance` |
+| Distância de revelação | 48 blocos (sempre abaixo da distância de simulação) | `events.sos_reveal_distance` |
+| Expiração sem ninguém chegar | 10 min | `events.sos_expire_minutes` |
+| Monstros por dificuldade | fácil 4-6, normal 6-8, difícil 8-12 | `events.sos_mobs_*` |
+| Teto do bônus por dificuldade | 10%, 15%, 20% | `events.sos_bonus_*` |
+| Cooldown entre pedidos do mesmo JNPC | 5 a 12 h de servidor ligado | `events.sos_cooldown_min_hours`, `_max_hours` |
+| Cooldown do ajudante | 360 min | `events.sos_helper_cooldown_minutes` |
+| Ritmo dos avisos | 3 avisos a cada 2 s, pausa de 15 s; sussurro a cada 60 s | `events.sos_*` |
+| XP da recompensa | 3 níveis | `events.sos_reward_levels` |
+| Teto de eventos por sessão | 3 | `events.max_per_session` |
+
+Casos a testar: A com e sem emboscada; B com chifre, só com fogos e sem nenhum dos dois (sussurro com a direção); revelação a 48 blocos com distância de simulação baixa; ninguém chega (expira, nada muda); abandono no meio (salvo por dados, bônus menor); jogador do JNPC entra com 50% ou mais e com menos de 50% dos monstros mortos; reinício no meio (monstros limpos); dois ajudantes; ajudante offline na entrega; ajudante em cooldown; morte do JNPC na luta ao vivo; dia com capacetes; volta aos dados de antes na B.
 
 ### Evento 2: Diário de Expedição (2026-12-09)
 
