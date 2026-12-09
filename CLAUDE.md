@@ -39,7 +39,7 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 - **Orientado a dados.** Nenhum ID de bloco ou item fixo no código: use tags, loot tables reais e config/datapack. Tudo que for percentual ou limite deve ser configurável pelo host do servidor.
 - **Inventário pela API do loader** (capabilities de itens do NeoForge), nunca checando o tipo de bloco.
 - **Blocos quebrados pelo caminho normal do jogador falso**, para respeitar mods de claim e de log.
-- **Simulação preguiçosa:** perto de um jogador, o JNPC é uma entidade real com IA; longe, são só dados e o resultado é calculado pelo tempo decorrido quando o chunk carrega. Nunca puxar o JNPC para perto de um jogador.
+- **Simulação preguiçosa:** perto de um jogador, o JNPC é uma entidade real com IA; longe, são só dados e o resultado é calculado pelo tempo decorrido quando o chunk carrega. Nunca puxar o JNPC para perto de um jogador (**única exceção:** o Pedido de Socorro sorteado, Fase 6).
 - **Nunca duplicar nem perder itens, XP ou durabilidade** entre o JNPC e o jogador real, mesmo com crash, reinício do servidor ou logins rápidos.
 - **Estado persistido em NBT** (dados salvos do mundo), para sobreviver a reinícios.
 - Prefira eventos do NeoForge; use mixins só quando não houver alternativa e explique o motivo.
@@ -54,7 +54,7 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 - **Presença (Fase 5):** quem sai no criativo ou espectador não vira JNPC; o JNPC não conta para o sono, não aparece no `/list` nem no menu de servidores, não gera Phantoms e não muda as estatísticas do jogo.
 - **Combate (Fase 5):** preservar a vida vem primeiro. Autodefesa contra qualquer mob que o tem como alvo (jogadores fora); jogador que ataca: luta com 55% ou mais de chance, senão foge. Regras próprias para creeper, homem do Fim, piglins com ouro e monstros "de medo" por tag (`jnpc_flee_from`, `jnpc_avoid_gaze`, `jnpc_sprint_jump_from`). Tiro em parábola até 59 blocos. Detalhes no `DESIGN.md`.
 - **Expedição (Fase 5):** `expedição <bioma|estrutura|desconhecida>`; só lugares que o jogador já pisou; viagem e trabalho pela conta longe.
-- **Eventos:** raros, com cooldown. O primeiro é o Pedido de Socorro (só ao vivo, onde o JNPC já estaria).
+- **Eventos (Fase 6):** raros, com cooldown, no máximo 2 a 3 por sessão (área de config `events`). Dez eventos, feitos um por vez, cada um num chat separado (textos em `PROMPTS_FASE_6.md`; decisões no `PROXIMOS_PASSOS.md`). **Pedido de Socorro:** o JNPC longe, em qualquer tarefa, é emboscado quando um jogador o encontra (não sempre) ou perto de um jogador sorteado (exceção à regra acima); o evento nasce como dados e chifre, fogos e chat guiam o jogador; luta real; quem acerta os monstros da emboscada ganha uma recompensa por loot table (as únicas coisas criadas pelo mod para um jogador real) se o JNPC sobreviver; bônus de até 20% para o JNPC; 1 por exploração e 5 a 12 h entre pedidos do mesmo JNPC; 360 min por ajudante. **Diário de Expedição:** livro que só o JNPC escreve.
 - **Seguir:** `seguir <jogador>`. O JNPC defende o alvo (ataca mobs hostis que o machucam, sem copiar a IA do lobo), joga poções de arremesso benéficas e se afasta com vida baixa. Sem modo pacífico por enquanto.
 - **Patrulha:** `patrulhar [raio] [pacifico ou ativo]`; sem a palavra de modo, vale o padrão da config (inicial: **ativo**). Pacífica só ataca em autodefesa e pode colher, replantar e cortar árvores. Ativa também caça animais fora de cercados e combate invasores, com ordem de prioridade (mais urgência para comida quando faminto).
 - **Caçar:** `caçar [alvo] [raio]` (tag `i_still_here:jnpc_huntable`); intervalo entre animais gravado na ficha; animal que escapa 3 vezes é ignorado; a tarefa acaba quando não sobra animal do alvo. Linha `caçar` depois de patrulha pacífica é recusada.
@@ -69,14 +69,14 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 
 ## Fases
 
-As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`).
+As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`). A Fase 6 está em andamento (branch `neoforge-fase6`).
 
 1. MVP: JNPC aparece no logout e some no login (**concluída em NeoForge em 2026-12-05**, branch `neoforge`)
 2. Livro To Do List: tarefas por texto, patrulhar (modos pacífico e ativo) e seguir (defesa do alvo e poções), fuga de pillagers (**concluída em NeoForge em 2026-12-05**, branch `neoforge-fase2`)
 3. Coleta: minerar e coletar por tag, Baú de Expedição, fome, colheita, replantio e caça na patrulha ativa, tarefa caçar (**concluída em NeoForge em 2026-12-06**, branch `neoforge-fase3`)
 4. Longe: simulação preguiçosa, risco, combate esperado, morte, rendimento por valor esperado, viagem e baú longe, arco e besta (**concluída em NeoForge em 2026-12-06**, branch `neoforge-fase4`; pendências em `PROXIMOS_PASSOS.md`)
 5. Equilíbrio: anti-farm, configuração completa por área e compatibilidade com outros mods, inclusive mochilas (com foco nos mods do All The Mods), combate refinado e tarefa expedição (**concluída em NeoForge em 2026-12-08**, branch `neoforge-fase5`)
-6. Eventos: Pedido de Socorro, aviso com fogos e chifre, Diário de Expedição (**próxima fase**)
+6. Eventos: 10 eventos, do mais complexo ao mais simples (Pedido de Socorro com aviso por fogos e chifre, Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal, Saudação) (**em andamento**, branch `neoforge-fase6`)
 7. Cliente: GUIs e materiais personalizados
 
 ## Ambiente de desenvolvimento (Windows)
@@ -114,7 +114,6 @@ O usuário vai estudar o código e alterá-lo sem depender de IA. Por isso, **to
 
 ## Questões ainda em aberto
 
-- Teto de sucesso do Pedido de Socorro.
 - Vários JNPCs ao mesmo tempo: impacto no servidor.
 - Revisar o modo pacífico do seguir (removido por enquanto).
 - Blocos de fungo/verruga do Nether naturais e replantio das plantas extras: "Atualizações futuras" do `DESIGN.md`.

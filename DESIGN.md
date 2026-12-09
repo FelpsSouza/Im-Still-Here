@@ -460,7 +460,7 @@ O mod é orientado a dados, sem listar blocos ou itens específicos no código, 
 
 Eventos aleatórios
 
-Os eventos são raros, com cooldown, e servem para mostrar que o mundo não está vazio; o primeiro definido é o Pedido de Socorro.
+Os eventos são raros, com cooldown, e servem para mostrar que o mundo não está vazio; o primeiro definido é o Pedido de Socorro. Regra de raridade (2026-12-09): no máximo 2 a 3 eventos por sessão do JNPC (configurável, área `events`), além do cooldown de cada evento. Longe, os sorteios usam a semente fixa da sessão, para a previsão do fim continuar igual ao cálculo de verdade. Cada evento deixa um registro para o Diário de Expedição. Decisões completas e ordem de desenvolvimento: `PROXIMOS_PASSOS.md`, seção da Fase 6.
 
 Estrutura de cada evento
 
@@ -476,22 +476,33 @@ Estrutura de cada evento
 Lista de eventos
 
 | Evento | Resumo | Chance | Status |
-| Pedido de Socorro | JNPC em perigo; jogador próximo pode ajudar | Risco da expedição + sorte do jogador | Decidido |
-| Encontro entre JNPCs | Dois JNPCs se cruzam e dividem comida ou conversam | 15% | Proposto |
-| Achado de exploração | JNPC encontra estrutura ou baú e deixa item raro no baú de expedição | 6% | Proposto |
-| Contratempos | Ferramenta quebra, tempestade, JNPC se perde | 5% | Proposto |
-| Presença na base | JNPC patrulha, rega plantação ou fica perto da cama | 60% (cresce com o tempo offline) | Proposto |
-| Diário de Expedição | Livro com o relato ao logar | Sempre | Proposto |
+| Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Decidido (Fase 6, evento 1) |
+| Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Decidido (Fase 6, evento 2) |
+| Mapa do tesouro | Em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade | A definir | Decidido (Fase 6, evento 3) |
+| Acampamento | Longe, à noite: menos lutas, recupera vida, gasta comida | A definir | Decidido (Fase 6, evento 4) |
+| Contratempos | Tempestade (o JNPC se abriga e pausa) e se perder (na ida e na volta, mais chance nas terras desconhecidas) | 5% | Decidido (Fase 6, evento 5) |
+| Achado de exploração | JNPC encontra baú de estrutura e traz um item (loot table real do baú) | 6% por hora de trabalho longe, máx. 1 por sessão | Decidido (Fase 6, evento 6) |
+| Escavação | Com pincel, escava areia e cascalho suspeitos em ruínas e pirâmides (loot tables de arqueologia) | A definir | Decidido (Fase 6, evento 7) |
+| Ajuda do golem | Perto de vila, um golem de ferro entra numa luta e o JNPC toma menos dano | A definir | Decidido (Fase 6, evento 8) |
+| Retorno triunfal | O JNPC chega à base depois de boa exploração, toca o chifre ou solta um fogo e fala | A definir | Decidido (Fase 6, evento 9) |
+| Saudação | Jogador passa perto: o JNPC acena, olha e diz uma fala | Cooldown por jogador | Decidido (Fase 6, evento 10) |
+| Encontro entre JNPCs | Dois JNPCs se cruzam e dividem comida ou conversam | 15% | Atualizações futuras (depende de análise de desempenho) |
+| Presença na base | JNPC patrulha, rega plantação ou fica perto da cama | 60% (cresce com o tempo offline) | Atualizações futuras (o JNPC fica como está hoje) |
 
 Pedido de Socorro
 
 | Campo | Valor | Notas |
-| Quando acontece | Só ao vivo, com jogador por perto | Evolução futura: estado de perigo com tempo, mesmo longe |
-| Onde acontece | Onde o JNPC já estaria | Não puxar o JNPC para perto do jogador |
-| Frequência | Risco da expedição + sorte do jogador | Sorte guardada no logout |
-| Efeito da ajuda | Bônus aleatório na taxa de sucesso do JNPC, com mínimo conforme a dificuldade | Teto de sucesso: A definir (sugestão: 95%) |
-| Aviso | JNPC usa fogos de artifício ou chifre de bode, se tiver | Fogos são consumidos; cooldown entre avisos: 2s |
-| Recompensa do ajudante | Loot table, para quem ajuda, não para o jogador do JNPC | O jogador é beneficiado pelo sucesso do JNPC |
+| Quando acontece | Com o JNPC longe, em qualquer tarefa (ele estava no meio da viagem ou do trabalho e foi emboscado) | Decisão de 2026-12-09 |
+| Situação A | Um jogador chega perto do JNPC longe; na volta ao mundo, há chance de emboscada (não todas as vezes) | Os donos podem combinar fora do jogo para onde mandaram os JNPCs |
+| Situação B | Um jogador online é sorteado (mesma dimensão, fora do espectador, de preferência em bioma ou estrutura parecido com o lugar do JNPC) e o evento acontece num raio grande em volta dele | **Exceção à regra "nunca puxar o JNPC para perto de um jogador"**; raio: ouve o chifre e os fogos, mas não vê o JNPC de imediato (proposta: 128 a 224 blocos) |
+| Condução | O evento nasce como dados perto do jogador; chifre, fogos (talvez com trajeto que muda conforme o jogador chega) e aviso no chat guiam até lá; o JNPC e os monstros só são criados quando o jogador pode vê-los | Sugestão do usuário (2026-12-09) |
+| Emboscada | Monstros do perigo da área nascem em volta do JNPC, marcados como da emboscada; luta real; morte pelas regras das Fases 4 e 5 | Quantidade pela dificuldade |
+| Frequência | 1 pedido por exploração; de 5 a 12 h de jogo entre pedidos do mesmo JNPC (sorteado a cada pedido) | Cooldown por JNPC |
+| Efeito da ajuda | Bônus na taxa de vitória da exploração (o JNPC toma menos dano nas lutas longe), de **no máximo 20%**, variando com a dificuldade | Resolve o antigo "teto de sucesso": a ajuda nunca garante a vitória |
+| Depois do evento | O JNPC faz o caminho de volta, a pé, até sair do mundo e virar dados | Como se a viagem tivesse sido interrompida |
+| Aviso | JNPC usa fogos de artifício ou chifre de bode, se tiver | Fogos são consumidos; cooldown entre avisos: 2s; o chifre é ouvido a até 256 blocos, o foguete só chega aos clientes a até 64 (o mod toca o som distante) |
+| Ajudantes | Todo jogador que acertar um monstro da emboscada; vários podem ajudar | Só ganham se o JNPC sobreviver |
+| Recompensa do ajudante | Loot table, para quem ajuda, não para o jogador do JNPC, com a sorte do ajudante | **Exceção:** as únicas coisas "criadas" pelo mod para um jogador real; o jogador do JNPC é beneficiado pelo sucesso do JNPC |
 | Cooldown por ajudante | 360 minutos | Evita farm entre amigos ou contas |
 
 Recompensas e loot tables
@@ -515,7 +526,7 @@ O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só d
 | 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
 | 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
 | 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | Pedido de Socorro, aviso com fogos e chifre, Diário de Expedição | Próxima fase |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez) |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -594,3 +605,10 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Escolher uma região para explorar | Tarefa com coordenadas | Ideia da Fase 5 |
 | Radar no mapa | Marcadores no BlueMap ou Dynmap | Ideia da Fase 5 |
 | Versão beta 0.2 | Falas na voz do JNPC; o JNPC chama o jogador pelo nome que ele escolher; blocos de interação; saída com Ender Pearl visual; ver a bolsa e o estado do JNPC; debug no nome | Pedidos da Fase 5, depois do primeiro grande release |
+| Encontro entre JNPCs | Dois JNPCs se cruzam, conversam e dividem comida (troca sem duplicar; talvez só entre jogadores do mesmo time ou claim) | Tirado da Fase 6 em 2026-12-09; antes, uma análise de desempenho decide se é viável |
+| Presença na base | O JNPC "vive" na base quando o livro acaba (anda, fica perto da cama, olha a plantação), só visual | Tirado da Fase 6 em 2026-12-09; por enquanto o JNPC fica como está; liga com o "Stand By" e as tarefas cotidianas |
+| Presente de aldeão | Longe, perto de vila, um aldeão dá um presente (loot tables de presente do Herói da Vila, por profissão) | Ideia do brainstorming da Fase 6 (2026-12-09) |
+| Tarde de pesca | Longe, perto de água e com vara, o JNPC pesca (loot table de pesca, com sorte e Sorte do Mar; a vara se gasta) | Ideia do brainstorming da Fase 6 (2026-12-09) |
+| Lua cheia | Nas noites de lua cheia, longe, mais lutas e mais drops | Ideia do brainstorming da Fase 6 (2026-12-09) |
+| Mercador ambulante | Longe, o JNPC troca esmeraldas da bolsa por um item das trocas reais do mercador (cópia que nunca entra no mundo) | Ideia do brainstorming da Fase 6 (2026-12-09) |
+| Companheiro | Com ossos ou peixe na bolsa, o JNPC doma um lobo ou gato do bioma; na volta, o animal aparece na base, do jogador | Ideia do brainstorming da Fase 6 (2026-12-09) |

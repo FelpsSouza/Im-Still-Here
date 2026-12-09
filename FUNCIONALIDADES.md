@@ -172,10 +172,18 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 - ⬜ Perigo longe: a conta do risco contra o equipamento, com a morte e a punição na bolsa.
 - ⬜ Mais testes contra jogadores reais.
 
-### Fase 6 — Eventos (próxima fase)
-- ⬜ Pedido de Socorro: o JNPC em perigo, perto de um jogador, avisa com fogos ou chifre; quem ajuda ganha recompensa.
-- ⬜ Diário de Expedição: livro com o relato da sessão ao entrar, incluindo a árvore grande que ficou pela metade.
-- ⬜ Outros eventos propostos: encontro entre JNPCs, achado de exploração, contratempos, presença na base.
+### Fase 6 — Eventos (em andamento; um evento por vez, do mais complexo ao mais simples)
+- ⬜ Pedido de Socorro: o JNPC longe é emboscado quando um jogador o encontra, ou perto de um jogador sorteado; chifre, fogos e chat guiam o jogador até lá; quem ajuda na luta ganha recompensa se o JNPC sobreviver, e o JNPC ganha até 20% de bônus.
+- ⬜ Diário de Expedição: livro que só o JNPC escreve, com o relato da sessão ao entrar, a árvore grande que ficou pela metade e a expedição contada como aventura.
+- ⬜ Mapa do tesouro: o JNPC traz um mapa do tesouro de verdade de naufrágios e ruínas do oceano.
+- ⬜ Acampamento: longe, à noite, o JNPC acampa (menos lutas, recupera vida, gasta comida).
+- ⬜ Contratempos: tempestade (o JNPC se abriga) e se perder (a viagem demora mais, sobretudo nas terras desconhecidas).
+- ⬜ Achado de exploração: um item do baú de uma estrutura perto do lugar de trabalho.
+- ⬜ Escavação: com pincel, o JNPC escava areia e cascalho suspeitos.
+- ⬜ Ajuda do golem: perto de vila, um golem de ferro ajuda numa luta.
+- ⬜ Retorno triunfal: o JNPC chega à base com chifre ou fogos e uma fala.
+- ⬜ Saudação: o JNPC acena e fala com quem passa perto.
+- Para depois: encontro entre JNPCs, presença na base, presente de aldeão, tarde de pesca, lua cheia, mercador ambulante e companheiro.
 
 ### Fase 7 — Cliente
 - ⬜ Tela com botões para o To Do List; itens e blocos com visual próprio.

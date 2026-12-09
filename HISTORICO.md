@@ -489,6 +489,22 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 
 ---
 
+## Fase 6 — Eventos
+
+### Contexto demais numa conversa só
+**Problema:** a Fase 6 tem dez eventos. Discutir e programar todos na mesma conversa enche o contexto, que acaba resumido sozinho, e detalhes das decisões se perdem ou são "lembrados" errado.
+**Causa:** cada evento traz as suas perguntas, testes e achados; somados, passam do que uma conversa guarda com folga.
+**Solução:** as decisões foram gravadas no `PROXIMOS_PASSOS.md` (seção da Fase 6) e cada evento ganhou um texto de partida em `PROMPTS_FASE_6.md`, para ser feito num chat separado, um por vez, com uma sessão de testes antes de fechar.
+**Lição:** decisão que vale para outra conversa vai para um arquivo do repositório antes de a conversa acabar. O arquivo é a memória; o chat não.
+
+### Alcance do aviso do Pedido de Socorro
+**Problema:** o evento pede que o jogador ouça o JNPC de longe sem vê-lo, mas o JNPC sai do mundo fora da distância de simulação, e os fogos de artifício do jogo não chegam longe.
+**Causa:** nos fontes da 26.1.2, o foguete só é enviado aos clientes a até 64 blocos (`clientTrackingRange(4)`); o chifre de bode vai a 256 blocos (`Instruments.GOAT_HORN_RANGE_BLOCKS`); e o jogador falso só fica no mundo com um jogador real na distância de simulação (regra da Fase 4).
+**Solução (planejada):** o evento nasce como dados, o mod toca ele mesmo o som de explosão distante dos fogos, e o JNPC e os monstros só são criados quando o jogador chega perto o bastante para vê-los.
+**Lição:** antes de prometer "dá para ouvir de longe", confira no código do jogo até onde cada coisa chega ao cliente.
+
+---
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.

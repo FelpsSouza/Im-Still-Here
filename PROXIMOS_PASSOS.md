@@ -1,17 +1,79 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-08. **Fase 5 concluída em 2026-12-08; próxima: Fase 6 (Eventos)**, ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-09. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento**, um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
-## Fase 6 em NeoForge: próxima (Eventos)
+## Fase 6 em NeoForge: em andamento (Eventos; branch `neoforge-fase6`, criado de `neoforge-fase5`)
 
-Escopo do `DESIGN.md`: Pedido de Socorro (só ao vivo, onde o JNPC já estaria; aviso com fogos ou chifre; recompensa por loot table para quem ajuda; cooldown de 360 min por ajudante), Diário de Expedição (relato da sessão ao entrar; a árvore grande pela metade, `TODO(fase6)`; a expedição contada em forma de aventura) e os outros eventos propostos (encontro entre JNPCs, achado de exploração, contratempos, presença na base).
+**Forma de trabalho (decisão do usuário, 2026-12-09):** um evento por vez, do mais complexo ao mais simples, **cada evento num chat separado** (para não gastar o contexto e evitar erros de memória). O texto de partida de cada chat está em `PROMPTS_FASE_6.md`. Em cada chat: perguntas só daquele evento, plano curto esperando a confirmação, um commit por etapa e, **antes de fechar o evento, uma sessão de testes**. Ao fechar um evento, marque-o na tabela abaixo (⬜ → ✅) e registre as decisões novas na subseção dele.
 
-Antes do plano da Fase 6:
-1. ~~Questionário das decisões "confirmar" ainda abertas (Fases 4 e 5)~~ **feito em 2026-12-08** (ver abaixo).
-2. Plano curto da Fase 6, esperando a confirmação.
-3. Pergunta em aberto do `DESIGN.md`: teto de sucesso do Pedido de Socorro (sugestão: 95%).
+Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 4 e 5~~ (2026-12-08, ver abaixo); ~~teto de sucesso do Pedido de Socorro~~ (2026-12-09: o bônus da ajuda vai até 20%, ver o evento 1).
+
+### Escopo da Fase 6: 10 eventos, na ordem de desenvolvimento (decidido em 2026-12-09)
+
+| # | Evento | Id sugerido | Onde acontece | Dificuldade | Status |
+|---|---|---|---|---|---|
+| 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ⬜ |
+| 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ⬜ |
+| 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ⬜ |
+| 4 | Acampamento | `camp` | Longe | Média-baixa | ⬜ |
+| 5 | Contratempos (tempestade e se perder) | `mishap` | Longe e na viagem | Média-baixa | ⬜ |
+| 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ⬜ |
+| 7 | Escavação | `excavation` | Longe | Baixa | ⬜ |
+| 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ⬜ |
+| 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
+| 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
+
+**Para "Atualizações futuras" (decisão de 2026-12-09):** Encontro entre JNPCs (antes, uma análise de desempenho decide se é viável), Presença na base (o JNPC continua como está hoje), Presente de aldeão, Tarde de pesca, Lua cheia, Mercador ambulante e Companheiro (descrições no `DESIGN.md`).
+
+### Regras comuns a todos os eventos (2026-12-09)
+
+- **Raridade:** no máximo 2 a 3 eventos por sessão do JNPC (configurável), além do cooldown de cada evento.
+- **Configuração:** área nova `events` do `/istillhere` (`/ish events <chave> [valor]`), criada no evento 1.
+- **Eventos longe:** todo sorteio usa a semente fixa da sessão longe (como o `FarCombat`), para a previsão do fim (feita na saída para longe) e o cálculo de verdade (na volta) darem o mesmo resultado. Evento que muda o tempo longe (contratempos, acampamento) entra na previsão.
+- **Diário:** cada evento deixa um registro do que aconteceu para o Diário de Expedição contar. Eventos feitos antes do Diário já guardam esse registro.
+- **Exceção 1 à regra "nunca puxar o JNPC para perto de um jogador":** só no Pedido de Socorro, situação B (abaixo).
+- **Exceção 2 (itens criados pelo mod):** as recompensas de quem ajuda no Pedido de Socorro são geradas para o jogador ajudante. São as únicas coisas que o mod "cria" para um jogador real; o resto vem do trabalho do JNPC (loot tables reais, valor esperado).
+- **Textos** (falas, avisos, trechos do Diário) em datapack, como o `jnpc_messages`.
+
+### Evento 1: Pedido de Socorro (decisões do usuário, 2026-12-09)
+
+- **A ideia:** o JNPC estava no meio da viagem ou do trabalho longe e foi emboscado; um jogador por perto pode ajudar.
+- **Vale para todas as tarefas**, com o JNPC longe.
+- **Situação A (encontro de verdade):** um jogador chega perto do JNPC que está longe (os donos podem combinar fora do jogo para onde mandaram os JNPCs). Na volta do JNPC ao mundo, há uma chance de emboscada: ela acontece de verdade, mas **não todas as vezes** que um jogador encontra o JNPC.
+- **Situação B (sorteada):** com o JNPC longe, um jogador online é sorteado para receber o evento, que acontece num raio grande em volta dele. Regras sugeridas e aceitas para manter a história coerente: só jogadores **na mesma dimensão** do JNPC e fora do modo espectador; de preferência num bioma ou estrutura do mesmo tipo do lugar de trabalho do JNPC; o JNPC fica **longe o bastante para não ser visto de imediato e perto o bastante para o chifre e os fogos serem ouvidos** (proposta: 128 a 224 blocos, configurável).
+- **Como o evento é conduzido (sugestão do usuário):**
+  1. o evento nasce como **dados**, numa coordenada perto do jogador sorteado;
+  2. sons e efeitos guiam o jogador até lá: chifre de bode e fogos de artifício (talvez os fogos façam um trajeto, mudando de lugar conforme o jogador se aproxima);
+  3. um aviso no chat diz que alguém parece estar em perigo (ou uma fala ligada ao som);
+  4. o JNPC e os monstros só são de fato criados no mundo quando o jogador consegue vê-los (renderizá-los).
+- **Achados técnicos (fontes da 26.1.2, 2026-12-09):** o chifre de bode é ouvido a até **256 blocos** (`Instruments.GOAT_HORN_RANGE_BLOCKS`); o foguete de fogos só é enviado aos clientes a até **64 blocos** (`clientTrackingRange(4)` do `EntityType.FIREWORK_ROCKET`), então, de longe, o mod precisa tocar ele mesmo o som de explosão distante (`FIREWORK_ROCKET_BLAST_FAR` e `_LARGE_BLAST_FAR`); o jogador falso é enviado aos clientes até 32 chunks (`clientTrackingRange(32)`), limitado pela distância de visão do servidor; e o JNPC sai do mundo fora da distância de simulação (regra da Fase 4), por isso o evento fica em dados até o jogador chegar perto (sem precisar manter chunks carregados).
+- **Emboscada de verdade:** monstros do perigo da área nascem em volta do JNPC, marcados como monstros da emboscada (sugestão do usuário: uma tag para identificá-los; também uma tag de datapack para escolher os tipos, ex. `jnpc_ambush_mobs`); a quantidade depende da dificuldade; a luta é real e, se o JNPC morrer, valem as regras de morte das Fases 4 e 5.
+- **Aviso:** chifre de bode (não se gasta) e fogos de artifício (se gastam), 2 s entre avisos.
+- **Ajudantes:** todo jogador que acertar um monstro da emboscada; **vários jogadores podem ajudar na mesma emboscada**. Cada um ganha a sua recompensa (loot table em datapack, com a sorte do ajudante) e o seu cooldown de **360 min**. **Os ajudantes só ganham se o JNPC sobreviver.**
+- **Bônus para o JNPC ajudado:** sobe a "taxa de vitória" da exploração (proposta: o JNPC toma menos dano nas lutas longe até o fim da sessão). O bônus é de **no máximo 20%**, variando com a dificuldade, para nunca garantir a vitória.
+- **Cooldown:** **1 pedido por exploração** do JNPC e, entre um pedido e outro do mesmo JNPC, **de 5 a 12 horas de jogo** (sorteadas a cada pedido). O cooldown é **por JNPC**.
+- **Depois do evento:** o JNPC faz o caminho de volta, a pé, até sair do mundo e virar dados de novo (como se a viagem tivesse sido interrompida pela emboscada).
+- **A confirmar no chat do evento:** "exploração" = sessão do JNPC (do logout ao login)?; "horas de jogo" = tempo de servidor ligado (como as 24 h da Fase 5)?; o bônus por dificuldade (maior no fácil ou no difícil?); "caminho de volta" = para a base ou para o lugar de trabalho?; chance da situação A e frequência da B; raio; quantidade de monstros por dificuldade; o que acontece se o jogador nunca chegar (o evento expira? e o JNPC?) ou se ele se afastar no meio da emboscada; o trajeto dos fogos; e se cada ajudante a mais soma bônus.
+
+### Evento 2: Diário de Expedição (2026-12-09)
+
+- Livro com o relato da sessão, entregue ao jogador quando ele entra. **Só o JNPC escreve nele**; o jogador só lê (pedido do usuário: "como o livro e pena, mas que só o JNPC possa editar").
+- Proposta de Claude: agora, um livro escrito do jogo (já abre só para leitura), reescrito a cada login; na Fase 7, um item próprio com a cara de livro e pena e tela própria.
+- Matéria-prima: **registro gravado da sessão** (contadores no `.dat`: tempo fora, tarefas, itens por tipo, monstros, comida, depósitos, viagens, morte, eventos), **log gravado da última expedição** (sobrescrito pela seguinte; `TODO(fase6)` em `ExpeditionBehavior`), **árvore grande pela metade** com as coordenadas (o `TreeCut` é lido antes de o login apagá-lo; `TODO(fase6)` em `FarCatchUp`) e a **expedição contada em forma de aventura** (trechos de datapack escolhidos pelos fatos, com variações; sem IA).
+- A confirmar no chat do evento: um livro reescrito a cada login ou acumulando sessões; inventário cheio; tradução (pt_br e en_us) ou português fixo; se os avisos do chat (`OwnerNotices`) também entram no livro.
+
+### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
+
+- **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
+- **4. Acampamento:** longe, à noite, durante a exploração, o JNPC acampa: menos lutas e um pouco de vida recuperada, mas gasta comida. Entra na previsão do fim.
+- **5. Contratempos:** **os dois tipos ficam** (decisão do usuário): **tempestade** (na trovoada, o JNPC se abriga e para de trabalhar por um tempo) e **se perder** (a viagem demora mais; pode acontecer **na ida e na volta**, com **mais chance nas terras desconhecidas**). A ferramenta quebrando saiu da lista (o desgaste já existe). Chance sugerida: 5%.
+- **6. Achado de exploração:** só longe, com uma estrutura conhecida perto do lugar (o `ExpeditionCatalog` sabe quais); 6% por hora de trabalho longe, no máximo 1 por sessão; sorteia a loot table real do baú daquela estrutura com a sorte do JNPC e traz 1 item para a bolsa (no depósito, vai ao Baú de Expedição); nenhum baú real é tocado (o Lootr fica intacto); uma tag de datapack liga cada estrutura à loot table do baú dela.
+- **7. Escavação:** longe, em ruínas e pirâmides, com pincel no inventário, o JNPC escava areia ou cascalho suspeitos (loot tables de arqueologia do jogo); o pincel se gasta.
+- **8. Ajuda do golem:** longe, perto de uma vila, um golem de ferro entra numa luta e o JNPC toma menos dano nela.
+- **9. Retorno triunfal:** ao vivo, o JNPC chega à base depois de uma boa exploração, toca o chifre ou solta um fogo (se tiver) e diz uma fala. Reaproveita o aviso do evento 1.
+- **10. Saudação:** ao vivo, um jogador real passa perto do JNPC: ele acena (balança o braço), olha para o jogador e diz uma fala do datapack; cooldown por jogador.
 
 ### Respostas do questionário das decisões "confirmar" (2026-12-08)
 
