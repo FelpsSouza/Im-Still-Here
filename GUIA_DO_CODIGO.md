@@ -32,6 +32,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `FUNCIONALIDADES.md` | Tudo o que o JNPC faz hoje e o que está planejado, em forma de roteiro para a demonstração final com o Watcher. Atualizar a cada etapa. |
 | `HISTORICO.md` | Problemas encontrados desde a Fase 1, com causa, solução e lição, para estudo. Atualizar a cada etapa. |
 | `STORYLINE.md` | A história do mod fase por fase: o que cada fase construiu, o que funciona, o que falta testar (agrupado por sessão de teste) e o mapa da documentação. Atualizar no fechamento de cada fase ou evento. |
+| `DEBUG_TOOLS.md` | Todas as ferramentas de debug e teste: comandos `/ish debug`, radar, log de ações, clientes e servidor de teste, linhas do log. Atualizar a cada ferramenta nova. |
 
 ### Pastas de teste (fora do git)
 
@@ -91,7 +92,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 |---|---|
 | `IStillHere.java` | **Classe `@Mod` (entrada do mod).** Registra a config e os attachments e liga todos os eventos. Comece a leitura por aqui. |
 | `config/IStillHereConfig.java` | **A configuração do host** (`config/i_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5), com padrão, limites e comentário. |
-| `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, e na Fase 5 bagitem e worktime; só OP). |
+| `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos; só OP). Lista completa em `DEBUG_TOOLS.md`. |
 | `command/ConfigCommand.java` | `/istillhere <área> [chave] [valor]`: mostra e muda a configuração, validando e gravando no arquivo. |
 | `network/ModNetwork.java` | Canal de rede obrigatório: é o que impede um cliente sem o mod de entrar. |
 

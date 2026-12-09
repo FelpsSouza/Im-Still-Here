@@ -35,6 +35,13 @@
  *   /istillhere debug risk <jogador>    -> mostra o perigo da área da tarefa (Fase 4, etapa 3)
  *   /istillhere debug combat <jogador> <minutos> [unknown] -> simula N minutos longe (fome e lutas) sem mudar
  *                                       nada (etapa 4); com "unknown", como se fossem terras desconhecidas
+ *   /istillhere debug huntcheck <jogador> -> lista os animais perto do JNPC e diz se cada um pode ser caçado
+ *   /istillhere debug farclock <jogador> <minutos> -> adianta o relógio de um JNPC longe (Fase 4, etapa 2)
+ *   /istillhere debug places <jogador> [clear] -> lugares de expedição desbloqueados e expedição em curso;
+ *                                       com "clear", apaga os do jogador e o catálogo do mundo (Fase 5)
+ *   /istillhere debug sos <jogador> meet|far [alvo] -> força um Pedido de Socorro, situação A (JNPC no mundo)
+ *                                       ou B (JNPC longe, perto do alvo ou de quem digitou) (Fase 6)
+ * A lista completa, com exemplos e as outras ferramentas de debug, está no DEBUG_TOOLS.md da raiz.
  *
  * BRIGADIER: é a biblioteca de comandos do Minecraft. Um comando é montado como uma árvore:
  * "literal" é uma palavra fixa (list, clear), "argument" é um valor digitado (o nome do jogador),

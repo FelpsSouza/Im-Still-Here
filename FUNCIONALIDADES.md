@@ -203,6 +203,7 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 - ⬜ Blocos para chamar, invocar ou negociar com o JNPC.
 - ⬜ Ao ir embora, o JNPC para e joga uma Ender Pearl visual para justificar o sumiço.
 - ⬜ Interação jogador × JNPC: ver a bolsa e o estado atual dele.
+- ✅ `DEBUG_TOOLS.md` documenta todas as ferramentas de debug: comandos `/ish debug`, radar, log de ações, clientes de teste e log do servidor.
 - ⬜ Debug no nome do JNPC: tarefa atual, espaços da bolsa, fome e vida.
 - ⬜ **Safe Zones:** áreas em que o JNPC nunca quebra nada, mesmo com tarefa no livro.
 - ⬜ **Tarefas cotidianas de base**, primeiro só visual: assar na fornalha, olhar os animais, brincar com os pets, ler perto das estantes, tomar leite com biscoitos.

@@ -1,0 +1,182 @@
+# Ferramentas de debug do I Still Here
+
+Este arquivo reúne **todas as ferramentas de debug e teste** que existem hoje no mod e no repositório. Nenhuma delas faz parte da experiência normal do jogador: servem para testar o JNPC sem esperar horas, ver o que ele faz quando está longe e reproduzir situações difíceis.
+
+Situação em 2026-12-09 (branch `neoforge-fase6`). Ao criar uma ferramenta nova, acrescente-a aqui.
+
+| Ferramenta | Onde fica | Para quê |
+|---|---|---|
+| [Comandos `/ish debug`](#1-comandos-ish-debug) | `command/IStillHereCommand.java` | Mexer no JNPC, na bolsa, no relógio e nos eventos pelo chat ou console |
+| [Radar](#2-radar-dos-jnpcs) | `jnpc/RadarExport.java` + `tools/radar/radar.html` | Ver no navegador onde estão os JNPCs e o que fazem, inclusive longe |
+| [Log de ações](#3-log-de-ações-activitylog) | `jnpc/ActivityLog.java` | As últimas 12 ações de cada JNPC, mostradas no radar |
+| [Clientes e servidor de teste](#4-clientes-e-servidor-de-teste) | `build.gradle` | Alice, Bob e Watcher entram sozinhos; console do servidor por arquivo |
+| [Log do servidor](#5-log-do-servidor) | `LOGGER` em várias classes | Linhas `JNPC of ...` no console, em inglês |
+
+---
+
+## 1. Comandos `/ish debug`
+
+- **Quem pode usar:** só operadores (OP, nível 2, o mesmo de `/tp` e `/give`). Funcionam no chat e no console do servidor.
+- **Dois nomes:** `/istillhere debug ...` e a forma curta `/ish debug ...` são o mesmo comando.
+- **`<jogador>`:** na maioria dos comandos é o **nome do jogador dono do JNPC** (o TAB sugere os nomes que têm JNPC). Quando o comando pede um jogador real online, isso está dito na tabela.
+- **JNPC "no mundo" × "longe":** vários comandos só funcionam com o JNPC no mundo (perto de um jogador, com IA). Longe, ele é só dados (ver `DESIGN.md`).
+- `debug` é palavra reservada do comando, como `list` e `clear`.
+
+### 1.1 Ferramentas e itens de teste
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug tools <jogador>` | Dá as ferramentas de teste: **Debug Pickaxe, Debug Axe, Debug Shovel, Debug Hoe e Debug Shears**. São itens normais do jogo, de ferro, com Eficiência V e **inquebráveis**. Serve para jogador real ou JNPC. |
+| `/ish debug tools <jogador> finite` | Tira o "inquebrável" das ferramentas Debug do inventário (para testar desgaste). |
+| `/ish debug tools <jogador> infinite` | Devolve o "inquebrável". |
+| `/ish debug bagitem <jogador> "<item>" <quantidade>` | Põe itens na **bolsa de expedição** do JNPC (1 a 64). Ex.: `"minecraft:jungle_sapling" 8`. |
+| `/ish debug fillbag <jogador>` | Enche a bolsa do JNPC com pedregulho e soma 50 de XP. |
+| `/ish debug pillarblocks <jogador>` | Põe 32 de terra na bolsa (blocos da torre para alcançar blocos altos). |
+| `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` | Põe itens **dentro** do item com inventário (mochila, caixa de shulker) que está no espaço 0 a 35 do inventário, pela API do NeoForge. Teste das mochilas (Fase 5). |
+
+> **Regra dos testes:** use sempre as ferramentas Debug, para um machado gasto não mudar o comportamento do JNPC sem ninguém perceber. Dê o livro To Do List com `give` (antes, `clear <jogador> minecraft:writable_book`) e **nunca** com `item replace ... hotbar.N`: o JNPC move a ferramenta ou a arma para o espaço selecionado, e o `item replace` já apagou um arco e um Debug Axe assim.
+
+### 1.2 Movimento e posição
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug walk <jogador> <x y z>` | Calcula um caminho e faz o JNPC andar até o bloco, sem depender do livro. Testa física e caminho. |
+| `/ish debug tp <jogador> <x y z>` | Traz o JNPC (no mundo) para o bloco, na mesma dimensão. |
+| `/ish debug tp <jogador> here` | Traz o JNPC para onde está quem digitou. Útil quando ele cai ou foge da área de testes. |
+| `/ish debug break <jogador> <x y z>` | O JNPC quebra **um** bloco ao alcance do braço, pelo caminho normal do jogador falso (respeita claims). Resultado no log: `JNPC of ... debug break at ...`. |
+
+### 1.3 Tarefas, bolsa e baús
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug restart <jogador>` | Relê o livro do JNPC e recomeça as tarefas da primeira linha, sem o jogador relogar. |
+| `/ish debug setchest <jogador> <x y z>` | Grava o Baú de Expedição no livro, sem o Shift + clique. |
+| `/ish debug bag <jogador>` | Mostra a bolsa de expedição, o Baú de Expedição e os avisos pendentes do JNPC. |
+| `/ish debug depositfail <jogador>` | O **próximo** depósito no Baú de Expedição falha de propósito (uma vez). Testa o aviso ao jogador e os baús temporários sem trancar o baú. |
+| `/ish debug overflow <jogador>` | Cria um baú de sobra perto de um **jogador real**, com 27 pilhas de pedregulho. Testa as regras do baú (só o dono abre primeiro, ninguém quebra, some quando esvazia). |
+| `/ish debug huntcheck <jogador>` | Lista os animais perto do JNPC e diz, para cada um, se pode ser caçado ou por que não (regras do `HuntRules`). Não caça nada. |
+
+### 1.4 Fome e tempo
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug hunger <jogador> <0-20>` | Muda a fome do JNPC (testar comer e o "sem comida"). |
+| `/ish debug speed <jogador> <fator>` | Multiplica o gasto de fome e o relógio do "sem comida" (0,01 a 10.000). Ex.: `120` faz 10 min virarem 5 s. **Não é salvo:** volta ao normal se o JNPC sair do mundo. |
+| `/ish debug starve <jogador>` | O JNPC entra no "sem comida" agora. |
+| `/ish debug worktime <jogador> <horas>` | Finge que a sessão de trabalho dura N horas (0 a 168). Testa o rendimento decrescente do anti-farm (-15% a cada 3 h). |
+
+### 1.5 Longe, perigo e combate (Fase 4)
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug farclock <jogador> <minutos>` | Com o JNPC **longe**, adianta o relógio dele (até 30 dias). Muda só a ficha; o cálculo de verdade acontece quando ele volta, quando o jogador entra ou quando a hora do fim chega. |
+| `/ish debug risk <jogador>` | Mostra o perigo da área da tarefa: monstros possíveis e chances. No mundo, calcula agora (sem gravar); longe ou viajando, mostra o perfil gravado na ficha. |
+| `/ish debug combat <jogador> <minutos>` | Com o JNPC **no mundo**, simula N minutos longe (fome, comida e lutas esperadas) **sem mudar nada**. No fim mostra os números de uma luta contra cada monstro (golpes, dano tomado, desgaste): troque o equipamento e rode de novo para comparar. Os drops não são sorteados. |
+| `/ish debug combat <jogador> <minutos> unknown` | O mesmo, como se fossem "terras desconhecidas". |
+
+### 1.6 Expedição (Fase 5)
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug places <jogador>` | Lugares desbloqueados para expedição (bioma ou estrutura, onde, perigo, dificuldade, recompensa, blocos, animais, baús), a expedição em curso e o tamanho do catálogo do mundo. O jogador (ou o JNPC dele) precisa estar no servidor. |
+| `/ish debug places <jogador> clear` | Apaga os lugares e a expedição do jogador **e o catálogo do mundo inteiro**. |
+
+### 1.7 Presença (Fase 5)
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug sleep <jogador> <x y z>` | Um **jogador real** deita na cama da posição, como num clique, com todas as conferências do jogo (noite, monstros perto, distância). Testa pelo console que o JNPC não impede a noite de passar. |
+
+### 1.8 Eventos (Fase 6)
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug sos <jogador> meet` | Força um **Pedido de Socorro, situação A**, no JNPC que está no mundo, sem a chance e sem as regras comuns. A emboscada aparece quando um jogador real chega à distância de revelação. |
+| `/ish debug sos <jogador> far [alvo]` | Força um **Pedido de Socorro, situação B**, no JNPC que está longe (em dados), perto do jogador `alvo` (ou de quem digitou). |
+
+---
+
+## 2. Radar dos JNPCs
+
+Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhando, longe ou viajando), a base, o raio da tarefa, os jogadores, o rastro e a fila. É a principal ferramenta para ver o que o JNPC faz **longe**, quando ele não existe no mundo. Vem **desligado** (privacidade). Manual completo: [tools/radar/MANUAL.md](tools/radar/MANUAL.md).
+
+**Configuração** (área `radar`, com `/ish radar <chave> [valor]`; fica gravada na config):
+
+| Chave | Padrão | O que faz |
+|---|---|---|
+| `enabled` | `false` | Grava ou não o arquivo do radar. |
+| `interval_seconds` | — | De quantos em quantos segundos o arquivo é regravado (1 a 60). |
+| `hide_coordinates` | `true` | Desloca todas as posições por um valor sorteado, para não revelar as bases. Use `false` nos testes. |
+| `show_names` | `true` | Desligado, os nomes viram "JNPC 1", "Jogador 1"... |
+| `include_players` | `true` | Põe também os jogadores reais no radar. |
+| `history` | `false` | Grava `history.jsonl` (uma linha por gravação) para o replay. |
+
+**Arquivos:** `<mundo>/i_still_here/radar/radar.json` (ao vivo) e `history.jsonl` (replay). Em desenvolvimento: `run/world/i_still_here/radar/`.
+
+**Abrir ao vivo no desenvolvimento** (como fazemos nos testes longe):
+
+1. No servidor: `/ish radar enabled true` e `/ish radar hide_coordinates false`.
+2. Servidor web local na raiz do repositório (configuração `radar` do `.claude/launch.json`, porta 8765), ou à mão:
+   ```powershell
+   python -m http.server 8765 --bind 127.0.0.1
+   ```
+3. Abrir `http://localhost:8765/tools/radar/radar.html?src=/run/world/i_still_here/radar/radar.json`. Com `?src=` a página relê o arquivo a cada segundo.
+
+Sem servidor web: abrir `radar.html` com dois cliques e usar **Abrir radar.json** (Chrome ou Edge; no Firefox, botão **Recarregar**). O botão **Demonstração** mostra dados inventados.
+
+---
+
+## 3. Log de ações (`ActivityLog`)
+
+As últimas **12 ações** de cada JNPC, em português, mostradas no cartão dele no radar (8 na tela), a mais nova em cima, com a idade ("há 5 s"). Fica **só na memória do servidor**: some ao reiniciar e quando o jogador entra.
+
+O que entra: troca de ação (`JnpcBrain`, só se durar 1 s ou mais), itens que entraram na bolsa e mobs mortos (`ExpeditionBag`), golpes dados e levados (`CombatEvents`), comida (`JnpcHunger`), viagens e saída para longe (`JnpcManager`), resumo da sessão longe (`FarClock`) e morte (`JnpcDeath`).
+
+Repetições com a mesma chave a menos de 10 s uma da outra viram uma linha só ("atacou Zumbi (x10)", "coletou 5 Tronco de Carvalho"). Limites nas constantes `MAX_ENTRIES` e `MERGE_SECONDS` de `ActivityLog.java`.
+
+---
+
+## 4. Clientes e servidor de teste
+
+Configurações de execução do `build.gradle` (cada uma vira uma tarefa `run<Nome>`):
+
+| Tarefa | Pasta | O que é |
+|---|---|---|
+| `runServer` | `run/` | Servidor de teste, sem janela (`--nogui`). Lê o teclado do terminal, o que permite o console por arquivo. |
+| `runClient` | `run/client/` | Cliente comum (testes manuais do usuário). |
+| `runClientAlice` | `run/alice/` | Entra sozinho em `localhost` como **Alice**. |
+| `runClientBob` | `run/bob/` | Entra sozinho como **Bob**. |
+| `runClientWatcher` | `run/watcher/` | Cliente só para **assistir** aos testes, posto em modo espectador pelo console (com `spectators_generate_chunks false` não carrega chunks). Ao sair com o servidor ligado vira JNPC: remova com `/ish clear Watcher`. |
+
+O servidor usa `online-mode=false` (qualquer nome entra) e `spawn-protection=0`. O nível de log é INFO em todas.
+
+**Teste automático pelo console** (Git Bash, com `JAVA_HOME` apontando para o Java 25):
+
+```
+tail -f run/console-in.txt | ./gradlew runServer
+echo "ish debug tools Bob" >> run/console-in.txt
+```
+
+**Derrubar o processo de um cliente simula o logout** (o JNPC aparece). Ao fim de cada sessão de testes: fechar os clientes, parar o servidor (`stop`) e o servidor web do radar.
+
+Testes com **jogador real** (por exemplo, um jogador atacando o JNPC) ficam com o usuário: não simule com `/damage`.
+
+---
+
+## 5. Log do servidor
+
+O mod escreve no log do servidor (em inglês) as linhas que começam com `JNPC of <jogador> ...`: tarefas, depósitos, mortes, sessões longe, quebra de teste etc. Com o nível INFO aparecem as linhas `LOGGER.info`. Algumas linhas mais detalhadas são `LOGGER.debug` e só aparecem com o nível DEBUG (troque `logLevel` em `build.gradle`; gera muito texto):
+
+- `JnpcCombat`: começou ou parou de lutar contra um mob, e o motivo.
+- `PotionSupport`: poção arremessada e em quem.
+- `ToolContainers`: ferramenta tirada de um cinto de ferramentas.
+- `WorkScanner`: quantos alvos de trabalho passaram nas regras.
+- `FarCombat`: nível Apotheosis, versões elite e invasoras nas lutas longe.
+- `SosEvents`: sorteio de Pedido de Socorro longe que ganhou mas não criou evento, e por quê.
+- `ExpeditionPlaces`: falha ao ler a loot table do Lootr.
+
+---
+
+## Ideias registradas
+
+- ⬜ Debug no nome do JNPC: tarefa atual, espaços da bolsa, fome e vida (`FUNCIONALIDADES.md`).
