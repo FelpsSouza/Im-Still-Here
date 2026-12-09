@@ -4,6 +4,8 @@
  *   /istillhere list             -> lista os JNPCs ativos
  *   /istillhere clear <jogador>  -> remove o JNPC de um jogador, devolvendo o estado com segurança
  *   /istillhere <área> <chave> [valor] -> mostra ou altera a configuração (ver ConfigCommand)
+ *   /istillhere debug event <número> [jogador] -> força o evento N da Fase 6 perto de quem digitou (hoje só
+ *                                       o 1, Pedido de Socorro; sem jogador, usa o primeiro JNPC longe)
  *   /istillhere debug walk <jogador> <x y z> -> manda o JNPC andar até um bloco (teste do movimento)
  *   /istillhere debug restart <jogador> -> relê o livro do JNPC e recomeça as tarefas da primeira linha
  *   /istillhere debug hunger <jogador> <0-20> -> muda a fome do JNPC (testar comer e "sem comida")
@@ -120,7 +122,7 @@ public final class IStillHereCommand {
 
 	private static final String PLAYER_ARGUMENT = "jogador";
 
-	/** Nome do argumento "número do evento" do /istillhere event. */
+	/** Nome do argumento "número do evento" do /istillhere debug event. */
 	private static final String EVENT_NUMBER_ARGUMENT = "number";
 
 	/** Quantos eventos a Fase 6 terá (a tabela do PROXIMOS_PASSOS.md); o comando aceita de 1 a este. */
@@ -209,16 +211,17 @@ public final class IStillHereCommand {
 										JnpcSavedData.get(context.getSource().getServer()).all().stream().map(JnpcRecord::name),
 										builder))
 								.executes(IStillHereCommand::clear)));
-		// /istillhere event <número> [jogador]: comando de teste (pedido do usuário, 2026-12-09, para gravar
-		// vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou. "event" é
-		// palavra reservada, como list, clear e debug.
-		root.then(Commands.literal("event")
-				.then(Commands.argument(EVENT_NUMBER_ARGUMENT, IntegerArgumentType.integer(1, EVENT_COUNT))
-						.executes(context -> forceEvent(context, null))
-						.then(jnpcArgument()
-								.executes(context -> forceEvent(context, StringArgumentType.getString(context, PLAYER_ARGUMENT))))));
 		// /istillhere debug ...: comandos de teste. "debug" é palavra reservada, como list e clear.
 		root.then(Commands.literal("debug")
+				// /istillhere debug event <número> [jogador]: comando de teste (pedido do usuário, 2026-12-09, para
+				// gravar vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou.
+				// Ficava na raiz (/istillhere event) até 2026-12-09, quando o usuário pediu para movê-lo para
+				// dentro do grupo debug, junto das outras ferramentas de teste.
+				.then(Commands.literal("event")
+						.then(Commands.argument(EVENT_NUMBER_ARGUMENT, IntegerArgumentType.integer(1, EVENT_COUNT))
+								.executes(context -> forceEvent(context, null))
+								.then(jnpcArgument()
+										.executes(context -> forceEvent(context, StringArgumentType.getString(context, PLAYER_ARGUMENT))))))
 				.then(Commands.literal("tools")
 						.then(Commands.argument(PLAYER_ARGUMENT, EntityArgument.player())
 								.executes(IStillHereCommand::debugTools)
@@ -351,7 +354,7 @@ public final class IStillHereCommand {
 	}
 
 	/**
-	 * /istillhere event &lt;número&gt; [jogador]: força um evento perto de quem digitou (ferramenta de teste e
+	 * /istillhere debug event &lt;número&gt; [jogador]: força um evento perto de quem digitou (ferramenta de teste e
 	 * de gravação de vídeo). Hoje só existe o evento 1, o Pedido de Socorro: ele nasce na situação B, com um
 	 * JNPC longe (em dados), num ponto a events.sos_min_distance a _max_distance blocos de quem digitou, numa
 	 * direção sorteada. Sem nome de JNPC, usa o primeiro JNPC longe que não seja o de quem digitou.

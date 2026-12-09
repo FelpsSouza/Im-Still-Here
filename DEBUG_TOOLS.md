@@ -93,6 +93,7 @@ Situação em 2026-12-09 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 |---|---|
 | `/ish debug sos <jogador> meet` | Força um **Pedido de Socorro, situação A**, no JNPC que está no mundo, sem a chance e sem as regras comuns. A emboscada aparece quando um jogador real chega à distância de revelação. |
 | `/ish debug sos <jogador> far [alvo]` | Força um **Pedido de Socorro, situação B**, no JNPC que está longe (em dados), perto do jogador `alvo` (ou de quem digitou). |
+| `/ish debug event <número> [jogador]` | Força o evento de número N (ordem de criação da Fase 6) **perto de quem digitou**; use no jogo. Hoje só existe o 1, o Pedido de Socorro: nasce na situação B com o JNPC dado, ou, sem nome, com o primeiro JNPC longe que não seja o seu. Para gravar vídeos: no sucesso fica calado e zera o seu cooldown de ajudante (a recompensa sempre aparece). Até 2026-12-09 era `/ish event`. |
 
 ---
 
