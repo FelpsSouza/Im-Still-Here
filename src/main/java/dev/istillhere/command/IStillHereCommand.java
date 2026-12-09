@@ -6,6 +6,7 @@
  *   /istillhere <área> <chave> [valor] -> mostra ou altera a configuração (ver ConfigCommand)
  *   /istillhere debug event <número> [jogador] -> força o evento N da Fase 6 perto de quem digitou (hoje só
  *                                       o 1, Pedido de Socorro; sem jogador, usa o primeiro JNPC longe)
+ *   /istillhere debug allList           -> todos os JNPCs registrados: no mundo, longe, viajando, na fila e mortos
  *   /istillhere debug resurrect <jogador> -> traz de volta um JNPC morto, onde ele morreu (sem desfazer a
  *                                       punição; o TAB sugere os mortos)
  *   /istillhere debug walk <jogador> <x y z> -> manda o JNPC andar até um bloco (teste do movimento)
@@ -220,6 +221,10 @@ public final class IStillHereCommand {
 				// gravar vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou.
 				// Ficava na raiz (/istillhere event) até 2026-12-09, quando o usuário pediu para movê-lo para
 				// dentro do grupo debug, junto das outras ferramentas de teste.
+				// /istillhere debug allList: tudo o que o servidor tem registrado (no mundo, longe, viajando, fila e
+				// mortos), uma linha por jogador (2026-12-09).
+				.then(Commands.literal("allList")
+						.executes(context -> debugAllList(context.getSource())))
 				// /istillhere debug resurrect <jogador>: traz de volta um JNPC morto, onde ele morreu (2026-12-09).
 				// O TAB sugere só os nomes com ficha de morto.
 				.then(Commands.literal("resurrect")
@@ -361,6 +366,64 @@ public final class IStillHereCommand {
 		// /istillhere <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
 		ConfigCommand.attach(root);
 		return root;
+	}
+
+	/**
+	 * /istillhere debug allList: lista todos os JNPCs registrados no servidor, com o estado de cada um.
+	 * Diferente do /istillhere list (só os ativos, com muitos detalhes), mostra também os mortos que
+	 * ainda podem ser ressuscitados, numa linha curta por jogador. Não muda nada.
+	 *
+	 * <p>Estados: "no mundo" (com IA, perto de um jogador), "longe" (só dados), "viajando" (para casa),
+	 * "na fila" (limite de JNPCs cheio), "morto" (ficha de morto; ver DeadJnpc) e "registrado, fora do
+	 * mundo" (ficha sem JNPC: não deveria acontecer; /istillhere clear limpa).
+	 *
+	 * @param source quem digitou
+	 * @return quantos registros foram listados
+	 */
+	private static int debugAllList(CommandSourceStack source) {
+		MinecraftServer server = source.getServer();
+		JnpcSavedData data = JnpcSavedData.get(server);
+		long now = System.currentTimeMillis();
+		long gameTime = server.overworld().getGameTime();
+		List<String> lines = new ArrayList<>();
+		for (JnpcRecord record : data.all()) {
+			ServerPlayer player = server.getPlayerList().getPlayer(record.uuid());
+			String state;
+			if (player instanceof JnpcPlayer jnpc) {
+				state = "no mundo em " + jnpc.blockPosition().toShortString() + " (" + jnpc.level().dimension().identifier() + "), "
+						+ (jnpc.brain() != null ? jnpc.brain().describe() : "parado");
+			} else if (record.isTraveling()) {
+				state = "viajando para casa, chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s";
+			} else if (record.isFar()) {
+				// Minutos pelo relógio do mundo: 1200 ticks por minuto.
+				state = "longe (só dados) em " + record.farPos().orElseThrow().pos().toShortString() + " ("
+						+ record.farPos().orElseThrow().dimension().identifier() + ") há "
+						+ Math.max(0L, (gameTime - record.farSince()) / 1200L) + " min";
+			} else {
+				state = "registrado, fora do mundo (use /ish clear)";
+			}
+			lines.add(record.name() + ": " + state + ", sessão há " + (now - record.createdAtMillis()) / 60_000L + " min");
+		}
+		int position = 0;
+		for (JnpcRecord record : data.queued()) {
+			lines.add(record.name() + ": na fila, posição " + (++position));
+		}
+		for (DeadJnpc dead : data.deadList()) {
+			lines.add(dead.name() + ": morto em " + dead.deathPos().pos().toShortString() + " ("
+					+ dead.deathPos().dimension().identifier() + ")" + (dead.killer().isEmpty() ? "" : " por " + dead.killer())
+					+ " há " + (now - dead.diedAtMillis()) / 60_000L + " min (pode ressuscitar)");
+		}
+		if (lines.isEmpty()) {
+			source.sendSuccess(() -> Component.literal("Nenhum JNPC registrado no servidor."), false);
+			return 0;
+		}
+		source.sendSuccess(() -> Component.literal("JNPCs registrados: " + data.all().size() + " ativo(s) de "
+				+ IStillHereConfig.BALANCE_MAX_JNPCS.get() + ", " + data.queued().size() + " na fila, "
+				+ data.deadList().size() + " morto(s)"), false);
+		for (String line : lines) {
+			source.sendSuccess(() -> Component.literal("- " + line), false);
+		}
+		return lines.size();
 	}
 
 	/**
