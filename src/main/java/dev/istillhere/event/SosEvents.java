@@ -203,7 +203,7 @@ public final class SosEvents {
 		}
 		ServerPlayer finder = nearestRealPlayer(level, jnpc.position(), Double.MAX_VALUE);
 		create(server, record, SosEvent.Situation.MEET, GlobalPos.of(level.dimension(), jnpc.blockPosition()),
-				Optional.ofNullable(finder).map(ServerPlayer::getUUID), Optional.empty(), now);
+				Optional.ofNullable(finder).map(ServerPlayer::getUUID), Optional.empty(), SosEvent.Kit.NONE, now);
 	}
 
 	/**
@@ -215,13 +215,14 @@ public final class SosEvents {
 	 * @param spot      o ponto do pedido
 	 * @param target    o jogador escolhido (B) ou quem encontrou (A)
 	 * @param restore   o lugar de antes (B) ou vazio (A)
+	 * @param kit       o kit de aviso anotado (B) ou {@link SosEvent.Kit#NONE} (A: os avisos olham o inventário)
 	 * @param now       o relógio do mundo agora
 	 * @return o pedido criado
 	 */
 	static SosEvent create(MinecraftServer server, JnpcRecord record, SosEvent.Situation situation, GlobalPos spot, Optional<UUID> target,
-			Optional<SosEvent.Restore> restore, long now) {
+			Optional<SosEvent.Restore> restore, SosEvent.Kit kit, long now) {
 		long expiresAt = now + (long) (IStillHereConfig.EVENTS_SOS_EXPIRE_MINUTES.get() * EventRules.TICKS_PER_MINUTE);
-		SosEvent event = SosEvent.waiting(record.uuid(), record.createdAtMillis(), situation, spot, target, expiresAt, restore);
+		SosEvent event = SosEvent.waiting(record.uuid(), record.createdAtMillis(), situation, spot, target, expiresAt, restore, kit);
 		EventSavedData.get(server).addSos(event);
 		EventRules.markStarted(server, record, EVENT_ID, now + cooldownTicks(server.overworld().getRandom()));
 		IStillHere.LOGGER.info("SOS event ({}) born for the JNPC of {} at {} in {}", situation, record.name(), spot.pos().toShortString(),
@@ -261,12 +262,25 @@ public final class SosEvents {
 					// Decisão do usuário (item 8): ninguém chegou, nada muda para o JNPC.
 					end(server, event, Outcome.EXPIRED, "");
 				} else {
+					SosAlerts.tick(server, event);
 					tryReveal(server, event);
 				}
 			} else {
+				SosAlerts.tick(server, event);
 				tickActive(server, event);
 			}
 		}
+		SosAlerts.forgetEnded(data);
+	}
+
+	/**
+	 * O JNPC está saindo do mundo para virar dados (FarSimulation.goFar): anota o kit de aviso dele
+	 * (chifre e foguetes), para um pedido da situação B saber o que ele tem enquanto é só dados.
+	 *
+	 * @param jnpc o JNPC (ainda no mundo)
+	 */
+	public static void onGoFar(JnpcPlayer jnpc) {
+		EventSavedData.get(jnpc.level().getServer()).putAlertKit(jnpc.getUUID(), SosEvent.Kit.of(jnpc));
 	}
 
 	/**

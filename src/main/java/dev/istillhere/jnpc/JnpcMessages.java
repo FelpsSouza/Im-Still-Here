@@ -17,7 +17,9 @@
  *     "messages": { "starvation": ["frase 1", "frase 2"], "full_bag_leave": ["..."] } }
  * {nick} numa frase vira o nome do jogador. Motivo sem nenhuma frase = o JNPC fica calado.
  *
- * MOTIVOS (constantes abaixo): starvation, full_bag_leave, inactivity, follow_going_home, follow_cannot_go.
+ * MOTIVOS (constantes abaixo): starvation, full_bag_leave, inactivity, follow_going_home, follow_cannot_go e,
+ * na Fase 6 (Pedido de Socorro), sos_whisper (com {direction}), sos_directions (lista fixa de 8),
+ * sos_thanks e sos_reward.
  * Um motivo desconhecido no arquivo é guardado assim mesmo (não faz mal) e avisado no log.
  *
  * RECARGA: como os apelidos (TargetAliases), um "reload listener" lê os arquivos ao abrir o mundo e de
@@ -60,12 +62,30 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String FOLLOW_GOING_HOME = "follow_going_home";
 	/** Motivo: o alvo foi para uma dimensão proibida (End, dimensões de mods). */
 	public static final String FOLLOW_CANNOT_GO = "follow_cannot_go";
+	/**
+	 * Motivo (Fase 6, Pedido de Socorro): o sussurro no chat que guia o jogador escolhido. Não é uma fala
+	 * do JNPC: é o que o jogador "ouve". {direction} vira a direção (ver SOS_DIRECTIONS).
+	 */
+	public static final String SOS_WHISPER = "sos_whisper";
+	/**
+	 * Lista FIXA (não sorteada) dos nomes das 8 direções, nesta ordem: norte, nordeste, leste, sudeste, sul,
+	 * sudoeste, oeste, noroeste. Usada no {direction} do sussurro.
+	 */
+	public static final String SOS_DIRECTIONS = "sos_directions";
+	/** Motivo (Pedido de Socorro): o JNPC agradece aos ajudantes quando a emboscada acaba bem. */
+	public static final String SOS_THANKS = "sos_thanks";
+	/** Motivo (Pedido de Socorro): aviso ao ajudante quando ele recebe a recompensa. */
+	public static final String SOS_REWARD = "sos_reward";
 
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
-	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO);
+	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
+			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD);
 
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";
+
+	/** Marca, no sussurro do Pedido de Socorro, onde entra a direção (ex.: "noroeste"). */
+	public static final String DIRECTION_PLACEHOLDER = "{direction}";
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
 	public static final Identifier ID = Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_messages");
@@ -151,5 +171,15 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 			return null;
 		}
 		return list.get(random.nextInt(list.size())).replace(NICK_PLACEHOLDER, nick);
+	}
+
+	/**
+	 * Todas as frases de um motivo, na ordem dos arquivos (para listas fixas, como as direções).
+	 *
+	 * @param key o motivo
+	 * @return as frases (vazio se o motivo não tem frases)
+	 */
+	public static List<String> list(String key) {
+		return messages.getOrDefault(key, List.of());
 	}
 }

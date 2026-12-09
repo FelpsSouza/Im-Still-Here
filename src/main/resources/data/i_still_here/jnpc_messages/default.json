@@ -28,6 +28,29 @@
     ],
     "follow_cannot_go": [
       "Não posso ir para lá."
+    ],
+    "sos_whisper": [
+      "Você escuta sons de alguém lutando pela própria vida a {direction} de onde você está...",
+      "Gritos e o tinir de uma espada ecoam de algum lugar a {direction} daqui...",
+      "Alguém parece estar em perigo a {direction} de onde você está..."
+    ],
+    "sos_directions": [
+      "norte",
+      "nordeste",
+      "leste",
+      "sudeste",
+      "sul",
+      "sudoeste",
+      "oeste",
+      "noroeste"
+    ],
+    "sos_thanks": [
+      "Ufa! Obrigado pela ajuda. Achei que não sairia dessa.",
+      "Valeu, amigo! Sem você eu virava comida de zumbi.",
+      "Devo uma a você. Agora preciso voltar ao trabalho."
+    ],
+    "sos_reward": [
+      "Como agradecimento por ajudar {jnpc}, você recebeu uma recompensa."
     ]
   }
 }

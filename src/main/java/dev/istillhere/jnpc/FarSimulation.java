@@ -399,6 +399,9 @@ public final class FarSimulation {
 			endsAt = 0L;
 		}
 		data.put(far.withFarEndsAt(endsAt));
+		// Fase 6, evento 1: anota o chifre e os foguetes do JNPC (os avisos de um Pedido de Socorro com ele
+		// em dados usam esta anotação; ver SosEvents.onGoFar).
+		dev.istillhere.event.SosEvents.onGoFar(jnpc);
 		JnpcManager.saveNow(server);
 		jnpc.markLeavingForFar();
 		IStillHere.LOGGER.info("JNPC of {} has no real player nearby: leaving the world as data at {} in {} ({})",

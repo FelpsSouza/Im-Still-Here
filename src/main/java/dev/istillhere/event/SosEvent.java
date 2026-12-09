@@ -31,7 +31,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Instrument;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -79,6 +85,70 @@ public final class SosEvent {
 		).apply(instance, Restore::new));
 	}
 
+	/**
+	 * O "kit de aviso" do JNPC: o chifre e os foguetes que ele tem, anotados quando ele saiu do mundo
+	 * (SosEvents.onGoFar). Serve na situação B, com o JNPC em dados: não há inventário para olhar, então
+	 * os avisos usam esta anotação e contam os foguetes gastos; eles saem do inventário de verdade quando
+	 * o JNPC aparece (SosEvents.consumeRockets). Com o JNPC no mundo, os avisos olham o inventário dele.
+	 *
+	 * <p>CHIFRE E FOGUETE "POR COMPONENTE": qualquer item com o componente de instrumento (o chifre de bode
+	 * e os de outros mods) e qualquer item com o componente de fogos (o foguete do jogo e os de outros
+	 * mods), sem ID de item fixo no código.
+	 *
+	 * @param horn    o instrumento do chifre (som e alcance), ou vazio se ele não tem
+	 * @param rocket  um foguete de amostra (para o efeito ter a cara dos dele), ou vazio
+	 * @param rockets quantos foguetes ele tinha ao sair do mundo
+	 * @param used    quantos já foram "gastos" nos avisos com ele em dados
+	 */
+	public record Kit(Optional<Holder<Instrument>> horn, ItemStack rocket, int rockets, int used) {
+
+		/** Sem chifre e sem foguetes. */
+		public static final Kit NONE = new Kit(Optional.empty(), ItemStack.EMPTY, 0, 0);
+
+		/** Codec: como o kit é gravado. O instrumento vai pelo id do registro (ex.: minecraft:ponder_goat_horn). */
+		public static final Codec<Kit> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Instrument.CODEC.optionalFieldOf("horn").forGetter(Kit::horn),
+				ItemStack.OPTIONAL_CODEC.optionalFieldOf("rocket", ItemStack.EMPTY).forGetter(Kit::rocket),
+				Codec.INT.optionalFieldOf("rockets", 0).forGetter(Kit::rockets),
+				Codec.INT.optionalFieldOf("used", 0).forGetter(Kit::used)
+		).apply(instance, Kit::new));
+
+		/**
+		 * Anota o kit do inventário do JNPC (ele está no mundo).
+		 *
+		 * @param jnpc o JNPC
+		 * @return o kit
+		 */
+		public static Kit of(ServerPlayer jnpc) {
+			Optional<Holder<Instrument>> horn = Optional.empty();
+			ItemStack rocket = ItemStack.EMPTY;
+			int rockets = 0;
+			for (ItemStack stack : jnpc.getInventory()) {
+				InstrumentComponent instrument = stack.get(DataComponents.INSTRUMENT);
+				if (horn.isEmpty() && instrument != null) {
+					horn = Optional.of(instrument.instrument());
+				}
+				if (stack.has(DataComponents.FIREWORKS)) {
+					rockets += stack.getCount();
+					if (rocket.isEmpty()) {
+						rocket = stack.copyWithCount(1);
+					}
+				}
+			}
+			return new Kit(horn, rocket, rockets, 0);
+		}
+
+		/** @return quantos foguetes ainda podem ser gastos */
+		public int rocketsLeft() {
+			return Math.max(0, this.rockets - this.used);
+		}
+
+		/** @return o kit com mais um foguete gasto */
+		public Kit withOneUsed() {
+			return new Kit(this.horn, this.rocket, this.rockets, this.used + 1);
+		}
+	}
+
 	/** Codec do pedido: como ele é gravado no events.dat. */
 	public static final Codec<SosEvent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			UUIDUtil.STRING_CODEC.fieldOf("jnpc").forGetter(event -> event.jnpc),
@@ -95,7 +165,10 @@ public final class SosEvent {
 			UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("helpers", List.of()).forGetter(event -> List.copyOf(event.helpers)),
 			Codec.DOUBLE.optionalFieldOf("damage_taken", 0.0).forGetter(event -> event.damageTaken),
 			Codec.DOUBLE.optionalFieldOf("max_health", 20.0).forGetter(event -> event.maxHealth),
-			Restore.CODEC.optionalFieldOf("restore").forGetter(event -> event.restore)
+			Restore.CODEC.optionalFieldOf("restore").forGetter(event -> event.restore),
+			// ATENÇÃO: o codec aceita no máximo 16 campos num grupo, e com este são 16. Um campo novo precisa
+			// entrar dentro de um dos records (Restore, Kit) ou num grupo aninhado.
+			Kit.CODEC.optionalFieldOf("kit", Kit.NONE).forGetter(event -> event.kit)
 	).apply(instance, SosEvent::new));
 
 	/** UUID do jogador do JNPC (o JNPC usa o mesmo UUID). */
@@ -131,6 +204,8 @@ public final class SosEvent {
 	double maxHealth;
 	/** Na B, o lugar de antes (ver {@link Restore}); vazio na A. */
 	final Optional<Restore> restore;
+	/** O kit de aviso anotado (ver {@link Kit}); usado com o JNPC em dados. */
+	Kit kit;
 
 	/**
 	 * Cria um pedido (usado pelo codec e por {@link #waiting}).
@@ -150,10 +225,11 @@ public final class SosEvent {
 	 * @param damageTaken o dano tomado pelo JNPC
 	 * @param maxHealth   a vida máxima do JNPC
 	 * @param restore     o lugar de antes (B)
+	 * @param kit         o kit de aviso anotado
 	 */
 	SosEvent(UUID jnpc, long session, Situation situation, GlobalPos spot, Optional<UUID> target, long expiresAt, Phase phase,
 			double bonusCap, List<UUID> mobs, int mobsTotal, int mobsKilled, List<UUID> helpers, double damageTaken, double maxHealth,
-			Optional<Restore> restore) {
+			Optional<Restore> restore, Kit kit) {
 		this.jnpc = jnpc;
 		this.session = session;
 		this.situation = situation;
@@ -170,6 +246,7 @@ public final class SosEvent {
 		this.damageTaken = damageTaken;
 		this.maxHealth = maxHealth;
 		this.restore = restore;
+		this.kit = kit;
 	}
 
 	/**
@@ -182,12 +259,13 @@ public final class SosEvent {
 	 * @param target    o jogador escolhido (B) ou quem encontrou (A)
 	 * @param expiresAt quando expira (relógio do mundo)
 	 * @param restore   o lugar de antes (B) ou vazio (A)
+	 * @param kit       o kit de aviso anotado (B) ou {@link Kit#NONE} (A: o JNPC está no mundo)
 	 * @return o pedido
 	 */
 	static SosEvent waiting(UUID jnpc, long session, Situation situation, GlobalPos spot, Optional<UUID> target, long expiresAt,
-			Optional<Restore> restore) {
+			Optional<Restore> restore, Kit kit) {
 		return new SosEvent(jnpc, session, situation, spot, target, expiresAt, Phase.WAITING, 0.0, List.of(), 0, 0, List.of(), 0.0, 20.0,
-				restore);
+				restore, kit);
 	}
 
 	/** @return UUID do jogador do JNPC */

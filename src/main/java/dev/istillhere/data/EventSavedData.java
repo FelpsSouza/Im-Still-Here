@@ -11,7 +11,9 @@
  *    ajudante. Fica aqui, e não no .dat do ajudante, porque o pedido pode acabar com ele offline;
  *  - as recompensas do Pedido de Socorro esperando o ajudante entrar no servidor (ele estava offline
  *    quando o pedido acabou bem): quantas, por UUID do ajudante. A recompensa é sorteada na entrega,
- *    com a sorte que ele tiver nessa hora.
+ *    com a sorte que ele tiver nessa hora;
+ *  - o "kit de aviso" (chifre e foguetes) de cada JNPC longe, anotado quando ele saiu do mundo
+ *    (SosEvent.Kit): com o JNPC em dados não há inventário para olhar.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
@@ -54,7 +56,10 @@ public class EventSavedData extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("helper_ready_at", Map.of())
 					.forGetter(data -> Map.copyOf(data.helperReadyAt)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("pending_rewards", Map.of())
-					.forGetter(data -> Map.copyOf(data.pendingRewards))
+					.forGetter(data -> Map.copyOf(data.pendingRewards)),
+			// "lenient": um kit com um item de mod removido vale "sem kit" em vez de o arquivo falhar.
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Kit.CODEC).lenientOptionalFieldOf("alert_kits", Map.of())
+					.forGetter(data -> Map.copyOf(data.alertKits))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -73,6 +78,9 @@ public class EventSavedData extends SavedData {
 	/** Recompensas esperando o ajudante entrar: quantas, por UUID do ajudante. */
 	private final Map<UUID, Integer> pendingRewards = new HashMap<>();
 
+	/** Kit de aviso de cada JNPC longe, por UUID do jogador. */
+	private final Map<UUID, SosEvent.Kit> alertKits = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -84,13 +92,15 @@ public class EventSavedData extends SavedData {
 	 * @param sos            os pedidos lidos
 	 * @param helperReadyAt  os cooldowns dos ajudantes lidos
 	 * @param pendingRewards as recompensas pendentes lidas
+	 * @param alertKits      os kits de aviso lidos
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
-			Map<UUID, Integer> pendingRewards) {
+			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
 		this.pendingRewards.putAll(pendingRewards);
+		this.alertKits.putAll(alertKits);
 	}
 
 	/**
@@ -204,5 +214,26 @@ public class EventSavedData extends SavedData {
 			this.setDirty();
 		}
 		return count == null ? 0 : count;
+	}
+
+	/**
+	 * O kit de aviso anotado de um JNPC longe.
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return o kit, ou {@link SosEvent.Kit#NONE}
+	 */
+	public SosEvent.Kit alertKit(UUID jnpc) {
+		return this.alertKits.getOrDefault(jnpc, SosEvent.Kit.NONE);
+	}
+
+	/**
+	 * Grava o kit de aviso de um JNPC (ele está saindo do mundo).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @param kit  o kit
+	 */
+	public void putAlertKit(UUID jnpc, SosEvent.Kit kit) {
+		this.alertKits.put(jnpc, kit);
+		this.setDirty();
 	}
 }
