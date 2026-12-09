@@ -16,6 +16,13 @@
  * de o JNPC estar sendo emboscado. O JNPC já está no mundo, no lugar dele; os monstros nascem quando um
  * jogador chega à distância de revelação.
  *
+ * SITUAÇÃO B (startFar, revealFar): a cada events.sos_check_minutes de cada JNPC longe, a chance
+ * events.sos_far_chance de ele pedir socorro perto de um jogador escolhido (mesma dimensão, fora do
+ * espectador e do cooldown de ajudante; peso maior no mesmo bioma), num ponto a 128-224 blocos dele. O
+ * JNPC continua em dados no lugar dele até alguém chegar ao ponto; então aparece ali, com a emboscada.
+ * Depois, ao sair do mundo, ele volta a ser dados no LUGAR DE ANTES (posição, perigo e rendimento),
+ * guardado em EventSavedData ("returning"): a FarSimulation usa esse lugar na saída, na volta e no login.
+ *
  * A EMBOSCADA (startAmbush): os tipos saem do perigo do lugar no horário atual (DangerScanner, as mesmas
  * regras de spawn do jogo: bioma, estrutura, luz), filtrados pela tag i_still_here:jnpc_ambush_mobs; a
  * quantidade, da dificuldade do mundo (events.sos_mobs_*; o dobro do proposto, porque o ajudante é uma
@@ -53,6 +60,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -271,6 +279,7 @@ public final class SosEvents {
 			}
 		}
 		SosAlerts.forgetEnded(data);
+		tickFarChecks(server, now);
 	}
 
 	/**
@@ -301,7 +310,320 @@ public final class SosEvents {
 				startAmbush(server, event, jnpc);
 			}
 		}
-		// TODO(fase6, etapa 6): situação B (o JNPC aparece no ponto do pedido).
+		if (event.situation == SosEvent.Situation.FAR) {
+			revealFar(server, event);
+		}
+	}
+
+	/**
+	 * Situação B: se um jogador real chegou à distância de revelação do ponto do pedido, o JNPC (em dados no
+	 * lugar dele) aparece ali, já cercado pela emboscada. A única exceção à regra "nunca puxar o JNPC para
+	 * perto de um jogador" (decisão do usuário).
+	 *
+	 * <p>ORDEM: (1) confere que o JNPC continua em dados (se alguém o encontrou no lugar dele, ou a sessão
+	 * longe acabou, o pedido é cancelado); (2) acha o chão no ponto, só com o jogador perto (chunks
+	 * carregados); (3) confere de novo a distância em 3D (o jogador pode estar numa caverna embaixo);
+	 * (4) grava o lugar de antes e só então traz o JNPC (o tempo longe é aplicado até agora); (5) tira os
+	 * foguetes gastos nos avisos; (6) cria a emboscada.
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido (WAITING, situação B)
+	 */
+	private static void revealFar(MinecraftServer server, SosEvent event) {
+		JnpcRecord record = JnpcSavedData.get(server).get(event.jnpc).orElse(null);
+		if (record == null || !record.isFar() || server.getPlayerList().getPlayer(event.jnpc) != null) {
+			end(server, event, Outcome.CANCELLED, "jnpc_moved");
+			return;
+		}
+		ServerLevel level = server.getLevel(event.spot.dimension());
+		if (level == null) {
+			end(server, event, Outcome.CANCELLED, "no_level");
+			return;
+		}
+		double reveal = revealDistance(server);
+		// Primeiro um teste barato, só na horizontal: a altura do ponto ainda é um palpite.
+		if (nearestRealPlayer(level, Vec3.atBottomCenterOf(event.spot.pos()), reveal, true) == null) {
+			return;
+		}
+		BlockPos ground = FarSimulation.safeGround(level, event.spot.pos());
+		if (ground == null) {
+			return; // nenhum chão seguro em volta (água, lava): tenta de novo no próximo segundo, até expirar
+		}
+		Vec3 at = Vec3.atBottomCenterOf(ground);
+		if (nearestRealPlayer(level, at, reveal) == null) {
+			return;
+		}
+		event.spot = GlobalPos.of(level.dimension(), ground);
+		EventSavedData data = EventSavedData.get(server);
+		event.restore.ifPresent(restore -> data.putReturning(event.jnpc, restore));
+		if (!FarSimulation.bringBackAt(server, record, at)
+				|| !(server.getPlayerList().getPlayer(event.jnpc) instanceof JnpcPlayer jnpc)) {
+			data.removeReturning(event.jnpc);
+			end(server, event, Outcome.CANCELLED, "spawn_failed");
+			return;
+		}
+		SosAlerts.consumeRockets(jnpc, event.kit.used());
+		event.kit = SosEvent.Kit.NONE; // daqui em diante os avisos olham o inventário dele
+		data.setDirty();
+		IStillHere.LOGGER.info("SOS (far): the JNPC of {} appears at {} with a player nearby", record.name(), ground.toShortString());
+		startAmbush(server, event, jnpc);
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Situação B: o sorteio longe
+	// ---------------------------------------------------------------------------------------------
+
+	/** Próximo sorteio da situação B de cada JNPC longe (relógio do mundo), só na memória. */
+	private static final java.util.Map<UUID, Long> NEXT_FAR_CHECK = new java.util.HashMap<>();
+
+	/**
+	 * Os sorteios da situação B: a cada events.sos_check_minutes de cada JNPC longe, a chance
+	 * events.sos_far_chance. Chamado pelo tick (1 vez por segundo).
+	 *
+	 * @param server o servidor
+	 * @param now    o relógio do mundo
+	 */
+	private static void tickFarChecks(MinecraftServer server, long now) {
+		long interval = Math.max(1L, (long) (IStillHereConfig.EVENTS_SOS_CHECK_MINUTES.get() * EventRules.TICKS_PER_MINUTE));
+		java.util.Set<UUID> far = new java.util.HashSet<>();
+		for (JnpcRecord record : List.copyOf(JnpcSavedData.get(server).all())) {
+			if (!record.isFar()) {
+				continue;
+			}
+			far.add(record.uuid());
+			// O primeiro sorteio é um intervalo inteiro depois de o JNPC ser visto longe.
+			long next = NEXT_FAR_CHECK.computeIfAbsent(record.uuid(), unused -> now + interval);
+			if (now < next) {
+				continue;
+			}
+			NEXT_FAR_CHECK.put(record.uuid(), now + interval);
+			if (server.overworld().getRandom().nextDouble() < IStillHereConfig.EVENTS_SOS_FAR_CHANCE.get()) {
+				String why = startFar(server, record, null, false);
+				if (why != null) {
+					IStillHere.LOGGER.debug("SOS (far) roll for the JNPC of {} won but no event: {}", record.name(), why);
+				}
+			}
+		}
+		NEXT_FAR_CHECK.keySet().retainAll(far); // esquece quem não está mais longe
+	}
+
+	/**
+	 * Faz nascer um pedido da situação B para um JNPC longe: escolhe o jogador e o ponto.
+	 *
+	 * <p>REGRAS (decisões do usuário): só jogadores reais na MESMA DIMENSÃO do JNPC, fora do espectador e
+	 * fora do cooldown de ajudante (eles não ganhariam nada); quem está num bioma igual ao do lugar do JNPC
+	 * pesa events.sos_same_place_weight (3) no sorteio. O ponto fica a events.sos_min_distance a
+	 * _max_distance blocos do jogador (128 a 224): longe o bastante para não ver o JNPC de imediato, perto o
+	 * bastante para ouvir o chifre (256). Só o bioma é comparado (não a estrutura): o bioma do lugar do JNPC
+	 * sai do gerador do mundo sem carregar o chunk; saber a estrutura exigiria carregá-lo.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC (longe)
+	 * @param forced o jogador escolhido à mão (comando de teste), ou {@code null} para sortear
+	 * @param force  {@code true} = comando de teste: ignora o teto da sessão, o 1 por sessão e o cooldown
+	 * @return {@code null} se o pedido nasceu; senão, o motivo (para o log e o comando)
+	 */
+	public static @Nullable String startFar(MinecraftServer server, JnpcRecord record, @Nullable ServerPlayer forced, boolean force) {
+		if (!record.isFar()) {
+			return "o JNPC não está longe (só dados)";
+		}
+		EventSavedData data = EventSavedData.get(server);
+		if (data.sosOf(record.uuid()).isPresent()) {
+			return "o JNPC já tem um pedido em andamento";
+		}
+		if (server.getPlayerList().getPlayer(record.uuid()) != null || dev.istillhere.jnpc.JnpcManager.isLoggingIn(server, record.uuid())) {
+			return "o jogador do JNPC está entrando";
+		}
+		GlobalPos farPos = record.farPos().orElseThrow();
+		ServerLevel level = server.getLevel(farPos.dimension());
+		long now = server.overworld().getGameTime();
+		if (level == null || level.getDifficulty() == Difficulty.PEACEFUL) {
+			return "dimensão inexistente ou modo pacífico";
+		}
+		if (!force && !EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_SOS_ENABLED.get(), 1, now)) {
+			return "regras comuns (teto da sessão, 1 por sessão ou cooldown)";
+		}
+		// Precisa haver monstro de emboscada possível no lugar do JNPC (o perigo anotado na saída), no horário
+		// atual. Na revelação, o perigo de verdade do ponto do pedido é olhado de novo.
+		if (!force && !hasAmbushDanger(record.danger(), FarCombat.isNightClock(level.getOverworldClockTime()))) {
+			return "nenhum monstro de emboscada possível no lugar do JNPC agora";
+		}
+		ServerPlayer target = forced != null ? forced : chooseTarget(server, level, farPos, now);
+		if (target == null) {
+			return "nenhum jogador que possa receber o pedido nesta dimensão";
+		}
+		if (!target.level().dimension().equals(farPos.dimension())) {
+			return "o jogador está em outra dimensão";
+		}
+		SosEvent.Restore restore = restoreOf(server, record).orElse(null);
+		if (restore == null) {
+			return "não foi possível ler o lugar do JNPC no .dat";
+		}
+		RandomSource random = level.getRandom();
+		int min = IStillHereConfig.EVENTS_SOS_MIN_DISTANCE.get();
+		int max = Math.max(min, IStillHereConfig.EVENTS_SOS_MAX_DISTANCE.get());
+		double angle = random.nextDouble() * Math.PI * 2.0;
+		double distance = min + random.nextDouble() * (max - min);
+		BlockPos spot = BlockPos.containing(target.getX() + Math.cos(angle) * distance, target.getY(), target.getZ() + Math.sin(angle) * distance);
+		create(server, record, SosEvent.Situation.FAR, GlobalPos.of(level.dimension(), spot), Optional.of(target.getUUID()), Optional.of(restore),
+				data.alertKit(record.uuid()), now);
+		IStillHere.LOGGER.info("SOS (far): the JNPC of {} calls for help near {} ({} blocks away)", record.name(), target.getPlainTextName(),
+				(int) distance);
+		return null;
+	}
+
+	/**
+	 * Diz se o perigo anotado tem algum monstro de emboscada no horário.
+	 *
+	 * @param danger o perigo do lugar do JNPC
+	 * @param night  {@code true} de noite
+	 * @return {@code true} se há
+	 */
+	private static boolean hasAmbushDanger(DangerProfile danger, boolean night) {
+		for (DangerProfile.Entry entry : danger.entries()) {
+			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(entry.mob()).orElse(null);
+			if (type != null && type.builtInRegistryHolder().is(AMBUSH_MOBS) && (night ? entry.night() : entry.day()) > 0.0F) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Escolhe o jogador que recebe o pedido da situação B (regras em {@link #startFar}).
+	 *
+	 * @param server o servidor
+	 * @param level  a dimensão do JNPC
+	 * @param farPos o lugar do JNPC
+	 * @param now    o relógio do mundo
+	 * @return o jogador, ou {@code null} se ninguém pode
+	 */
+	private static @Nullable ServerPlayer chooseTarget(MinecraftServer server, ServerLevel level, GlobalPos farPos, long now) {
+		EventSavedData data = EventSavedData.get(server);
+		// getNoiseBiome NÃO carrega o chunk: lê do chunk se ele estiver carregado, senão do gerador do mundo.
+		var jnpcBiome = level.getNoiseBiome(QuartPos.fromBlock(farPos.pos().getX()), QuartPos.fromBlock(farPos.pos().getY()),
+				QuartPos.fromBlock(farPos.pos().getZ())).unwrapKey();
+		List<ServerPlayer> players = new ArrayList<>();
+		List<Integer> weights = new ArrayList<>();
+		int samePlaceWeight = (int) Math.round(IStillHereConfig.EVENTS_SOS_SAME_PLACE_WEIGHT.get());
+		for (ServerPlayer player : level.players()) {
+			if (player instanceof JnpcPlayer || player.isSpectator() || data.helperReadyAt(player.getUUID()) > now) {
+				continue;
+			}
+			boolean samePlace = jnpcBiome.isPresent() && jnpcBiome.equals(level.getBiome(player.blockPosition()).unwrapKey());
+			players.add(player);
+			weights.add(samePlace ? samePlaceWeight : 1);
+		}
+		if (players.isEmpty()) {
+			return null;
+		}
+		int total = weights.stream().mapToInt(Integer::intValue).sum();
+		int roll = level.getRandom().nextInt(total);
+		for (int i = 0; i < players.size(); i++) {
+			roll -= weights.get(i);
+			if (roll < 0) {
+				return players.get(i);
+			}
+		}
+		return players.getLast();
+	}
+
+	/**
+	 * O lugar de antes de um JNPC em dados: o lugar da ficha, a posição do .dat e o perigo e o rendimento
+	 * anotados na saída.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha (longe)
+	 * @return o lugar, ou vazio se o .dat não pôde ser lido
+	 */
+	private static Optional<SosEvent.Restore> restoreOf(MinecraftServer server, JnpcRecord record) {
+		return dev.istillhere.jnpc.JnpcManager.savedPosition(server, record)
+				.filter(saved -> saved.position().isPresent())
+				.map(saved -> new SosEvent.Restore(record.farPos().orElseThrow(), saved.position().get(),
+						saved.rotation().map(rotation -> rotation.x).orElse(0.0F), saved.rotation().map(rotation -> rotation.y).orElse(0.0F),
+						record.danger(), record.work()));
+	}
+
+	/**
+	 * O lugar de antes de um JNPC que apareceu num pedido da situação B, se houver (sem esquecê-lo). Chamado
+	 * pela FarSimulation.goFar: ele volta a ser dados ali.
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o UUID do jogador do JNPC
+	 * @return o lugar, ou vazio
+	 */
+	public static Optional<SosEvent.Restore> restoreFor(MinecraftServer server, UUID jnpc) {
+		return EventSavedData.get(server).returning(jnpc);
+	}
+
+	/**
+	 * Pega e esquece o lugar de antes (o JNPC está voltando ao mundo ali). Chamado pela FarSimulation.comeBack.
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o UUID do jogador do JNPC
+	 * @return o lugar, ou vazio
+	 */
+	public static Optional<SosEvent.Restore> takeReturn(MinecraftServer server, UUID jnpc) {
+		return EventSavedData.get(server).removeReturning(jnpc);
+	}
+
+	/**
+	 * Esquece o lugar de antes (o JNPC foi para casa pela viagem, ou morreu).
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o UUID do jogador do JNPC
+	 */
+	public static void forgetReturn(MinecraftServer server, UUID jnpc) {
+		EventSavedData.get(server).removeReturning(jnpc);
+	}
+
+	/**
+	 * O jogador entrou: se o JNPC dele voltou a ser dados no lugar de antes (situação B), o .dat ainda diz
+	 * "no ponto do pedido"; o jogador vai para o lugar de antes. Chamado pela FarSimulation.onPlayerLoggedIn,
+	 * antes do cálculo longe. Com o JNPC ainda no mundo (andando para longe), o jogador fica onde o JNPC
+	 * estava, como em qualquer login, e o lugar de antes é esquecido.
+	 *
+	 * @param player o jogador que entrou
+	 */
+	public static void relocateOwnerOnLogin(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		boolean far = JnpcSavedData.get(server).get(player.getUUID()).map(JnpcRecord::isFar).orElse(false);
+		Optional<SosEvent.Restore> restore = EventSavedData.get(server).removeReturning(player.getUUID());
+		if (!far || restore.isEmpty()) {
+			return;
+		}
+		ServerLevel level = server.getLevel(restore.get().farPos().dimension());
+		if (level == null) {
+			return;
+		}
+		Vec3 position = restore.get().position();
+		player.teleportTo(level, position.x, position.y, position.z, java.util.Set.of(), restore.get().yRot(), restore.get().xRot(), true);
+		IStillHere.LOGGER.info("{} logged in with their JNPC back at its place after an SOS: placed at {}", player.getPlainTextName(),
+				BlockPos.containing(position).toShortString());
+	}
+
+	/**
+	 * Comando de teste: faz nascer um pedido da situação A num JNPC no mundo, sem a chance e sem as regras
+	 * comuns (o teto e o cooldown são marcados assim mesmo).
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC
+	 * @return {@code null} se nasceu; senão, o motivo
+	 */
+	public static @Nullable String forceMeet(MinecraftServer server, JnpcRecord record) {
+		if (!(server.getPlayerList().getPlayer(record.uuid()) instanceof JnpcPlayer jnpc)) {
+			return "o JNPC não está no mundo";
+		}
+		if (EventSavedData.get(server).sosOf(record.uuid()).isPresent()) {
+			return "o JNPC já tem um pedido em andamento";
+		}
+		if (jnpc.level().getDifficulty() == Difficulty.PEACEFUL) {
+			return "modo pacífico";
+		}
+		ServerPlayer finder = nearestRealPlayer(jnpc.level(), jnpc.position(), Double.MAX_VALUE);
+		create(server, record, SosEvent.Situation.MEET, GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition()),
+				Optional.ofNullable(finder).map(ServerPlayer::getUUID), Optional.empty(), SosEvent.Kit.NONE, server.overworld().getGameTime());
+		return null;
 	}
 
 	/**
@@ -525,6 +847,16 @@ public final class SosEvents {
 	 * @param server o servidor
 	 * @return a distância em blocos
 	 */
+	public static double revealDistanceFor(MinecraftServer server) {
+		return revealDistance(server);
+	}
+
+	/**
+	 * Ver {@link #revealDistanceFor}.
+	 *
+	 * @param server o servidor
+	 * @return a distância em blocos
+	 */
 	static double revealDistance(MinecraftServer server) {
 		int simulation = (server.getPlayerList().getSimulationDistance() - 1) * 16;
 		return Math.max(8, Math.min(IStillHereConfig.EVENTS_SOS_REVEAL_DISTANCE.get(), simulation));
@@ -539,13 +871,30 @@ public final class SosEvents {
 	 * @return o jogador, ou {@code null}
 	 */
 	static @Nullable ServerPlayer nearestRealPlayer(ServerLevel level, Vec3 point, double distance) {
+		return nearestRealPlayer(level, point, distance, false);
+	}
+
+	/**
+	 * Igual a {@link #nearestRealPlayer(ServerLevel, Vec3, double)}, podendo ignorar a altura (quando a
+	 * altura do ponto é só um palpite).
+	 *
+	 * @param level          a dimensão
+	 * @param point          o ponto
+	 * @param distance       a distância máxima (blocos)
+	 * @param horizontalOnly {@code true} = mede só na horizontal
+	 * @return o jogador, ou {@code null}
+	 */
+	static @Nullable ServerPlayer nearestRealPlayer(ServerLevel level, Vec3 point, double distance, boolean horizontalOnly) {
 		ServerPlayer nearest = null;
 		double best = distance * distance;
 		for (ServerPlayer player : level.players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator()) {
 				continue;
 			}
-			double d = player.distanceToSqr(point);
+			double dx = player.getX() - point.x;
+			double dy = horizontalOnly ? 0.0 : player.getY() - point.y;
+			double dz = player.getZ() - point.z;
+			double d = dx * dx + dy * dy + dz * dz;
 			if (d <= best) {
 				best = d;
 				nearest = player;

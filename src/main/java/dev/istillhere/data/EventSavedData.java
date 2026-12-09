@@ -13,7 +13,9 @@
  *    quando o pedido acabou bem): quantas, por UUID do ajudante. A recompensa é sorteada na entrega,
  *    com a sorte que ele tiver nessa hora;
  *  - o "kit de aviso" (chifre e foguetes) de cada JNPC longe, anotado quando ele saiu do mundo
- *    (SosEvent.Kit): com o JNPC em dados não há inventário para olhar.
+ *    (SosEvent.Kit): com o JNPC em dados não há inventário para olhar;
+ *  - o "lugar de antes" dos JNPCs que apareceram num pedido da situação B (SosEvent.Restore): ao sair do
+ *    mundo de novo, eles voltam a ser dados ali (ver SosEvents.restoreFor).
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
@@ -59,7 +61,9 @@ public class EventSavedData extends SavedData {
 					.forGetter(data -> Map.copyOf(data.pendingRewards)),
 			// "lenient": um kit com um item de mod removido vale "sem kit" em vez de o arquivo falhar.
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Kit.CODEC).lenientOptionalFieldOf("alert_kits", Map.of())
-					.forGetter(data -> Map.copyOf(data.alertKits))
+					.forGetter(data -> Map.copyOf(data.alertKits)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Restore.CODEC).lenientOptionalFieldOf("returning", Map.of())
+					.forGetter(data -> Map.copyOf(data.returning))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -81,6 +85,9 @@ public class EventSavedData extends SavedData {
 	/** Kit de aviso de cada JNPC longe, por UUID do jogador. */
 	private final Map<UUID, SosEvent.Kit> alertKits = new HashMap<>();
 
+	/** Lugar de antes dos JNPCs que apareceram num pedido da situação B, por UUID do jogador. */
+	private final Map<UUID, SosEvent.Restore> returning = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -93,14 +100,16 @@ public class EventSavedData extends SavedData {
 	 * @param helperReadyAt  os cooldowns dos ajudantes lidos
 	 * @param pendingRewards as recompensas pendentes lidas
 	 * @param alertKits      os kits de aviso lidos
+	 * @param returning      os lugares de antes lidos
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
-			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits) {
+			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
 		this.pendingRewards.putAll(pendingRewards);
 		this.alertKits.putAll(alertKits);
+		this.returning.putAll(returning);
 	}
 
 	/**
@@ -235,5 +244,40 @@ public class EventSavedData extends SavedData {
 	public void putAlertKit(UUID jnpc, SosEvent.Kit kit) {
 		this.alertKits.put(jnpc, kit);
 		this.setDirty();
+	}
+
+	/**
+	 * O lugar de antes de um JNPC que apareceu num pedido da situação B.
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return o lugar, ou vazio
+	 */
+	public Optional<SosEvent.Restore> returning(UUID jnpc) {
+		return Optional.ofNullable(this.returning.get(jnpc));
+	}
+
+	/**
+	 * Grava o lugar de antes de um JNPC (ele acabou de aparecer no ponto de um pedido da situação B).
+	 *
+	 * @param jnpc    o UUID do jogador do JNPC
+	 * @param restore o lugar
+	 */
+	public void putReturning(UUID jnpc, SosEvent.Restore restore) {
+		this.returning.put(jnpc, restore);
+		this.setDirty();
+	}
+
+	/**
+	 * Esquece o lugar de antes de um JNPC (ele voltou ao mundo, foi para casa, morreu ou o jogador entrou).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return o lugar esquecido, ou vazio
+	 */
+	public Optional<SosEvent.Restore> removeReturning(UUID jnpc) {
+		SosEvent.Restore removed = this.returning.remove(jnpc);
+		if (removed != null) {
+			this.setDirty();
+		}
+		return Optional.ofNullable(removed);
 	}
 }

@@ -384,13 +384,24 @@ public final class FarSimulation {
 	private static void goFar(MinecraftServer server, JnpcSavedData data, JnpcPlayer jnpc, JnpcRecord record) {
 		GlobalPos pos = GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition());
 		long now = server.overworld().getGameTime();
-		// Perigo da área (etapa 3): olhado agora, enquanto os chunks em volta do JNPC estão carregados.
-		DangerProfile danger = DangerScanner.scan(jnpc, record.taskIndex());
-		IStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getPlainTextName(), danger.summary());
-		// Rendimento possível da tarefa (etapa 6): os blocos-alvo da área, anotados pelo mesmo motivo.
-		WorkProfile work = WorkScanner.scan(jnpc, record.taskIndex());
-		IStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getPlainTextName(), work.summary());
-		JnpcRecord far = record.withFar(pos, now).withDanger(danger).withWork(work);
+		JnpcRecord far;
+		java.util.Optional<dev.istillhere.event.SosEvent.Restore> restore = dev.istillhere.event.SosEvents.restoreFor(server, jnpc.getUUID());
+		if (restore.isPresent()) {
+			// Fase 6, evento 1 (situação B): o JNPC apareceu num Pedido de Socorro perto de um jogador e agora
+			// volta a ser dados NO LUGAR DE ANTES, com o perigo e o rendimento de lá (decisão do usuário). O
+			// lugar de verdade fica no .dat até ele voltar: a volta e o login usam a posição guardada.
+			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(restore.get().work());
+			IStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getPlainTextName(),
+					restore.get().farPos().pos().toShortString());
+		} else {
+			// Perigo da área (etapa 3): olhado agora, enquanto os chunks em volta do JNPC estão carregados.
+			DangerProfile danger = DangerScanner.scan(jnpc, record.taskIndex());
+			IStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getPlainTextName(), danger.summary());
+			// Rendimento possível da tarefa (etapa 6): os blocos-alvo da área, anotados pelo mesmo motivo.
+			WorkProfile work = WorkScanner.scan(jnpc, record.taskIndex());
+			IStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getPlainTextName(), work.summary());
+			far = record.withFar(pos, now).withDanger(danger).withWork(work);
+		}
 		long endsAt = FarClock.predictEnd(jnpc, far, now);
 		if (endsAt > 0L && endsAt <= now) {
 			// O fim já passou e o JNPC não saiu (não deveria acontecer): sem previsão, para ele não ficar
@@ -428,10 +439,38 @@ public final class FarSimulation {
 		// O tempo passado longe é aplicado dentro do spawn (FarClock.catchUp), com a ficha da sessão.
 		JnpcRecord back = record.withoutFar();
 		data.put(back);
-		boolean spawned = JnpcManager.spawn(server, back, record);
+		// Fase 6, evento 1 (situação B): o JNPC que voltou a ser dados no lugar de antes reaparece ali, e não
+		// no ponto do Pedido de Socorro que o .dat ainda guarda.
+		Vec3 at = dev.istillhere.event.SosEvents.takeReturn(server, record.uuid()).map(dev.istillhere.event.SosEvent.Restore::position).orElse(null);
+		boolean spawned = JnpcManager.spawn(server, back, record, at);
 		if (spawned) {
 			IStillHere.LOGGER.info("JNPC of {} is back in the world: {}", record.name(), why);
 		} else {
+			data.remove(record.uuid());
+		}
+		JnpcManager.saveNow(server);
+		return spawned;
+	}
+
+	/**
+	 * Traz o JNPC "longe" de volta ao mundo num ponto escolhido (Fase 6, Pedido de Socorro, situação B: ele
+	 * aparece no ponto do pedido, perto de um jogador). O tempo passado longe é aplicado como numa volta
+	 * normal (FarClock.catchUp dentro do spawn).
+	 *
+	 * @param server o servidor
+	 * @param record a ficha "longe"
+	 * @param at     onde ele aparece (mesma dimensão do .dat)
+	 * @return {@code true} se ele voltou ao mundo
+	 */
+	public static boolean bringBackAt(MinecraftServer server, JnpcRecord record, Vec3 at) {
+		if (server.getPlayerList().getPlayer(record.uuid()) != null || JnpcManager.isLoggingIn(server, record.uuid())) {
+			return false;
+		}
+		JnpcSavedData data = JnpcSavedData.get(server);
+		JnpcRecord back = record.withoutFar();
+		data.put(back);
+		boolean spawned = JnpcManager.spawn(server, back, record, at);
+		if (!spawned) {
 			data.remove(record.uuid());
 		}
 		JnpcManager.saveNow(server);
@@ -476,6 +515,10 @@ public final class FarSimulation {
 			return;
 		}
 		MinecraftServer server = player.level().getServer();
+		// Fase 6, evento 1 (situação B): o JNPC voltou a ser dados no lugar de antes, mas o .dat ainda diz
+		// "no ponto do Pedido de Socorro"; o jogador entra no lugar de antes. ORDEM: antes do cálculo longe e
+		// da morte (que manda para a base e vence).
+		dev.istillhere.event.SosEvents.relocateOwnerOnLogin(player);
 		JnpcSavedData.get(server).get(player.getUUID())
 				// Longe OU viajando para casa (etapa 7: a viagem também gasta fome; a ficha de uma viagem
 				// tem farPos, a base, e a sessão começou na partida).

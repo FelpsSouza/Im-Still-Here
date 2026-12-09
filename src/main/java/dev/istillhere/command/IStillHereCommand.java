@@ -52,6 +52,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import org.jetbrains.annotations.Nullable;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.istillhere.ai.HuntRules;
 import dev.istillhere.ai.JnpcBrain;
@@ -287,6 +288,20 @@ public final class IStillHereCommand {
 										.executes(context -> debugCombat(context, false))
 										.then(Commands.literal("unknown")
 												.executes(context -> debugCombat(context, true))))))
+				// Fase 6, evento 1: força um Pedido de Socorro, sem a chance e sem as regras comuns (para testes).
+				// meet = situação A (JNPC no mundo); far = situação B (JNPC em dados), perto de quem digitou ou
+				// do jogador dado.
+				.then(Commands.literal("sos")
+						.then(jnpcArgument()
+								.then(Commands.literal("meet")
+										.executes(IStillHereCommand::debugSosMeet))
+								.then(Commands.literal("far")
+										.executes(context -> debugSosFar(context, null))
+										.then(Commands.argument("target", StringArgumentType.word())
+												.suggests((context, builder) -> SharedSuggestionProvider.suggest(
+														context.getSource().getServer().getPlayerList().getPlayers().stream()
+																.filter(player -> !(player instanceof JnpcPlayer)).map(ServerPlayer::getPlainTextName), builder))
+												.executes(context -> debugSosFar(context, StringArgumentType.getString(context, "target")))))))
 				// Expedição (Fase 5): lugares desbloqueados e andamento de um jogador online ou de um JNPC no mundo.
 				.then(Commands.literal("places")
 						.then(Commands.argument(PLAYER_ARGUMENT, StringArgumentType.word())
@@ -312,6 +327,63 @@ public final class IStillHereCommand {
 		// /istillhere <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
 		ConfigCommand.attach(root);
 		return root;
+	}
+
+	/**
+	 * /istillhere debug sos &lt;jogador&gt; meet: força um Pedido de Socorro da situação A no JNPC (ele precisa
+	 * estar no mundo). A emboscada aparece quando um jogador real chegar à distância de revelação.
+	 *
+	 * @param context o contexto do comando
+	 * @return 1 se deu certo, 0 se não
+	 */
+	private static int debugSosMeet(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		String name = StringArgumentType.getString(context, PLAYER_ARGUMENT);
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(name);
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC para " + name + "."));
+			return 0;
+		}
+		String why = dev.istillhere.event.SosEvents.forceMeet(source.getServer(), record.get());
+		if (why != null) {
+			source.sendFailure(Component.literal("Pedido de Socorro não criado: " + why + "."));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.literal("Pedido de Socorro (encontro) criado para o JNPC de " + name
+				+ ". A emboscada aparece quando alguém chegar a " + (int) dev.istillhere.event.SosEvents.revealDistanceFor(source.getServer())
+				+ " blocos."), true);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug sos &lt;jogador&gt; far [alvo]: força um Pedido de Socorro da situação B no JNPC (ele
+	 * precisa estar longe, em dados), perto do alvo (ou de quem digitou).
+	 *
+	 * @param context    o contexto do comando
+	 * @param targetName o nome do jogador escolhido, ou {@code null} para quem digitou
+	 * @return 1 se deu certo, 0 se não
+	 */
+	private static int debugSosFar(CommandContext<CommandSourceStack> context, @Nullable String targetName) {
+		CommandSourceStack source = context.getSource();
+		String name = StringArgumentType.getString(context, PLAYER_ARGUMENT);
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(name);
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC para " + name + "."));
+			return 0;
+		}
+		ServerPlayer target = targetName != null ? source.getServer().getPlayerList().getPlayerByName(targetName) : source.getPlayer();
+		if (target == null || target instanceof JnpcPlayer) {
+			source.sendFailure(Component.literal("Alvo não encontrado (dê o nome de um jogador online)."));
+			return 0;
+		}
+		String why = dev.istillhere.event.SosEvents.startFar(source.getServer(), record.get(), target, true);
+		if (why != null) {
+			source.sendFailure(Component.literal("Pedido de Socorro não criado: " + why + "."));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.literal("Pedido de Socorro (longe) criado para o JNPC de " + name + " perto de "
+				+ target.getPlainTextName() + "."), true);
+		return 1;
 	}
 
 	/**

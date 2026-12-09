@@ -531,6 +531,25 @@ public final class JnpcManager {
 	}
 
 	/**
+	 * Lê do .dat do jogador onde ele está gravado (dimensão, posição e para onde olha), sem criar nada.
+	 * Usado pelo Pedido de Socorro (Fase 6, situação B) para guardar o lugar de antes do JNPC em dados.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC
+	 * @return a posição gravada, ou vazio se não há .dat
+	 */
+	public static Optional<ServerPlayer.SavedPosition> savedPosition(MinecraftServer server, JnpcRecord record) {
+		Optional<CompoundTag> savedTag = server.getPlayerList().loadPlayerData(new NameAndId(record.profile()));
+		if (savedTag.isEmpty()) {
+			return Optional.empty();
+		}
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(IStillHere.LOGGER)) {
+			ValueInput input = TagValueInput.create(reporter, server.registryAccess(), savedTag.get());
+			return input.read(ServerPlayer.SavedPosition.MAP_CODEC);
+		}
+	}
+
+	/**
 	 * Igual a {@link #spawn(MinecraftServer, JnpcRecord, JnpcRecord)}, pondo o JNPC num lugar escolhido
 	 * (na mesma dimensão do .dat) em vez da posição gravada. Usado quando um jogador encontra o JNPC no
 	 * meio da viagem para casa (etapa 7b): o .dat diz "na base", mas ele aparece no caminho.
@@ -1096,6 +1115,9 @@ public final class JnpcManager {
 	 */
 	private static void startTrip(MinecraftServer server, JnpcSavedData data, JnpcPlayer jnpc, JnpcRecord record, HomePoint home,
 			long millis, boolean meetable) {
+		// Fase 6, evento 1 (situação B): o JNPC que ia voltar a ser dados no lugar de antes vai para casa
+		// pela viagem; o lugar de antes deixa de valer.
+		dev.istillhere.event.SosEvents.forgetReturn(server, jnpc.getUUID());
 		// A base também vira o "lugar" da ficha (farPos): é onde o JNPC estará ao chegar, e é ali
 		// que checkArrivals e a FarSimulation procuram jogadores por perto.
 		GlobalPos homePos = GlobalPos.of(home.level().dimension(), home.blockPos());
@@ -1271,7 +1293,7 @@ public final class JnpcManager {
 	 * @param uuid   UUID procurado
 	 * @return {@code true} se há uma conexão logando com esse UUID
 	 */
-	static boolean isLoggingIn(MinecraftServer server, UUID uuid) {
+	public static boolean isLoggingIn(MinecraftServer server, UUID uuid) {
 		ServerConnectionListener connectionListener = server.getConnection();
 		if (connectionListener == null) {
 			return false;
