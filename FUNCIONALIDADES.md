@@ -2,7 +2,7 @@
 
 Lista para a **demonstração final com o Watcher** antes do primeiro grande release: cada item da parte 1 vira uma cena, na ordem em que aparece. A parte 2 lista o que ainda vai ser feito.
 
-Este arquivo é atualizado a cada etapa. Regras detalhadas: `DESIGN.md`. Andamento e decisões: `PROXIMOS_PASSOS.md`.
+Este arquivo é atualizado a cada etapa. Regras detalhadas: `DESIGN.md`. Andamento e decisões: `PROXIMOS_PASSOS.md`. A mesma lista contada fase por fase, com os testes pendentes agrupados por sessão: `STORYLINE.md`.
 
 Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planejado
 

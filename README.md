@@ -267,6 +267,7 @@ O `.jar` fica em `build/libs/`.
 | [GUIA_DO_CODIGO.md](GUIA_DO_CODIGO.md) | Mapa do código: o que cada arquivo faz, o fluxo principal, onde mudar cada regra e um glossário. |
 | [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md) | Estado atual, decisões da fase em andamento, testes feitos e próximos passos. |
 | [HISTORICO.md](HISTORICO.md) | Problemas encontrados no desenvolvimento, as causas, as soluções e as lições. |
+| [STORYLINE.md](STORYLINE.md) | A história do desenvolvimento fase por fase e o mapa dos testes pendentes. |
 | [CLAUDE.md](CLAUDE.md) | Instruções usadas no desenvolvimento assistido por IA (Claude Code). |
 
 Todo o código é **comentado em português**, pensado para quem quer estudar e alterar o mod.

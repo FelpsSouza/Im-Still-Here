@@ -31,6 +31,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `DESIGN.md` / `CLAUDE.md` / `PROXIMOS_PASSOS.md` | Design, instruções do projeto e notas de passagem entre conversas. |
 | `FUNCIONALIDADES.md` | Tudo o que o JNPC faz hoje e o que está planejado, em forma de roteiro para a demonstração final com o Watcher. Atualizar a cada etapa. |
 | `HISTORICO.md` | Problemas encontrados desde a Fase 1, com causa, solução e lição, para estudo. Atualizar a cada etapa. |
+| `STORYLINE.md` | A história do mod fase por fase: o que cada fase construiu, o que funciona, o que falta testar (agrupado por sessão de teste) e o mapa da documentação. Atualizar no fechamento de cada fase ou evento. |
 
 ### Pastas de teste (fora do git)
 

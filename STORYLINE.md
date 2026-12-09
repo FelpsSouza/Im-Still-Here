@@ -1,0 +1,290 @@
+# I Still Here (ISH) — Story Line do desenvolvimento
+
+A história do mod contada fase por fase: o que foi construído, em que ordem, o que funciona hoje e o que ainda falta testar. Serve de mapa para **organizar os próximos testes** e as **documentações** (manual, divulgação, release).
+
+Atualizado em 2026-12-09 (Fase 6 em andamento). Fontes: commits de cada branch, `FUNCIONALIDADES.md` (cenas da demonstração), `PROXIMOS_PASSOS.md` (decisões e etapas), `HISTORICO.md` (problemas e soluções) e a seção "Acompanhamento das fases" do `DESIGN.md`.
+
+Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado · ❌ não funciona (limitação conhecida)
+
+---
+
+## Linha do tempo
+
+| Quando | Fase | Branch | Marco |
+|---|---|---|---|
+| 2026-12-04 | Prelúdio | `master` (tag `v0.3.0-mc1.21.11`) | Fases 1 a 3 feitas em Fabric 1.21.11. Descoberto o erro de versão e de loader. |
+| 2026-12-05 | 1. MVP | `neoforge` | O JNPC nasce no logout e some no login, agora em NeoForge 26.1.2. |
+| 2026-12-05 | 2. Livro | `neoforge-fase2` | To Do List, patrulhar, seguir, combate, poções, fuga de pillagers. |
+| 2026-12-05 → 06 | 3. Coleta | `neoforge-fase3` | Fome, bolsa, quebra de blocos, minerar/coletar, Baú de Expedição, colheita, árvores, caça. |
+| 2026-12-06 | 4. Longe | `neoforge-fase4` | Simulação preguiçosa, perigo da área, lutas esperadas, morte, trabalho por valor esperado, viagens, arco e besta. |
+| 2026-12-06 → 08 | 5. Equilíbrio | `neoforge-fase5` | Anti-farm, fila, presença, config completa, radar, pontes, compatibilidade ATM11, combate refinado, expedição. |
+| 2026-12-09 | Pré-divulgação | `neoforge-fase5` | Licença Apache 2.0 + `NOTICE`. |
+| 2026-12-09 → | 6. Eventos | `neoforge-fase6` | 10 eventos planejados; nenhum implementado ainda. |
+| — | 7. Cliente | — | Telas e visuais próprios. Não iniciada. |
+
+---
+
+## Prelúdio — O começo em Fabric (2026-12-04)
+
+**O que aconteceu:** o projeto começou num template Fabric para a Minecraft 1.21.11, e as Fases 1, 2 e 3 foram concluídas no mesmo dia (JNPC no logout, livro To Do List, patrulhar, seguir, fome, bolsa, minerar, coletar e Baú de Expedição). Só depois ficou claro que o alvo era o modpack **All The Mods**, que roda em **NeoForge na 26.1.2**.
+
+**O que ficou:** o código Fabric está preservado na tag `v0.3.0-mc1.21.11` como **referência de lógica** (não de API). A pasta `run-fabric-1.21.11/` guarda o mundo de teste daquela época.
+
+**Lição registrada:** confirmar versão e loader do público-alvo antes da primeira linha de código (`HISTORICO.md`, seção 0).
+
+---
+
+## Fase 1 — MVP: o JNPC nasce e some (2026-12-05, `neoforge`)
+
+**Objetivo:** quando o jogador sai, o personagem fica no mundo; quando volta, o personagem some e o jogador assume o lugar dele.
+
+**Construído, na ordem:**
+1. Projeto novo a partir do MDK oficial do NeoForge 26.1.2.
+2. Ficha do JNPC (o "registro") guardada nos dados salvos do servidor.
+3. Ciclo de vida do jogador falso: nasce no logout com o estado do jogador e some no login.
+4. JNPC escondido do TAB, do limite de jogadores e das mensagens de entrar/sair; mod obrigatório nos clientes.
+5. Comandos de debug `/istillhere list` e `clear`.
+
+**O que funciona hoje** (`FUNCIONALIDADES.md`, Cena 1):
+- ✅ Mesma skin, inventário e equipamento; nada duplicado nem perdido no login.
+- ✅ Sobrevive a reinício e a crash do servidor.
+- ✅ Banido ou fora da whitelist não gera JNPC; entra-e-sai rápido não deixa JNPC sobrando.
+- ✅ Quem desconecta morto não vira JNPC.
+
+**Ficou para depois:** `PlayerList.removeAll` pode pular um JNPC no desligamento (sem perda de dados; limitação a reconferir).
+
+---
+
+## Fase 2 — O livro e as primeiras tarefas (2026-12-05, `neoforge-fase2`)
+
+**Objetivo:** o jogador escreve tarefas num livro e o JNPC as cumpre.
+
+**Construído, na ordem:**
+1. Arquivo de configuração comentado e o comando `/istillhere <área> <chave> [valor]`.
+2. Física do JNPC e caminho pelo "mob fantasma" (o jogador falso anda como um mob invisível ensinaria), com fome congelada.
+3. Livro **To Do List**: entregue no primeiro login, marcado com o jogador, leitor de tarefas, receita (livro + pena + carne).
+4. "Cérebro" do JNPC: lê o livro linha a linha e executa a **patrulha**.
+5. **Seguir** um jogador, com passagem por portais e volta para casa.
+6. JNPC não pega itens, XP nem flechas e não ganha conquistas.
+7. **Combate:** autodefesa, defesa do alvo, invasores na patrulha ativa, creeper, escudo, recuo com vida baixa.
+8. **Poções de arremesso** para o jogador seguido (cura, fogo, ar e buffs), com mira simulada.
+9. **Fuga de pillagers** com zonas evitadas, defesa quando encurralado e Mau Presságio longe de vilas.
+10. Patrulha **ativa** vira o padrão.
+
+**O que funciona hoje** (Cenas 2, 3, 4 e 5):
+- ✅ Uma tarefa por linha, em português ou inglês; linha errada é avisada e ignorada.
+- ✅ `patrulhar [raio] [pacifico|ativo]` e `seguir <jogador>` (atravessa o Nether; não vai ao End).
+- ✅ Poções benéficas, nunca com monstro no respingo.
+- ✅ Foge de pillagers e evita a área por 5 min; com Mau Presságio, evita vilas.
+
+**Ficou para depois (teste visual):** editar o livro na tela, craftar o livro, ver a animação de andar e pular, âncora no Nether, entra-e-sai rápido com JNPC ativo.
+
+---
+
+## Fase 3 — Coleta: o JNPC trabalha de verdade (2026-12-05 → 06, `neoforge-fase3`)
+
+**Objetivo:** o JNPC junta recursos, come e guarda o que juntou.
+
+**Construído, na ordem:**
+1. **Fome real:** ordem de consumo, patrulha de quem passa fome e relógio da fome gravado.
+2. **Bolsa de expedição:** captura dos drops, entrega no login e baús de sobra.
+3. **Quebra de blocos** pelo modo de jogo do jogador, com escolha de ferramenta e limite de durabilidade.
+4. Tarefas **minerar** e **coletar**: apelidos de alvo, busca de blocos alcançáveis, checagem de árvore natural; "blocos de acesso" para seguir um veio.
+5. **Baú de Expedição:** escolha com o livro, tag de armazenamentos recusados, depósitos com avisos e retomada da tarefa.
+6. **Colheita e replantio** na patrulha (plantações, plantas altas, melão e abóbora).
+7. **Corte de árvores naturais** com replantio da muda.
+8. Bolsa cheia na patrulha: deposita, ou sai depois de um tempo se não puder guardar.
+9. Plantas extras colhidas por último (cacau, flores, frutas).
+10. **Caça:** tag de animais caçáveis, teste do cercado, população mínima; caça na patrulha ativa; tarefa `caçar`.
+11. Ajustes do fechamento: falas do JNPC em datapack (`jnpc_messages`), baús temporários (máx. 3), **torre de blocos** para alcançar o alto, árvore 2x2 reservada até ter 4 mudas, intervalo da caça gravado, animal que escapa 3 vezes é ignorado.
+
+**O que funciona hoje** (Cenas 3, 6, 7, 8 e 9):
+- ✅ Minerar/coletar por apelido ou tag, inclusive blocos de mods, só o que está à mostra.
+- ✅ Melhor ferramenta, Fortuna e Toque Suave; nunca a ferramenta quase quebrada.
+- ✅ Não quebra bloco encostado em lava nem o bloco embaixo dos pés.
+- ✅ Respeita proteção de spawn, claims e logs (quebra como jogador).
+- ✅ Come da comida que menos enche para a que mais enche; sem comida, patrulha 10 min, para 2 min e sai.
+- ✅ Bolsa → Baú de Expedição → baú temporário; no login, a bolsa volta ao inventário.
+
+**Ficou para depois:** blocos de fungo e verruga do Nether naturais; replantio das plantas extras (cacau, frutas, flor-tocha, jarro).
+
+---
+
+## Fase 4 — Longe dos jogadores (2026-12-06, `neoforge-fase4`)
+
+**Objetivo:** sem ninguém por perto, o JNPC vira só dados e o resultado é calculado pelo tempo que passou. Primeira fase de design totalmente novo (não existia no Fabric).
+
+**Construído, na ordem (uma etapa por commit):**
+1. **Fronteira perto/longe:** sem jogador real na distância de simulação, o JNPC sai do mundo e volta quando alguém chega.
+2. **Relógio da simulação:** fome, comida e os fins por fome e por bolsa cheia calculados para o tempo longe.
+3. **Perigo da área:** monstros possíveis pelas regras de spawn do jogo (bioma, estrutura, luz, dia e noite).
+4. **Lutas esperadas** e as **terras desconhecidas** (área não olhada: perigo sorteado, recompensa em dobro).
+5. **Morte do JNPC:** o golpe letal vira a punição na bolsa, na durabilidade e no XP.
+6. **Minerar, coletar e caçar longe por valor esperado:** sorteio das loot tables reais, nada é quebrado nem morto.
+7. **Patrulha longe:** colheita e árvores feitas de verdade, aceleradas, na volta.
+8. **Viagem para casa** com fome e risco; um jogador no caminho encontra o JNPC, que termina a pé.
+9. **Baú de Expedição longe:** idas e voltas durante o trabalho longe, no login e como viagem de depósito ao vivo.
+10. **Arco e besta** a mais de 5 blocos, e a melhor arma nas lutas longe.
+
+**O que funciona hoje** (Cenas 10 e 11):
+- ✅ Sair do mundo e voltar onde estaria.
+- ✅ Fome, lutas e rendimento calculados longe.
+- ✅ Morte do JNPC: sem keepInventory perde 60–80% da bolsa; com keepInventory só desgaste e metade do XP. Jogador volta na base, sem tela de morte.
+- 🟡 O jogador entrando com a bolsa cheia de drops das lutas longe.
+
+**Ficou para depois (não testado):** Nether na busca do chão seguro; nenhum chão seguro em volta; besta com Infinidade; alvo em zigue-zague; baú cheio, trancado ou em outra dimensão longe; reinício ou login no meio da viagem; fim por bolsa cheia longe; ferramenta no limite longe; crash entre a gravação do `.dat` e a da ficha; comportamento próprio perto do Warden.
+
+---
+
+## Fase 5 — Equilíbrio, compatibilidade e combate (2026-12-06 → 08, `neoforge-fase5`)
+
+**Objetivo:** frear o farm, abrir tudo para a config, conviver com os mods do All The Mods 11 e refinar o combate. Foi a fase mais longa.
+
+**Construído, na ordem:**
+
+*Plano principal (etapas 1 a 8)*
+1. Ajustes da Fase 4: árvore inteira removida na volta, intervalo da caça mantido, sobras da caça preservadas.
+2. Drops das lutas longe vão ao Baú de Expedição quando a bolsa enche.
+3. **Desgaste 15% maior** e a área de config `balance`.
+4. **Eficiência de 70%** e rendimento decrescente (-15% a cada 3 h, piso 40%).
+5. **24 h** de servidor ligado encerram a sessão; **limite de JNPCs** com fila.
+6. **Presença:** fora do sono, do `/list` e do menu de servidores; sem Phantoms nem insônia.
+7. **Configuração completa:** 41 valores saíram do código; áreas novas `combat` e `hunt`.
+8. **Compatibilidade com o ATM11** (lápide, mochilas, claims, armazenamentos, Apotheosis, ToolBelt, Ice and Fire...).
+
+*Pedidos no caminho*
+- Cliente espectador **Watcher** para assistir aos testes.
+- Árvores altas 2x2 com **escada caracol**, corte retomado depois de interrupção, folhas só até as mudas.
+- Nunca quebrar o bloco embaixo dos pés.
+- Criativo e espectador não viram JNPC.
+- **Radar dos JNPCs** (ferramenta de debug) e o **log de ações** de cada JNPC.
+- Torre de blocos com o inventário, tábuas e pedras; subir mais do topo.
+- **Patrulha pacífica** que evita a luta; forma curta `/ish`; `debug tp`.
+- **Pontes agachado** (temporárias para troncos, permanentes para o resto), gravadas para sobreviver a crash.
+- Ferramentas de debug, comer só em segurança, "Jogador" em vez de "dono" em todos os textos.
+- **Tarefa `expedição`**: lugares desbloqueados ao pisar, foto do lugar, terras desconhecidas, aviso sem Baú de Expedição.
+
+*Combate refinado (2026-12-08)*
+- Ritmo do golpe (espera depois da barra cheia).
+- Creeper sem arco, neutros bravos e golem, homem do Fim (olhar e pernas), blaze/ghast/esqueleto wither com arco primeiro, bola de fogo rebatida.
+- Proteção do olhar (górgona), fuga correndo e pulando (ciclope), tiro em parábola até 59 blocos, visão longa de ghast e blaze, corrida até a cocatriz.
+- Jogador que ataca: luta com 55% ou mais de chance, senão foge.
+- Espera depois da fuga; beira alta = encurralado.
+- Piglins e ouro.
+- Árvores de mods inteiras, copas altas, folhas de mod reconhecidas.
+
+**O que funciona hoje** (Cenas 3, 4, 12, 12b, 13 e "Compatibilidade com o ATM11"):
+- ✅ Anti-farm completo (desgaste, 70%, rendimento decrescente, 24 h, limite e fila).
+- ✅ JNPC fora do sono, do `/list` e das estatísticas do jogo.
+- ✅ Expedição a biomas e estruturas desbloqueados, com baús reais das loot tables (inclusive Lootr).
+- ✅ Combate contra mais de 20 tipos de monstro, testado em jogo.
+- ✅ Lápide (Epitaphs), claims (FTB Chunks), Sophisticated Storage/Backpacks, Functional Storage, Refined Storage, AE2, Lootr, ToolBelt, Curios, Spice of Life, Simple Magnets, Clumps, Apotheosis, Apothic Enchanting, Ice and Fire, ferramentas do Just Dire Things e do Silent Gear, FTB Quests.
+- 🟡 Jogador atacando o JNPC (comportamento pareceu confuso no primeiro teste).
+- 🟡 Bloqueio dos Phantoms; desgaste longe da arma, do arco e da armadura.
+- ❌ Waypoint de morte (mods de mapa marcam só no cliente).
+
+**Ficou para depois:**
+- Entregas adiadas: lista de bloqueio configurável; baú duplo construído pelo JNPC.
+- Testes adiados: todas as árvores do jogo base (ao vivo e longe) e as vinhas da selva; perigo longe com morte e punição; mais testes contra jogadores reais.
+- Não testados no jogo: ME Chest do AE2 com célula; bolsa cheia no meio da árvore longe; correção do livro e login no meio da expedição; expedição em outra dimensão; minerar inteiro com o cinto do ToolBelt.
+- Revisões: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe.
+
+---
+
+## Antes da divulgação (2026-12-09)
+
+- ✅ Licença **Apache 2.0** com o `NOTICE` do mod original, dentro do `.jar`.
+- 🟡 Chamar o jogador de "Jogador": textos trocados; falta o comando para escolher o nome.
+- ⬜ Nome novo do mod ("I'm Still Here", ID `im_still_here`): troca no código pendente.
+- ⬜ Telemetria: resolver antes do release final (regras das plataformas, LGPD e GDPR).
+
+---
+
+## Fase 6 — Eventos (em andamento, `neoforge-fase6`)
+
+**Objetivo:** dar vida ao mundo com eventos raros (no máximo 2 a 3 por sessão), um por vez, do mais complexo ao mais simples, cada um num chat separado (`PROMPTS_FASE_6.md`).
+
+**Feito até agora:** só o planejamento. Decisões gravadas no `PROXIMOS_PASSOS.md`, regras comuns (semente fixa da sessão longe, área de config `events`, textos em datapack, registro para o Diário) e o estudo do alcance do aviso (foguete chega a 64 blocos; chifre de bode, a 256).
+
+| # | Evento | Status |
+|---|---|---|
+| 1 | Pedido de Socorro (aviso por chifre e fogos, base comum dos eventos) | ⬜ |
+| 2 | Diário de Expedição | ⬜ |
+| 3 | Mapa do tesouro | ⬜ |
+| 4 | Acampamento | ⬜ |
+| 5 | Contratempos (tempestade e se perder) | ⬜ |
+| 6 | Achado de exploração | ⬜ |
+| 7 | Escavação | ⬜ |
+| 8 | Ajuda do golem | ⬜ |
+| 9 | Retorno triunfal | ⬜ |
+| 10 | Saudação | ⬜ |
+
+**Herdado de fases anteriores:** avisar no Diário a árvore grande que ficou pela metade; log gravado da expedição para o Diário (`TODO(fase6)`).
+
+---
+
+## Fase 7 — Cliente (não iniciada)
+
+Tela com botões para o To Do List, aviso ao desconectar sem Baú de Expedição, pacotes de rede e visuais próprios (`TODO(fase7)`). Depois dela: **ISH Core** (biblioteca) e **API pública**.
+
+---
+
+## Mapa para os testes
+
+Tudo que já existe mas ainda não foi testado em jogo, agrupado pelo tipo de sessão que cada item pede. Quando um item for testado, marque-o aqui, no `FUNCIONALIDADES.md` e no "Acompanhamento das fases" do `DESIGN.md`.
+
+### Sessão A — Testes visuais com o usuário (cliente real)
+- [ ] Editar o livro na tela (avisos e marca do jogador) e craftar o livro na grade. *(Fase 2)*
+- [ ] Animação de andar e pular do JNPC; skin e TAB com dois clientes. *(Fases 1–2)*
+- [ ] Âncora de renascimento no Nether como base. *(Fase 2)*
+- [ ] Entra-e-sai rápido com JNPC ativo. *(Fase 2)*
+- [ ] Correção do livro ao editar uma linha `expedição`; login no meio da expedição. *(Fase 5)*
+
+### Sessão B — Jogadores reais
+- [ ] Jogador atacando o JNPC: chance de vencer, revide, fuga de 30 s, encurralado. *(Fase 5)*
+
+### Sessão C — Longe (com o radar aberto)
+- [ ] Busca do chão seguro no Nether; nenhum chão seguro em volta. *(Fase 4)*
+- [ ] Baú cheio, trancado ou em outra dimensão longe. *(Fase 4)*
+- [ ] Reinício ou login no meio da viagem para casa. *(Fase 4)*
+- [ ] Fim por bolsa cheia longe; bolsa cheia no meio da árvore longe. *(Fases 4–5)*
+- [ ] Ferramenta no limite de durabilidade longe. *(Fase 4)*
+- [ ] Jogador entrando com a bolsa cheia de drops das lutas longe. *(Fase 4)*
+- [ ] Perigo longe contra o equipamento, com morte e punição na bolsa. *(Fase 5)*
+- [ ] Desgaste longe da arma, do arco e da armadura. *(Fase 5)*
+- [ ] Expedição em outra dimensão. *(Fase 5)*
+
+### Sessão D — Combate ao vivo
+- [ ] Besta com Infinidade; alvo correndo em zigue-zague. *(Fase 4)*
+
+### Sessão E — Árvores
+- [ ] Todas as árvores do jogo base, ao vivo e longe; decidir as vinhas da selva com tesoura. *(Fase 5)*
+
+### Sessão F — Mundo e servidor
+- [ ] Bloqueio dos Phantoms (jogador com 3 dias sem dormir). *(Fase 5)*
+- [ ] Crash entre a gravação do `.dat` e a da ficha; torre de crash no início do servidor. *(Fase 4)*
+- [ ] Desligamento com jogador real online e vários JNPCs (`removeAll`). *(Fase 1)*
+
+### Sessão G — Mods do ATM11
+- [ ] ME Chest do AE2 com célula como Baú de Expedição. *(Fase 5)*
+- [ ] Tarefa de minerar inteira com o cinto do ToolBelt. *(Fase 5)*
+- [ ] Espaço de cinto próprio do ToolBelt (sem Curios); armas do cinto nas lutas. *(Fase 5, ainda não feito)*
+
+---
+
+## Mapa para a documentação
+
+| Para quem | Documento | O que cobre |
+|---|---|---|
+| Jogador | `README.md` | Como usar o livro, as tarefas e as regras principais. |
+| Demonstração / divulgação | `FUNCIONALIDADES.md` | Cenas do que o JNPC faz, na ordem do vídeo com o Watcher. |
+| Visão por fase | `STORYLINE.md` (este) | O que cada fase trouxe e o que falta testar. |
+| Regras | `DESIGN.md` | Fonte da verdade do design e o acompanhamento das fases. |
+| Ordem das decisões do JNPC | `PRIORIDADES.md` | O que ele decide primeiro, como o código faz hoje. |
+| Desenvolvimento | `PROXIMOS_PASSOS.md` | Decisões, etapas e pendências de cada fase. |
+| Estudo do código | `GUIA_DO_CODIGO.md` | Arquivos, fluxos, onde mudar cada regra, glossário. |
+| Estudo dos problemas | `HISTORICO.md` | Problema, causa, solução e lição. |
+| Compatibilidade | `ANALISE_APOTHIC_ENCHANTING.md`, `ANALISES_PENDENTES.md` | Análises de mods específicos. |
+| Host do servidor | `README.md` (config e datapacks) | Comandos `/ish`, áreas da config, tags e datapacks. |
+
+**Lacunas para documentar antes do release:** um manual curto para o host (config por área com exemplos), uma página de compatibilidade com o ATM11 separada do `FUNCIONALIDADES.md` e uma lista de limitações conhecidas (❌ e 🟡 acima).
