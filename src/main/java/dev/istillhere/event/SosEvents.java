@@ -498,7 +498,8 @@ public final class SosEvents {
 	private static boolean hasAmbushDanger(DangerProfile danger, boolean night) {
 		for (DangerProfile.Entry entry : danger.entries()) {
 			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(entry.mob()).orElse(null);
-			if (type != null && type.builtInRegistryHolder().is(AMBUSH_MOBS) && (night ? entry.night() : entry.day()) > 0.0F) {
+			// De dia valem também os monstros da noite (mesma regra de ambushCandidates).
+			if (type != null && type.builtInRegistryHolder().is(AMBUSH_MOBS) && (entry.night() > 0.0F || (!night && entry.day() > 0.0F))) {
 				return true;
 			}
 		}
@@ -771,6 +772,24 @@ public final class SosEvents {
 		DangerProfile danger = DangerScanner.scan(new DangerScanner.Area(level, center, AMBUSH_SCAN_RADIUS, level.canSeeSky(center), "sos"),
 				level.getRandom().nextLong());
 		boolean night = FarCombat.isNightClock(level.getOverworldClockTime());
+		List<Candidate> candidates = candidatesOf(danger, night);
+		if (candidates.isEmpty() && !night) {
+			// De dia, num lugar aberto, quase nenhum monstro nasce (luz): os pesos do dia saem zerados. A regra
+			// do usuário (item 12) diz que a emboscada de dia pode acontecer, com capacete nos que queimam no
+			// sol: então valem os monstros da noite do mesmo lugar.
+			candidates = candidatesOf(danger, true);
+		}
+		return candidates;
+	}
+
+	/**
+	 * Os monstros de emboscada de um perigo, com os pesos de um horário.
+	 *
+	 * @param danger o perigo do lugar
+	 * @param night  {@code true} = pesos da noite
+	 * @return os candidatos (vazio = nenhum)
+	 */
+	private static List<Candidate> candidatesOf(DangerProfile danger, boolean night) {
 		List<Candidate> candidates = new ArrayList<>();
 		for (DangerProfile.Entry entry : danger.entries()) {
 			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(entry.mob()).orElse(null);

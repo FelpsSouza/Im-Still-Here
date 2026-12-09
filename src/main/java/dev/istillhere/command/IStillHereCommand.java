@@ -120,6 +120,12 @@ public final class IStillHereCommand {
 
 	private static final String PLAYER_ARGUMENT = "jogador";
 
+	/** Nome do argumento "número do evento" do /istillhere event. */
+	private static final String EVENT_NUMBER_ARGUMENT = "number";
+
+	/** Quantos eventos a Fase 6 terá (a tabela do PROXIMOS_PASSOS.md); o comando aceita de 1 a este. */
+	private static final int EVENT_COUNT = 10;
+
 	/** Nome do argumento numérico dos comandos de teste (fome, velocidade). */
 	private static final String VALUE_ARGUMENT = "valor";
 
@@ -203,6 +209,14 @@ public final class IStillHereCommand {
 										JnpcSavedData.get(context.getSource().getServer()).all().stream().map(JnpcRecord::name),
 										builder))
 								.executes(IStillHereCommand::clear)));
+		// /istillhere event <número> [jogador]: comando de teste (pedido do usuário, 2026-12-09, para gravar
+		// vídeos): força o evento de número N (ordem de criação da Fase 6) perto de quem digitou. "event" é
+		// palavra reservada, como list, clear e debug.
+		root.then(Commands.literal("event")
+				.then(Commands.argument(EVENT_NUMBER_ARGUMENT, IntegerArgumentType.integer(1, EVENT_COUNT))
+						.executes(context -> forceEvent(context, null))
+						.then(jnpcArgument()
+								.executes(context -> forceEvent(context, StringArgumentType.getString(context, PLAYER_ARGUMENT))))));
 		// /istillhere debug ...: comandos de teste. "debug" é palavra reservada, como list e clear.
 		root.then(Commands.literal("debug")
 				.then(Commands.literal("tools")
@@ -334,6 +348,47 @@ public final class IStillHereCommand {
 		// /istillhere <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
 		ConfigCommand.attach(root);
 		return root;
+	}
+
+	/**
+	 * /istillhere event &lt;número&gt; [jogador]: força um evento perto de quem digitou (ferramenta de teste e
+	 * de gravação de vídeo). Hoje só existe o evento 1, o Pedido de Socorro: ele nasce na situação B, com um
+	 * JNPC longe (em dados), num ponto a events.sos_min_distance a _max_distance blocos de quem digitou, numa
+	 * direção sorteada. Sem nome de JNPC, usa o primeiro JNPC longe que não seja o de quem digitou.
+	 *
+	 * <p>Para as gravações: no sucesso o comando fica calado (nada de "pedido forçado" no chat; só os erros
+	 * aparecem) e o cooldown de ajudante de quem digitou é zerado, para a recompensa aparecer sempre.
+	 *
+	 * @param context  o contexto do comando
+	 * @param jnpcName o nome do jogador do JNPC, ou {@code null} para escolher sozinho
+	 * @return 1 se deu certo, 0 se não
+	 */
+	private static int forceEvent(CommandContext<CommandSourceStack> context, @Nullable String jnpcName) {
+		CommandSourceStack source = context.getSource();
+		int number = IntegerArgumentType.getInteger(context, EVENT_NUMBER_ARGUMENT);
+		ServerPlayer player = source.getPlayer();
+		if (player == null || player instanceof JnpcPlayer) {
+			source.sendFailure(Component.literal("Use este comando no jogo (o evento nasce perto de quem digita)."));
+			return 0;
+		}
+		if (number != 1) {
+			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
+			return 0;
+		}
+		JnpcSavedData data = JnpcSavedData.get(source.getServer());
+		Optional<JnpcRecord> record = jnpcName != null ? data.findByName(jnpcName)
+				: data.all().stream().filter(JnpcRecord::isFar).filter(r -> !r.uuid().equals(player.getUUID())).findFirst();
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC longe (só dados) para o Pedido de Socorro."));
+			return 0;
+		}
+		String why = dev.istillhere.event.SosEvents.startFar(source.getServer(), record.get(), player, true);
+		if (why != null) {
+			source.sendFailure(Component.literal("Pedido de Socorro não criado: " + why + "."));
+			return 0;
+		}
+		dev.istillhere.data.EventSavedData.get(source.getServer()).setHelperReadyAt(player.getUUID(), 0L);
+		return 1;
 	}
 
 	/**
