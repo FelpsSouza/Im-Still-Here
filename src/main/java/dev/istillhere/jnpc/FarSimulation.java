@@ -382,6 +382,10 @@ public final class FarSimulation {
 	 * @param record a ficha atual dele
 	 */
 	private static void goFar(MinecraftServer server, JnpcSavedData data, JnpcPlayer jnpc, JnpcRecord record) {
+		// Fase 6, evento 1: emboscada em andamento e nenhum jogador perto = o ajudante foi embora. Os monstros
+		// que sobraram viram lutas pela conta (o JNPC nunca morre delas). ORDEM: antes da previsão do fim,
+		// que usa a vida do JNPC.
+		dev.istillhere.event.SosEvents.onJnpcLeaving(jnpc);
 		GlobalPos pos = GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition());
 		long now = server.overworld().getGameTime();
 		JnpcRecord far;

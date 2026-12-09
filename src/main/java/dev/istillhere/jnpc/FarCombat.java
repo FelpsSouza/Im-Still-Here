@@ -1719,11 +1719,32 @@ public final class FarCombat {
 	}
 
 	/**
+	 * O dano que o JNPC deve tomar numa luta corpo a corpo contra um tipo de monstro (a mesma conta das
+	 * lutas longe). Usado pelo Pedido de Socorro (Fase 6) quando o ajudante abandona a emboscada: os
+	 * monstros que sobraram viram lutas "pela conta".
+	 *
+	 * @param player o JNPC
+	 * @param type   o ID do tipo do monstro
+	 * @return o dano esperado; {@link Float#MAX_VALUE} se a arma não fere esse monstro
+	 */
+	/**
 	 * A luta corpo a corpo contra um tipo de mob, com a melhor arma de perto do inventário.
 	 *
 	 * @param player o JNPC (ou o jogador)
 	 * @param type   o ID do tipo
 	 * @return os números da luta, ou {@code null} se o tipo não existe ou a arma não o fere
+	 */
+	public static float expectedDamage(ServerPlayer player, Identifier type) {
+		Foe foe = meleeFoe(player, type);
+		return foe == null ? Float.MAX_VALUE : foe.damage();
+	}
+
+	/**
+	 * Os números de uma luta corpo a corpo contra um tipo de monstro, com a melhor arma de perto.
+	 *
+	 * @param player o JNPC
+	 * @param type   o ID do tipo do monstro
+	 * @return a luta, ou {@code null} se o monstro não existe ou a arma não o fere
 	 */
 	private static @Nullable Foe meleeFoe(ServerPlayer player, Identifier type) {
 		int weaponSlot = CombatEquipment.bestMeleeSlot(player);

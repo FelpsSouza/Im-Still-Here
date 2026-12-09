@@ -253,6 +253,9 @@ public final class FarClock {
 
 		// Lutas esperadas (etapa 4). O JNPC parado e "dormindo" também não luta (decisão a nivelar).
 		FarCombat.Plan fights = idle ? null : FarCombat.plan(player, record, clockAtStart);
+		// Fase 6, evento 1: bônus do Pedido de Socorro (até 20%): cada luta longe tira menos vida pelo resto
+		// da sessão. 0 = sem bônus. Gravado por sessão em EventSavedData (ver EventRules).
+		double damageFactor = 1.0 - dev.istillhere.event.EventRules.state(player.level().getServer(), record).farDamageReduction();
 		FarCombat.Tally tally = new FarCombat.Tally();
 		// nextFight(t) sorteia uma luta DEPOIS de t: partir de noFightEnd - 1 pula a parte segura da viagem.
 		long nextFight = fights == null ? Long.MAX_VALUE : fights.nextFight(Math.max(0L, noFightEnd - 1L));
@@ -291,7 +294,7 @@ public final class FarClock {
 			// começo do laço, para comer se a luta deixou o JNPC ferido e com fome baixa.
 			if (t >= nextFight) {
 				FarCombat.Fight fight = fights.fight(t, tally);
-				health -= fight.damage();
+				health -= (float) (fight.damage() * damageFactor);
 				exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + fight.foe().exhaustion());
 				float[] drained = drain(exhaustion, saturation, food, floor, peaceful);
 				exhaustion = drained[0];

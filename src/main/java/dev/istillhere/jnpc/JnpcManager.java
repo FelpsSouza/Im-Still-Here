@@ -789,6 +789,8 @@ public final class JnpcManager {
 			JnpcDeath.buryInGrave(jnpc);
 			JnpcDeath.reviveLikeRespawn(jnpc);
 			jnpc.markDead(home);
+			// Fase 6, evento 1: um Pedido de Socorro em andamento acaba como "morreu" (sem recompensas).
+			dev.istillhere.event.SosEvents.onJnpcDeath(server, jnpc.getUUID());
 			remove(server, jnpc.getUUID(), Component.literal("Morreu na exploração"));
 		}
 	}
@@ -1118,6 +1120,8 @@ public final class JnpcManager {
 		// Fase 6, evento 1 (situação B): o JNPC que ia voltar a ser dados no lugar de antes vai para casa
 		// pela viagem; o lugar de antes deixa de valer.
 		dev.istillhere.event.SosEvents.forgetReturn(server, jnpc.getUUID());
+		// Uma emboscada em andamento vira "abandonada" (os monstros que sobraram viram lutas pela conta).
+		dev.istillhere.event.SosEvents.onJnpcLeaving(jnpc);
 		// A base também vira o "lugar" da ficha (farPos): é onde o JNPC estará ao chegar, e é ali
 		// que checkArrivals e a FarSimulation procuram jogadores por perto.
 		GlobalPos homePos = GlobalPos.of(home.level().dimension(), home.blockPos());

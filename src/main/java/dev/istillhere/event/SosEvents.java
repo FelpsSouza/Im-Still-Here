@@ -50,20 +50,25 @@ import dev.istillhere.data.DangerProfile;
 import dev.istillhere.data.EventSavedData;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.JnpcSavedData;
+import dev.istillhere.jnpc.ActivityLog;
 import dev.istillhere.jnpc.DangerScanner;
 import dev.istillhere.jnpc.FarCombat;
 import dev.istillhere.jnpc.FarSimulation;
+import dev.istillhere.jnpc.JnpcMessages;
 import dev.istillhere.jnpc.JnpcPlayer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,6 +85,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -94,6 +103,13 @@ import org.jetbrains.annotations.Nullable;
  * O Pedido de Socorro. Só métodos estáticos.
  */
 public final class SosEvents {
+
+	/** A loot table da recompensa do ajudante (data/i_still_here/loot_table/events/sos_reward.json). */
+	static final ResourceKey<LootTable> REWARD_TABLE = ResourceKey.create(Registries.LOOT_TABLE,
+			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "events/sos_reward"));
+
+	/** Nome usado nos avisos quando o nome do JNPC não é mais conhecido (recompensa entregue depois). */
+	private static final String DEFAULT_JNPC_NAME = "um explorador";
 
 	/** O id do evento (tabela da Fase 6): usado nos contadores, no cooldown e nos registros do Diário. */
 	public static final String EVENT_ID = "sos";
@@ -634,14 +650,15 @@ public final class SosEvents {
 	 */
 	private static void tickActive(MinecraftServer server, SosEvent event) {
 		if (!(server.getPlayerList().getPlayer(event.jnpc) instanceof JnpcPlayer jnpc)) {
-			// TODO(fase6, etapa 7): abandono (o JNPC foi para longe), morte e login do jogador do JNPC.
+			// Rede de segurança: a saída para longe, a viagem, a morte e o login do jogador já acabam o pedido
+			// pelos ganchos (onJnpcLeaving, onJnpcDeath, onPlayerLoggedIn). Chegar aqui = o JNPC saiu por outro
+			// caminho (ex.: /istillhere clear): o pedido é cancelado, sem recompensas.
 			removeMobs(server, event);
 			end(server, event, Outcome.CANCELLED, "jnpc_left");
 			return;
 		}
 		if (event.mobs.isEmpty()) {
-			// TODO(fase6, etapa 7): recompensas dos ajudantes e bônus do JNPC.
-			end(server, event, Outcome.SUCCESS, "");
+			succeed(server, event, jnpc, "");
 			return;
 		}
 		// Monstro sem alvo (perdeu o JNPC de vista, ou o ajudante sumiu) volta a mirar no JNPC: é uma
@@ -1043,9 +1060,225 @@ public final class SosEvents {
 			return;
 		}
 		MinecraftServer server = player.level().getServer();
-		EventSavedData.get(server).sosOf(player.getUUID())
-				.filter(sos -> sos.phase == SosEvent.Phase.WAITING)
-				.ifPresent(sos -> end(server, sos, Outcome.CANCELLED, "owner_login"));
+		EventSavedData data = EventSavedData.get(server);
+		data.sosOf(player.getUUID()).ifPresent(sos -> {
+			if (sos.phase == SosEvent.Phase.WAITING) {
+				end(server, sos, Outcome.CANCELLED, "owner_login");
+				return;
+			}
+			// O jogador do JNPC entrou no meio da luta (decisão do usuário, item 8b): sucesso se pelo menos
+			// events.sos_success_kill_fraction (metade) dos monstros morreu; senão, cancelado. Os que sobraram
+			// somem. O bônus não importa mais (a sessão acabou), mas as recompensas dos ajudantes valem.
+			removeMobs(server, sos);
+			double killed = sos.mobsTotal <= 0 ? 0.0 : (double) sos.mobsKilled / sos.mobsTotal;
+			if (killed >= IStillHereConfig.EVENTS_SOS_SUCCESS_KILL_FRACTION.get()) {
+				succeed(server, sos, null, "owner_login");
+			} else {
+				end(server, sos, Outcome.CANCELLED, "owner_login");
+			}
+		});
+		// Recompensas que esperavam este jogador (ele ajudou e estava offline quando o pedido acabou).
+		int pending = data.takePendingRewards(player.getUUID());
+		for (int i = 0; i < pending; i++) {
+			giveReward(player, null);
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Fim do pedido: sucesso, abandono e morte
+	// ---------------------------------------------------------------------------------------------
+
+	/**
+	 * O pedido acabou bem (todos os monstros morreram, ou o jogador do JNPC entrou com metade ou mais
+	 * derrotada): bônus para o JNPC, recompensas para os ajudantes e o agradecimento.
+	 *
+	 * <p>BÔNUS (decisão do usuário, item 3): teto da dificuldade x (1 - vida perdida / vida máxima). Quanto
+	 * mais o JNPC apanhou, menor o bônus; pode chegar a zero. Vale nas lutas longe pelo resto da sessão.
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido
+	 * @param jnpc   o JNPC, se ainda está no mundo (para o agradecimento)
+	 * @param detail detalhe para o diário
+	 */
+	private static void succeed(MinecraftServer server, SosEvent event, @Nullable JnpcPlayer jnpc, String detail) {
+		double bonus = bonusOf(event);
+		EventRules.setFarDamageReduction(server, event.jnpc, event.session, bonus);
+		String name = jnpcName(server, event);
+		int rewarded = rewardHelpers(server, event, name);
+		if (jnpc != null && !event.helpers.isEmpty()) {
+			thank(server, event, jnpc);
+		}
+		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT, "Pedido de Socorro vencido: bônus de %.0f%% (%d ajudante(s))",
+				bonus * 100.0, rewarded));
+		end(server, event, Outcome.SUCCESS, (detail.isEmpty() ? "" : detail + " ") + String.format(java.util.Locale.ROOT, "bonus=%.3f", bonus));
+	}
+
+	/**
+	 * O bônus de um pedido: teto x (1 - vida perdida / vida máxima), entre 0 e o teto.
+	 *
+	 * @param event o pedido
+	 * @return a fração de menos dano (0 a 1)
+	 */
+	private static double bonusOf(SosEvent event) {
+		double lost = event.maxHealth <= 0.0 ? 1.0 : event.damageTaken / event.maxHealth;
+		return Math.clamp(event.bonusCap * (1.0 - lost), 0.0, event.bonusCap);
+	}
+
+	/**
+	 * O JNPC está saindo do mundo (para longe ou na viagem para casa) com uma emboscada em andamento: o
+	 * ajudante abandonou a luta (decisão do usuário, item 8a). Os monstros que sobraram viram lutas pela
+	 * conta (o dano esperado de cada um, como nas lutas longe), mas o JNPC é "salvo pelos dados": nunca
+	 * morre delas (fica com pelo menos 1 de vida). O bônus cai pela mesma fórmula (o dano conta), os
+	 * ajudantes que acertaram algum monstro ganham a recompensa, e o abandono vai para o diário.
+	 *
+	 * <p>Chamado pela FarSimulation.goFar e pelo JnpcManager.startTrip, ANTES de a ficha ser gravada (a
+	 * vida nova vai para o .dat). Pedido ainda esperando (ninguém chegou): cancelado, nada muda.
+	 *
+	 * @param jnpc o JNPC (ainda no mundo)
+	 */
+	public static void onJnpcLeaving(JnpcPlayer jnpc) {
+		MinecraftServer server = jnpc.level().getServer();
+		SosEvent event = EventSavedData.get(server).sosOf(jnpc.getUUID()).orElse(null);
+		if (event == null) {
+			return;
+		}
+		if (event.phase == SosEvent.Phase.WAITING) {
+			end(server, event, Outcome.CANCELLED, "jnpc_left");
+			return;
+		}
+		ServerLevel level = jnpc.level();
+		double damage = 0.0;
+		int left = 0;
+		for (UUID id : event.mobs) {
+			if (level.getEntity(id) instanceof Mob mob && mob.isAlive()) {
+				damage += FarCombat.expectedDamage(jnpc, BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()));
+				left++;
+			}
+		}
+		removeMobs(server, event);
+		float before = jnpc.getHealth();
+		// "Salvo pelos dados": a vida nunca vai abaixo de 1 por causa do abandono.
+		float after = (float) Math.max(1.0, before - damage);
+		jnpc.setHealth(after);
+		event.damageTaken += before - after;
+		double bonus = bonusOf(event);
+		EventRules.setFarDamageReduction(server, event.jnpc, event.session, bonus);
+		int rewarded = rewardHelpers(server, event, jnpcName(server, event));
+		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT,
+				"Pedido de Socorro abandonado: %d monstro(s) pela conta, -%.1f de vida, bônus de %.0f%%", left, before - after, bonus * 100.0));
+		end(server, event, Outcome.ABANDONED, String.format(java.util.Locale.ROOT, "left=%d damage=%.1f bonus=%.3f helpers=%d", left,
+				before - after, bonus, rewarded));
+	}
+
+	/**
+	 * O JNPC morreu (JnpcManager.processDeaths): o pedido acaba como "morreu", sem recompensas e sem bônus;
+	 * os monstros somem e o lugar de antes (situação B) é esquecido (o jogador entra na base).
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o UUID do jogador do JNPC
+	 */
+	public static void onJnpcDeath(MinecraftServer server, UUID jnpc) {
+		forgetReturn(server, jnpc);
+		EventSavedData.get(server).sosOf(jnpc).ifPresent(event -> {
+			removeMobs(server, event);
+			ActivityLog.add(jnpc, "sos", "Morreu no Pedido de Socorro");
+			end(server, event, Outcome.DIED, "");
+		});
+	}
+
+	/**
+	 * Entrega as recompensas aos ajudantes (só se o JNPC sobreviveu; quem chama garante). Taxa fixa,
+	 * qualquer que seja o número de ajudantes (decisão do usuário, item 10). Quem está no cooldown de
+	 * ajudante (events.sos_helper_cooldown_minutes, 360) não ganha de novo. Ajudante offline: a recompensa
+	 * espera o login (EventSavedData.pendingRewards).
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido
+	 * @param name   o nome do JNPC (para o aviso)
+	 * @return quantos ajudantes ganharam
+	 */
+	private static int rewardHelpers(MinecraftServer server, SosEvent event, String name) {
+		EventSavedData data = EventSavedData.get(server);
+		long now = server.overworld().getGameTime();
+		long cooldown = (long) (IStillHereConfig.EVENTS_SOS_HELPER_COOLDOWN_MINUTES.get() * EventRules.TICKS_PER_MINUTE);
+		int rewarded = 0;
+		for (UUID helper : List.copyOf(event.helpers)) {
+			if (helper.equals(event.jnpc) || data.helperReadyAt(helper) > now) {
+				continue;
+			}
+			data.setHelperReadyAt(helper, now + cooldown);
+			rewarded++;
+			ServerPlayer player = server.getPlayerList().getPlayer(helper);
+			if (player != null && !(player instanceof JnpcPlayer)) {
+				giveReward(player, name);
+			} else {
+				data.addPendingReward(helper);
+			}
+		}
+		return rewarded;
+	}
+
+	/**
+	 * Uma recompensa: o sorteio da loot table {@link #REWARD_TABLE} (com a sorte do ajudante) e
+	 * events.sos_reward_levels níveis de XP. O que não cabe no inventário cai aos pés dele. São as únicas
+	 * coisas criadas pelo mod para um jogador real (decisão do design).
+	 *
+	 * @param player o ajudante
+	 * @param name   o nome do JNPC ajudado, ou {@code null} se não se sabe mais (recompensa pendente)
+	 */
+	private static void giveReward(ServerPlayer player, @Nullable String name) {
+		ServerLevel level = player.level();
+		LootTable table = level.getServer().reloadableRegistries().getLootTable(REWARD_TABLE);
+		// Os parâmetros de um presente do jogo ("gift", como o do Herói da Vila): de onde e para quem.
+		LootParams params = new LootParams.Builder(level)
+				.withParameter(LootContextParams.ORIGIN, player.position())
+				.withParameter(LootContextParams.THIS_ENTITY, player)
+				.withLuck(player.getLuck())
+				.create(LootContextParamSets.GIFT);
+		for (ItemStack stack : table.getRandomItems(params)) {
+			// add() põe o que couber e deixa na pilha o resto; o resto cai aos pés (drop sem jogar longe).
+			if (!player.getInventory().add(stack) && !stack.isEmpty()) {
+				player.drop(stack, false, false);
+			}
+		}
+		player.giveExperienceLevels(IStillHereConfig.EVENTS_SOS_REWARD_LEVELS.get());
+		String text = JnpcMessages.pick(JnpcMessages.SOS_REWARD, player.getRandom(), player.getPlainTextName());
+		if (text != null) {
+			text = text.replace(JnpcMessages.JNPC_PLACEHOLDER, name != null ? name : DEFAULT_JNPC_NAME);
+			player.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.GREEN));
+		}
+	}
+
+	/**
+	 * O JNPC agradece no chat aos ajudantes que estão online (só a eles, no formato de chat de jogador).
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido
+	 * @param jnpc   o JNPC
+	 */
+	private static void thank(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
+		String text = JnpcMessages.pick(JnpcMessages.SOS_THANKS, jnpc.getRandom(), jnpc.getPlainTextName());
+		if (text == null) {
+			return;
+		}
+		Component line = Component.literal("<" + jnpc.getPlainTextName() + "> " + text);
+		for (UUID helper : event.helpers) {
+			ServerPlayer player = server.getPlayerList().getPlayer(helper);
+			if (player != null && !(player instanceof JnpcPlayer)) {
+				player.sendSystemMessage(line);
+			}
+		}
+	}
+
+	/**
+	 * O nome do JNPC de um pedido (da ficha), para os avisos.
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido
+	 * @return o nome, ou {@link #DEFAULT_JNPC_NAME}
+	 */
+	private static String jnpcName(MinecraftServer server, SosEvent event) {
+		return JnpcSavedData.get(server).get(event.jnpc).map(JnpcRecord::name).orElse(DEFAULT_JNPC_NAME);
 	}
 
 	/**

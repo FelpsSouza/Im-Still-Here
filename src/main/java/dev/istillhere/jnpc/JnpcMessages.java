@@ -84,6 +84,9 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";
 
+	/** Marca, no aviso de recompensa do Pedido de Socorro, onde entra o nome do JNPC ajudado. */
+	public static final String JNPC_PLACEHOLDER = "{jnpc}";
+
 	/** Marca, no sussurro do Pedido de Socorro, onde entra a direção (ex.: "noroeste"). */
 	public static final String DIRECTION_PLACEHOLDER = "{direction}";
 
