@@ -27,7 +27,9 @@
  * ("Configuração pelo usuário"). As áreas hunger (fome real) e gather (minerar, coletar e bolsa de
  * expedição) entraram na Fase 3; gather foi decidida pelo usuário no início da Fase 3 em NeoForge.
  * Na Fase 4 (decisão do usuário, 2026-12-06) entram far (simulação longe: fronteira perto/longe e,
- * mais adiante, o teto de blocos aplicados por tick) e risk (risco, morte e punição).
+ * mais adiante, o teto de blocos aplicados por tick) e risk (risco, morte e punição). Na Fase 6 entra
+ * events (eventos aleatórios: teto por sessão e as chaves de cada evento, com o prefixo do id dele, ex.:
+ * sos_ para o Pedido de Socorro).
  *
  * CONEXÕES: registrada em IStillHere (registerConfig). Lida por todo o código que precisa de um
  * número ajustável, sempre com .get() (ex.: IStillHereConfig.FOLLOW_DEFEND_RANGE.get()).
@@ -554,6 +556,68 @@ public final class IStillHereConfig {
 	/** expedition.unknown_reward_multiplier: quanto as terras desconhecidas multiplicam a recompensa do lugar sorteado. */
 	public static final ModConfigSpec.DoubleValue EXPEDITION_UNKNOWN_REWARD;
 
+	// ---------------------------------------------------------------------------------------------
+	// events: eventos aleatórios (Fase 6). Regras comuns e Pedido de Socorro (evento 1, "sos").
+	// Valores decididos pelo usuário em 2026-12-09 (PROXIMOS_PASSOS.md, Fase 6, evento 1).
+	// ---------------------------------------------------------------------------------------------
+
+	/** events.max_per_session: teto de eventos (todos os tipos) numa sessão do JNPC, além do cooldown de cada um. */
+	public static final ModConfigSpec.IntValue EVENTS_MAX_PER_SESSION;
+	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
+	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
+	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_MEET_CHANCE;
+	/** events.sos_check_minutes: situação B, de quantos em quantos minutos longe o sorteio é feito. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CHECK_MINUTES;
+	/** events.sos_far_chance: situação B, chance em cada sorteio. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_FAR_CHANCE;
+	/** events.sos_min_distance: situação B, menor distância (blocos) do pedido ao jogador escolhido. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MIN_DISTANCE;
+	/** events.sos_max_distance: situação B, maior distância (blocos) do pedido ao jogador escolhido. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MAX_DISTANCE;
+	/** events.sos_reveal_distance: a que distância (blocos) de um jogador o JNPC e os monstros aparecem. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_REVEAL_DISTANCE;
+	/** events.sos_expire_minutes: em quantos minutos o pedido expira se ninguém chegar. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_EXPIRE_MINUTES;
+	/** events.sos_mobs_easy_min: menor número de monstros da emboscada no fácil. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_EASY_MIN;
+	/** events.sos_mobs_easy_max: maior número de monstros da emboscada no fácil. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_EASY_MAX;
+	/** events.sos_mobs_normal_min: menor número de monstros no normal. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_NORMAL_MIN;
+	/** events.sos_mobs_normal_max: maior número de monstros no normal. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_NORMAL_MAX;
+	/** events.sos_mobs_hard_min: menor número de monstros no difícil. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_HARD_MIN;
+	/** events.sos_mobs_hard_max: maior número de monstros no difícil. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_MOBS_HARD_MAX;
+	/** events.sos_bonus_easy: teto do bônus (menos dano nas lutas longe) no fácil. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_BONUS_EASY;
+	/** events.sos_bonus_normal: teto do bônus no normal. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_BONUS_NORMAL;
+	/** events.sos_bonus_hard: teto do bônus no difícil. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_BONUS_HARD;
+	/** events.sos_cooldown_min_hours: menor intervalo (horas de servidor ligado) entre pedidos do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_COOLDOWN_MIN_HOURS;
+	/** events.sos_cooldown_max_hours: maior intervalo entre pedidos do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_COOLDOWN_MAX_HOURS;
+	/** events.sos_helper_cooldown_minutes: minutos (servidor ligado) até um ajudante poder ganhar outra recompensa. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_HELPER_COOLDOWN_MINUTES;
+	/** events.sos_alert_burst: quantos avisos (chifre ou fogos) em cada rajada. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_ALERT_BURST;
+	/** events.sos_alert_interval_seconds: segundos entre dois avisos da mesma rajada. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_ALERT_INTERVAL_SECONDS;
+	/** events.sos_alert_pause_seconds: segundos de pausa entre uma rajada e a próxima. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_ALERT_PAUSE_SECONDS;
+	/** events.sos_whisper_seconds: segundos entre dois sussurros com a direção do pedido. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_WHISPER_SECONDS;
+	/** events.sos_reward_levels: níveis de XP que cada ajudante ganha, além da loot table. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_REWARD_LEVELS;
+	/** events.sos_success_kill_fraction: jogador do JNPC entrando no meio: fração de monstros mortos que conta como sucesso. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SUCCESS_KILL_FRACTION;
+	/** events.sos_same_place_weight: situação B, peso de quem está num bioma ou estrutura igual ao do JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SAME_PLACE_WEIGHT;
+
 	/** radar.enabled: grava ou não o arquivo do radar (RadarExport). Desligado por padrão (privacidade). */
 	public static final ModConfigSpec.BooleanValue RADAR_ENABLED;
 	/** radar.interval_seconds: de quantos em quantos segundos o arquivo é regravado. */
@@ -1055,6 +1119,94 @@ public final class IStillHereConfig {
 		EXPEDITION_UNKNOWN_REWARD = register(builder
 				.comment("Terras desconhecidas: multiplica a recompensa do lugar sorteado (blocos, caça e baús, pela foto do lugar real).")
 				.defineInRange("unknown_reward_multiplier", 2.0, 1.0, 10.0));
+		builder.pop();
+
+		builder.comment("Eventos (Fase 6): raros, com cooldown, para mostrar que o mundo não está vazio. Regras comuns e Pedido de Socorro (sos).").push("events");
+		EVENTS_MAX_PER_SESSION = register(builder
+				.comment("Teto de eventos (todos os tipos somados) numa sessão do JNPC (do logout ao login), além do cooldown de cada evento. 0 = nenhum evento.")
+				.defineInRange("max_per_session", 3, 0, 100));
+		EVENTS_SOS_ENABLED = register(builder
+				.comment("Pedido de Socorro: o JNPC longe é emboscado e um jogador por perto pode ajudar.")
+				.define("sos_enabled", true));
+		EVENTS_SOS_MEET_CHANCE = register(builder
+				.comment("Situação A: chance de emboscada quando um jogador real chega perto do JNPC longe e o faz voltar ao mundo. 0.2 = 1 em cada 5 encontros.")
+				.defineInRange("sos_meet_chance", 0.2, 0.0, 1.0));
+		EVENTS_SOS_CHECK_MINUTES = register(builder
+				.comment("Situação B: de quantos em quantos minutos (com o servidor ligado) cada JNPC longe faz o sorteio do pedido.")
+				.defineInRange("sos_check_minutes", 10.0, 0.5, 1440.0));
+		EVENTS_SOS_FAR_CHANCE = register(builder
+				.comment("Situação B: chance em cada sorteio. Com 10 min e 0.05, em média um pedido a cada ~3 h longe (sempre limitado a 1 por sessão e ao cooldown).")
+				.defineInRange("sos_far_chance", 0.05, 0.0, 1.0));
+		EVENTS_SOS_MIN_DISTANCE = register(builder
+				.comment("Situação B: menor distância (blocos) entre o jogador escolhido e o lugar do pedido. Longe o bastante para não ver o JNPC de imediato.")
+				.defineInRange("sos_min_distance", 128, 16, 256));
+		EVENTS_SOS_MAX_DISTANCE = register(builder
+				.comment("Situação B: maior distância (blocos). Perto o bastante para ouvir o chifre (o jogo o toca até 256 blocos). Menor que sos_min_distance vale sos_min_distance.")
+				.defineInRange("sos_max_distance", 224, 16, 256));
+		EVENTS_SOS_REVEAL_DISTANCE = register(builder
+				.comment("A que distância (blocos) de um jogador real o JNPC e os monstros aparecem no mundo. O mod nunca usa mais que a distância de simulação do servidor menos 1 chunk: monstros num chunk que não roda ficariam parados.")
+				.defineInRange("sos_reveal_distance", 48, 8, 256));
+		EVENTS_SOS_EXPIRE_MINUTES = register(builder
+				.comment("Minutos até o pedido expirar se ninguém chegar. Expirado, nada muda para o JNPC (o pedido conta para o limite e o cooldown começa).")
+				.defineInRange("sos_expire_minutes", 10.0, 1.0, 1440.0));
+		EVENTS_SOS_MOBS_EASY_MIN = register(builder
+				.comment("Monstros da emboscada no fácil (mínimo). A quantidade não tenta medir o ajudante, que pode ser habilidoso ou casual.")
+				.defineInRange("sos_mobs_easy_min", 4, 1, 64));
+		EVENTS_SOS_MOBS_EASY_MAX = register(builder
+				.comment("Monstros da emboscada no fácil (máximo).")
+				.defineInRange("sos_mobs_easy_max", 6, 1, 64));
+		EVENTS_SOS_MOBS_NORMAL_MIN = register(builder
+				.comment("Monstros da emboscada no normal (mínimo).")
+				.defineInRange("sos_mobs_normal_min", 6, 1, 64));
+		EVENTS_SOS_MOBS_NORMAL_MAX = register(builder
+				.comment("Monstros da emboscada no normal (máximo).")
+				.defineInRange("sos_mobs_normal_max", 8, 1, 64));
+		EVENTS_SOS_MOBS_HARD_MIN = register(builder
+				.comment("Monstros da emboscada no difícil (mínimo).")
+				.defineInRange("sos_mobs_hard_min", 8, 1, 64));
+		EVENTS_SOS_MOBS_HARD_MAX = register(builder
+				.comment("Monstros da emboscada no difícil (máximo).")
+				.defineInRange("sos_mobs_hard_max", 12, 1, 64));
+		EVENTS_SOS_BONUS_EASY = register(builder
+				.comment("Teto do bônus no fácil: fração do dano que o JNPC ajudado deixa de tomar nas lutas longe até o fim da sessão.",
+						"O bônus real = teto x (1 - vida perdida na emboscada / vida máxima). Ajudantes a mais não somam.")
+				.defineInRange("sos_bonus_easy", 0.10, 0.0, 0.9));
+		EVENTS_SOS_BONUS_NORMAL = register(builder
+				.comment("Teto do bônus no normal.")
+				.defineInRange("sos_bonus_normal", 0.15, 0.0, 0.9));
+		EVENTS_SOS_BONUS_HARD = register(builder
+				.comment("Teto do bônus no difícil (decisão do usuário: no máximo 20%, para a ajuda nunca garantir a vitória).")
+				.defineInRange("sos_bonus_hard", 0.20, 0.0, 0.9));
+		EVENTS_SOS_COOLDOWN_MIN_HOURS = register(builder
+				.comment("Menor intervalo (horas com o servidor ligado) entre dois pedidos do mesmo JNPC; o intervalo é sorteado a cada pedido entre o mínimo e o máximo. Além disso, no máximo 1 pedido por sessão.")
+				.defineInRange("sos_cooldown_min_hours", 5.0, 0.0, 1000.0));
+		EVENTS_SOS_COOLDOWN_MAX_HOURS = register(builder
+				.comment("Maior intervalo entre dois pedidos do mesmo JNPC. Menor que o mínimo vale o mínimo.")
+				.defineInRange("sos_cooldown_max_hours", 12.0, 0.0, 1000.0));
+		EVENTS_SOS_HELPER_COOLDOWN_MINUTES = register(builder
+				.comment("Minutos (com o servidor ligado) até um ajudante poder ganhar outra recompensa. Evita farm entre amigos ou contas.")
+				.defineInRange("sos_helper_cooldown_minutes", 360.0, 0.0, 100000.0));
+		EVENTS_SOS_ALERT_BURST = register(builder
+				.comment("Avisos (chifre de bode ou fogos de artifício do JNPC) em cada rajada.")
+				.defineInRange("sos_alert_burst", 3, 1, 20));
+		EVENTS_SOS_ALERT_INTERVAL_SECONDS = register(builder
+				.comment("Segundos entre dois avisos da mesma rajada.")
+				.defineInRange("sos_alert_interval_seconds", 2.0, 0.5, 60.0));
+		EVENTS_SOS_ALERT_PAUSE_SECONDS = register(builder
+				.comment("Segundos de pausa entre uma rajada e a próxima.")
+				.defineInRange("sos_alert_pause_seconds", 15.0, 1.0, 600.0));
+		EVENTS_SOS_WHISPER_SECONDS = register(builder
+				.comment("Segundos entre dois sussurros no chat com a direção do pedido (só para o jogador escolhido).")
+				.defineInRange("sos_whisper_seconds", 60.0, 5.0, 3600.0));
+		EVENTS_SOS_REWARD_LEVELS = register(builder
+				.comment("Níveis de XP que cada ajudante ganha (contados a partir do nível dele), além da loot table i_still_here:events/sos_reward.")
+				.defineInRange("sos_reward_levels", 3, 0, 100));
+		EVENTS_SOS_SUCCESS_KILL_FRACTION = register(builder
+				.comment("O jogador do JNPC entrou no meio da emboscada: com esta fração (ou mais) dos monstros mortos, o pedido conta como sucesso; com menos, é cancelado.")
+				.defineInRange("sos_success_kill_fraction", 0.5, 0.0, 1.0));
+		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
+				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
+				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");
