@@ -87,6 +87,14 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 |---|---|
 | `/ish debug sleep <jogador> <x y z>` | Um **jogador real** deita na cama da posição, como num clique, com todas as conferências do jogo (noite, monstros perto, distância). Testa pelo console que o JNPC não impede a noite de passar. |
 
+### 1.7b Visão geral dos JNPCs (2026-12-09)
+
+| Comando | O que faz |
+|---|---|
+| `/ish debug status [on\|off]` | **Debug Status Viewer:** mostra acima de cada JNPC no mundo o nick, a vida, a fome, a ação atual e, lutando ou caçando, a chance de vencer. Só quem digitou vê; nada é criado no mundo (o texto existe só no cliente). Sem `on`/`off`, alterna. |
+| `/ish debug allList` | Tudo o que o servidor tem registrado: JNPCs no mundo, longe, viajando, na fila e mortos, uma linha por jogador. |
+| `/ish debug resurrect <jogador>` | Traz de volta um JNPC morto, onde ele morreu (o TAB sugere só os nomes com ficha de morto). |
+
 ### 1.8 Eventos (Fase 6)
 
 | Comando | O que faz |
@@ -94,7 +102,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 | `/ish debug sos <jogador> meet` | Força um **Pedido de Socorro, situação A**, no JNPC que está no mundo, sem a chance e sem as regras comuns. A emboscada aparece quando um jogador real chega à distância de revelação. |
 | `/ish debug sos <jogador> far [alvo]` | Força um **Pedido de Socorro, situação B**, no JNPC que está longe (em dados), perto do jogador `alvo` (ou de quem digitou). |
 | `/ish debug journal` | Monta de novo o **Diário de Expedição** de quem digitou, pelo histórico gravado, e o entrega como no login (troca a edição mais alta ou dá um novo; inventário cheio = pendente). Precisa de pelo menos uma sessão de JNPC registrada. Do console: `execute as <jogador> run ish debug journal`. |
-| `/ish debug event <número> [jogador]` | Força o evento de número N (ordem de criação da Fase 6) **perto de quem digitou**; use no jogo. O 2 (Diário de Expedição) é o mesmo que `/ish debug journal`. O 1, o Pedido de Socorro: nasce na situação B com o JNPC dado, ou, sem nome, com o primeiro JNPC longe que não seja o seu. Para gravar vídeos: no sucesso fica calado e zera o seu cooldown de ajudante (a recompensa sempre aparece). O 3 (Mapa do tesouro), sem nome: faz um mapa do tesouro a partir de onde você está, põe no seu inventário e mostra no chat para onde ele aponta e quanto tempo a busca levou (para medir; não grava nada). Com nome (o JNPC numa expedição a naufrágio ou ruína do oceano): o complemento do evento, sem chance, cooldown nem teto (e sem contar para eles); o mapa entra na bolsa com o aviso e o registro do Diário, mesmo se o tesouro for repetido. JNPC no mundo: na hora, com o lugar, o tesouro, o tempo da busca e "novo/REPETIDO" no chat. JNPC longe: fica marcado (só na memória) e o mapa sai na próxima conta longe (volta ao mundo ou login); o resultado vai para o log (`Treasure map event ... (forced)`). Até 2026-12-09 era `/ish event`. |
+| `/ish debug event <número> [jogador]` | Força o evento de número N (ordem de criação da Fase 6) **perto de quem digitou**; use no jogo. O 2 (Diário de Expedição) é o mesmo que `/ish debug journal`. O 1, o Pedido de Socorro: nasce na situação B com o JNPC dado, ou, sem nome, com o primeiro JNPC longe que não seja o seu. Para gravar vídeos: no sucesso fica calado e zera o seu cooldown de ajudante (a recompensa sempre aparece). O 3 (Mapa do tesouro), sem nome: faz um mapa do tesouro a partir de onde você está, põe no seu inventário e mostra no chat para onde ele aponta e quanto tempo a busca levou (para medir; não grava nada). Com nome (o JNPC numa expedição a naufrágio ou ruína do oceano): o complemento do evento, sem chance, cooldown nem teto (e sem contar para eles); o mapa entra na bolsa com o aviso e o registro do Diário, mesmo se o tesouro for repetido. JNPC no mundo: na hora, com o lugar, o tesouro, o tempo da busca e "novo/REPETIDO" no chat. JNPC longe: fica marcado (só na memória) e o mapa sai na próxima conta longe **com trabalho numa expedição a naufrágio ou ruína** (volta ao mundo ou login; com o JNPC em casa, a marca espera a próxima expedição); o resultado vai para o log (`Treasure map event ... (forced)`). Até 2026-12-09 era `/ish event`. |
 
 ---
 
