@@ -579,6 +579,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Pedido de Socorro: comemoração e uma pequena espera depois do sucesso, antes de o JNPC ir embora e voltar às tarefas (ex.: fala, aceno, chifre ou fogo) (pedido do usuário, 2026-12-10) | Melhoria | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
 | 6. Eventos | Mapa do tesouro, testes não feitos no fechamento do evento 3 (2026-12-10): ruína do oceano (a do mundo de teste não tinha peças montadas); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido); dois mapas na mesma sessão bloqueados pelo limite de 1 por sessão (o cooldown de 6 h foi visto bloqueando) | Teste | A decidir com o usuário |
+| 6. Eventos | Achados no teste do evento 3 (2026-12-10), fora do evento: o log "Far work of ...: N block(s) -> 0 item(s)" conta 0 itens para os minérios longe, mas eles chegam na bolsa (só a contagem do log); o JNPC come comida que faz mal (batata venenosa do baú de suprimentos) | Revisão | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
