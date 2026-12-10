@@ -9,6 +9,10 @@
  *  3. ENCERRA a sessão no login do jogador (onPlayerLoggedIn): copia os registros dos eventos, manda a
  *     sessão para o histórico (JournalHistory) e apaga o registro em andamento.
  *
+ * EXPEDIÇÃO: além da sessão, há o log da ÚLTIMA expedição (ExpeditionLog, attachment JOURNAL_EXPEDITION),
+ * começado na partida e encerrado na volta para casa, na morte ou no login do jogador. Enquanto ele está
+ * em andamento, cada soma vai para os dois: a sessão e o log da expedição.
+ *
  * ONDE OS NÚMEROS FICAM: no attachment JOURNAL_SESSION do jogador (no .dat, junto com o inventário). Cada
  * método daqui recebe o "jogador" que está com o .dat naquele momento: o JNPC (ao vivo, ou quando a conta
  * longe é aplicada na volta ao mundo) ou o próprio jogador real (quando a conta longe é aplicada no login,
@@ -32,6 +36,8 @@ package dev.istillhere.journal;
 import dev.istillhere.IStillHere;
 import dev.istillhere.config.IStillHereConfig;
 import dev.istillhere.data.EventRecord;
+import dev.istillhere.data.ExpeditionLog;
+import dev.istillhere.data.ExpeditionState;
 import dev.istillhere.data.JournalHistory;
 import dev.istillhere.data.JournalSession;
 import dev.istillhere.data.ModAttachments;
@@ -41,6 +47,7 @@ import dev.istillhere.task.JnpcTask;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -134,6 +141,12 @@ public final class JournalRecorder {
 		List<EventRecord> events = EventRules.state(server, player.getUUID(), session.sessionId()).records();
 		session.finish(server.overworld().getGameTime(), events);
 		player.removeData(ModAttachments.JOURNAL_SESSION.get());
+		// Expedição ainda em andamento no login: o jogador voltou antes do JNPC (a expedição já foi encerrada
+		// e o jogador posto na base por ExpeditionPlaces.onOwnerLogin, que roda antes, com prioridade HIGH).
+		ExpeditionLog log = expedition(player);
+		if (log != null) {
+			log.end(server.overworld().getGameTime(), ExpeditionLog.INTERRUPTED);
+		}
 		double minimum = IStillHereConfig.EVENTS_JOURNAL_MIN_MINUTES.get() * TICKS_PER_MINUTE;
 		if (session.durationTicks() < minimum) {
 			IStillHere.LOGGER.info("Journal of {}: session {} lasted {} tick(s), shorter than the minimum; not recorded",
@@ -167,6 +180,17 @@ public final class JournalRecorder {
 	}
 
 	/**
+	 * O log da expedição em andamento, ou {@code null} se não há expedição acontecendo agora.
+	 *
+	 * @param player o JNPC ou o jogador que está com o .dat
+	 * @return o log (muda no lugar), ou {@code null}
+	 */
+	private static ExpeditionLog expedition(ServerPlayer player) {
+		ExpeditionLog log = player.getData(ModAttachments.JOURNAL_EXPEDITION.get());
+		return log.inProgress() ? log : null;
+	}
+
+	/**
 	 * Itens que ENTRARAM na bolsa vindos do trabalho (coleta, caça, lutas, baús da expedição). Só o que
 	 * entrou conta: o que não coube e caiu no chão não é do JNPC. Não chame para itens que só voltam para
 	 * a bolsa (blocos da torre, mudas que sobraram do plantio), que já foram contados quando entraram.
@@ -179,6 +203,10 @@ public final class JournalRecorder {
 		JournalSession session = active(player);
 		if (session != null && entered > 0 && !item.isEmpty()) {
 			session.items().add(item.getItem().builtInRegistryHolder().getRegisteredName(), entered);
+		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && entered > 0 && !item.isEmpty()) {
+			log.items().add(item.getItem().builtInRegistryHolder().getRegisteredName(), entered);
 		}
 	}
 
@@ -193,6 +221,10 @@ public final class JournalRecorder {
 		if (session != null && count > 0) {
 			session.totals().blocks += count;
 		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && count > 0) {
+			log.totals().blocks += count;
+		}
 	}
 
 	/**
@@ -205,6 +237,10 @@ public final class JournalRecorder {
 		JournalSession session = active(player);
 		if (session != null) {
 			session.kills().add(type.builtInRegistryHolder().getRegisteredName(), 1);
+		}
+		ExpeditionLog log = expedition(player);
+		if (log != null) {
+			log.kills().add(type.builtInRegistryHolder().getRegisteredName(), 1);
 		}
 	}
 
@@ -220,6 +256,10 @@ public final class JournalRecorder {
 		if (session != null && count > 0) {
 			session.kills().add(id.toString(), count);
 		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && count > 0) {
+			log.kills().add(id.toString(), count);
+		}
 	}
 
 	/**
@@ -233,6 +273,10 @@ public final class JournalRecorder {
 		if (session != null && count > 0) {
 			session.totals().food += count;
 		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && count > 0) {
+			log.totals().food += count;
+		}
 	}
 
 	/**
@@ -245,6 +289,10 @@ public final class JournalRecorder {
 		JournalSession session = active(player);
 		if (session != null && points > 0) {
 			session.totals().xp += points;
+		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && points > 0) {
+			log.totals().xp += points;
 		}
 	}
 
@@ -265,6 +313,11 @@ public final class JournalRecorder {
 		session.addFarTicks(ticks);
 		session.totals().farFights += Math.max(0, fights);
 		kills.forEach((id, count) -> session.kills().add(id.toString(), count));
+		ExpeditionLog log = expedition(player);
+		if (log != null) {
+			log.totals().farFights += Math.max(0, fights);
+			kills.forEach((id, count) -> log.kills().add(id.toString(), count));
+		}
 	}
 
 	/**
@@ -278,6 +331,11 @@ public final class JournalRecorder {
 		if (session != null && deposited > 0) {
 			session.totals().deposits++;
 			session.totals().depositedItems += deposited;
+		}
+		ExpeditionLog log = expedition(player);
+		if (log != null && deposited > 0) {
+			log.totals().deposits++;
+			log.totals().depositedItems += deposited;
 		}
 	}
 
@@ -327,6 +385,65 @@ public final class JournalRecorder {
 	}
 
 	/**
+	 * Uma expedição começou (ExpeditionBehavior.tryStart, com o destino escolhido): começa o log dela,
+	 * sobrescrevendo o da expedição anterior (só a última fica).
+	 *
+	 * @param jnpc        o JNPC
+	 * @param state       o andamento recém-criado (lugar e terras desconhecidas)
+	 * @param destination para onde ele vai
+	 * @param distance    a distância do destino até a base, em blocos (0 se não deu para medir)
+	 */
+	public static void onExpeditionStarted(ServerPlayer jnpc, ExpeditionState state, GlobalPos destination, int distance) {
+		JournalSession session = active(jnpc);
+		if (session == null) {
+			return; // sem sessão (não deveria acontecer com um JNPC): nada a contar no Diário
+		}
+		String kind = state.place().map(place -> place.kind()).orElse("");
+		String id = state.place().map(place -> place.id().toString()).orElse("");
+		jnpc.setData(ModAttachments.JOURNAL_EXPEDITION.get(), ExpeditionLog.start(session.sessionId(),
+				jnpc.level().getServer().overworld().getGameTime(), kind, id, state.unknown(),
+				destination.dimension().identifier().toString(), distance));
+	}
+
+	/**
+	 * O trabalho no lugar da expedição acabou e o JNPC vai voltar para casa: grava o tempo trabalhado.
+	 *
+	 * @param jnpc   o JNPC
+	 * @param worked ticks de trabalho no lugar
+	 */
+	public static void onExpeditionWorkDone(ServerPlayer jnpc, long worked) {
+		ExpeditionLog log = expedition(jnpc);
+		if (log != null) {
+			log.setWorked(worked);
+		}
+	}
+
+	/**
+	 * O JNPC chegou em casa da expedição: o log termina como "voltou para casa".
+	 *
+	 * @param jnpc o JNPC
+	 */
+	public static void onExpeditionHome(ServerPlayer jnpc) {
+		ExpeditionLog log = expedition(jnpc);
+		if (log != null) {
+			log.end(jnpc.level().getServer().overworld().getGameTime(), ExpeditionLog.HOME);
+		}
+	}
+
+	/**
+	 * Baús (ou areias suspeitas) do lugar da expedição sorteados pela conta longe.
+	 *
+	 * @param player quem tem o .dat
+	 * @param count  quantos
+	 */
+	public static void onExpeditionChests(ServerPlayer player, int count) {
+		ExpeditionLog log = expedition(player);
+		if (log != null) {
+			log.addChests(count);
+		}
+	}
+
+	/**
 	 * A morte do JNPC (JnpcDeath.punish), com quanto da bolsa sobrou.
 	 *
 	 * @param player      o JNPC
@@ -345,6 +462,10 @@ public final class JournalRecorder {
 		if (session != null) {
 			session.setDeath(new JournalSession.Death(killer, player.level().dimension().identifier().toString(), pos.immutable(),
 					kept, grave, itemsBefore, itemsAfter, xpBefore, xpAfter));
+		}
+		ExpeditionLog log = expedition(player);
+		if (log != null) {
+			log.end(player.level().getServer().overworld().getGameTime(), ExpeditionLog.DIED);
 		}
 	}
 }

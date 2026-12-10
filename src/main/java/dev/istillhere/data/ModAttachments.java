@@ -17,8 +17,8 @@
  * FAR_CLOCK_APPLIED, pelo FarClock (simulação longe, Fase 4); TREE_CUT, pelo GatherBehavior (árvore
  * em corte, Fase 5); WORK_SESSION_START, pelo WorkPace (rendimento decrescente, Fase 5); PILLAR_BORROWED,
  * pela PillarClimb (blocos da torre tirados do inventário, Fase 5); EXPEDITION_PLACES e EXPEDITION_STATE,
- * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5); JOURNAL_SESSION e JOURNAL_HISTORY, pelo
- * Diário de Expedição (JournalRecorder; Fase 6, evento 2).
+ * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5); JOURNAL_SESSION, JOURNAL_HISTORY e
+ * JOURNAL_EXPEDITION, pelo Diário de Expedição (JournalRecorder; Fase 6, evento 2).
  */
 package dev.istillhere.data;
 
@@ -212,6 +212,19 @@ public final class ModAttachments {
 			"journal_history",
 			() -> AttachmentType.builder(() -> JournalHistory.EMPTY)
 					.serialize(JournalHistory.CODEC.fieldOf("history"), history -> !history.isEmpty())
+					.copyOnDeath()
+					.build());
+
+	/**
+	 * O log da última expedição do JNPC, para a aventura do Diário de Expedição (Fase 6, evento 2). A
+	 * próxima expedição sobrescreve. Mutável, como o JOURNAL_SESSION (padrão criado a cada vez). Sem log,
+	 * não é gravado. {@code copyOnDeath}: o log da expedição em que o JNPC morreu precisa chegar ao Diário.
+	 * Ver ExpeditionLog.
+	 */
+	public static final Supplier<AttachmentType<ExpeditionLog>> JOURNAL_EXPEDITION = ATTACHMENT_TYPES.register(
+			"journal_expedition",
+			() -> AttachmentType.builder(ExpeditionLog::none)
+					.serialize(ExpeditionLog.CODEC.fieldOf("expedition"), ExpeditionLog::exists)
 					.copyOnDeath()
 					.build());
 

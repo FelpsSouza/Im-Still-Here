@@ -498,6 +498,31 @@ public final class ExpeditionPlaces {
 	 * @return a distância em blocos
 	 */
 	static double distance(HomePoint home, ServerLevel level, BlockPos pos) {
+		return distanceRaw(home, level, pos);
+	}
+
+	/**
+	 * Distância (em blocos, arredondada) entre a base do JNPC e um destino, para o log da expedição do
+	 * Diário de Expedição (Fase 6, evento 2). Dimensão removida: 0.
+	 *
+	 * @param player      o JNPC
+	 * @param destination o destino
+	 * @return a distância em blocos, ou 0 se a dimensão não existe mais
+	 */
+	public static int distanceFromHome(ServerPlayer player, GlobalPos destination) {
+		ServerLevel level = player.level().getServer().getLevel(destination.dimension());
+		return level == null ? 0 : (int) Math.round(distanceRaw(HomePoint.of(player), level, destination.pos()));
+	}
+
+	/**
+	 * A conta da distância (ver {@link #distance}).
+	 *
+	 * @param home  a base
+	 * @param level a dimensão do ponto
+	 * @param pos   o ponto
+	 * @return a distância em blocos
+	 */
+	private static double distanceRaw(HomePoint home, ServerLevel level, BlockPos pos) {
 		double scale = DimensionType.getTeleportationScale(level.dimensionType(), home.level().dimensionType());
 		double dx = pos.getX() * scale - home.position().x;
 		double dz = pos.getZ() * scale - home.position().z;

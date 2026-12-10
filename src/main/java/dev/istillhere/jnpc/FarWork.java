@@ -205,6 +205,7 @@ public final class FarWork {
 			int chestItems = 0;
 			for (WorkProfile.LootCount chest : work.chests()) {
 				chestItems += rollChest(player, record, chest.table(), chest.count() * rolls);
+				dev.istillhere.journal.JournalRecorder.onExpeditionChests(player, chest.count()); // Diário de Expedição
 				done.merge(chest.table(), chest.count(), Integer::sum);
 			}
 			items += chestItems;

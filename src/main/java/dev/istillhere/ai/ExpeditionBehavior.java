@@ -20,8 +20,9 @@
  *
  * PEDIDOS PARA DEPOIS (usuário, 2026-12-07; detalhes e perguntas em aberto no PROXIMOS_PASSOS.md,
  * "Expedição longa, com diário e log"):
- *  - TODO(fase6): guardar um log gravado da expedição (só o da última; a próxima sobrescreve) e
- *    contá-la no Diário de Expedição como uma aventura resumida.
+ *  - Feito na Fase 6 (evento 2): o log gravado da expedição (só o da última; a próxima sobrescreve), em
+ *    ExpeditionLog, começado aqui na partida e encerrado na volta para casa (JournalRecorder). O Diário
+ *    de Expedição o conta como uma aventura resumida.
  *  - TODO(futuro): expedição sempre como a última tarefa do livro, mais longa, podendo encher o
  *    inventário inteiro, e esvaziar o inventário no Baú de Expedição antes de partir.
  *
@@ -37,6 +38,7 @@ import dev.istillhere.data.ModAttachments;
 import dev.istillhere.jnpc.ExpeditionPlaces;
 import dev.istillhere.jnpc.JnpcManager;
 import dev.istillhere.jnpc.JnpcPlayer;
+import dev.istillhere.journal.JournalRecorder;
 import dev.istillhere.task.JnpcTask;
 import java.util.List;
 import java.util.Optional;
@@ -82,6 +84,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 		if (state.active() && state.line() == index) {
 			if (state.phase() == ExpeditionState.Phase.DONE) {
 				jnpc.setData(ModAttachments.EXPEDITION_STATE, state.withPhase(ExpeditionState.Phase.RETURNING));
+				JournalRecorder.onExpeditionWorkDone(jnpc, state.worked()); // log da expedição (Diário)
 				IStillHere.LOGGER.info("JNPC of {} finished its expedition; going home", jnpc.getPlainTextName());
 				return new ReturnHomeBehavior(index + 1);
 			}
@@ -113,6 +116,8 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 		GlobalPos destination = place.map(ExpeditionPlace::pos).orElseGet(() -> ExpeditionPlaces.unknownDestination(jnpc));
 		ExpeditionState going = new ExpeditionState(index, place, Optional.of(destination), ExpeditionState.Phase.GOING, 0L, unknown);
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, going);
+		// Diário de Expedição (Fase 6): começa o log desta expedição, com a distância do destino até a base.
+		JournalRecorder.onExpeditionStarted(jnpc, going, destination, ExpeditionPlaces.distanceFromHome(jnpc, destination));
 		IStillHere.LOGGER.info("JNPC of {} leaves on an expedition to {} at {} in {}", jnpc.getPlainTextName(), where(going),
 				destination.pos().toShortString(), destination.dimension().identifier());
 		// A viagem acontece no fim do tick (JnpcManager): tirar um jogador do mundo no meio do tick dele
@@ -165,6 +170,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			return false;
 		}
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, ExpeditionState.NONE);
+		JournalRecorder.onExpeditionHome(jnpc); // log da expedição (Diário): voltou para casa
 		IStillHere.LOGGER.info("JNPC of {} is back home from its expedition to {}", jnpc.getPlainTextName(), where(state));
 		return true;
 	}
