@@ -47,6 +47,8 @@ public final class OwnerNotices {
 			notices.removeFirst();
 		}
 		player.setData(ModAttachments.OWNER_NOTICES.get(), List.copyOf(notices));
+		// Diário de Expedição (Fase 6, evento 2): o mesmo aviso também vai para a seção "Avisos" do Diário.
+		dev.istillhere.journal.JournalRecorder.onNotice(player, text);
 	}
 
 	/**

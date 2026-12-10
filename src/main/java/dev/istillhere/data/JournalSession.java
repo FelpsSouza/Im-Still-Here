@@ -8,7 +8,9 @@
  *  - contadores: itens coletados por tipo, blocos quebrados, mobs derrotados por tipo, comida comida,
  *    XP ganho, lutas longe, depósitos no Baú de Expedição, viagens por tipo e tarefas feitas;
  *  - a morte do JNPC, se houve (quem matou, onde, quanto da bolsa sobrou);
- *  - os registros dos eventos (Pedido de Socorro e os próximos), copiados no fim da sessão.
+ *  - os registros dos eventos (Pedido de Socorro e os próximos), copiados no fim da sessão;
+ *  - os avisos que o JNPC deixou para o jogador (os mesmos do chat, OwnerNotices);
+ *  - as árvores grandes que ficaram pela metade, com as coordenadas.
  *
  * SÓ NÚMEROS, NADA DE TEXTO PRONTO: o livro é montado a partir destes números a cada login (com os
  * trechos do datapack). Assim o .dat fica pequeno e um livro perdido não perde a história.
@@ -54,11 +56,19 @@ public final class JournalSession {
 			KindCounter.CODEC.optionalFieldOf("kills").forGetter(session -> Optional.of(session.kills)),
 			KindCounter.CODEC.optionalFieldOf("trips").forGetter(session -> Optional.of(session.trips)),
 			Death.CODEC.optionalFieldOf("death").forGetter(JournalSession::death),
-			EventRecord.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(JournalSession::events)
-	).apply(instance, (sessionId, seed, startTick, startDay, endTick, farTicks, totals, tasks, items, kills, trips, death, events) ->
-			new JournalSession(sessionId, seed, startTick, startDay, endTick, farTicks, totals.orElseGet(Totals::new),
+			EventRecord.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(JournalSession::events),
+			Codec.STRING.listOf().optionalFieldOf("notices", List.of()).forGetter(JournalSession::notices),
+			HalfTree.CODEC.listOf().optionalFieldOf("half_trees", List.of()).forGetter(JournalSession::halfTrees)
+	).apply(instance, (sessionId, seed, startTick, startDay, endTick, farTicks, totals, tasks, items, kills, trips, death, events, notices,
+			halfTrees) -> new JournalSession(sessionId, seed, startTick, startDay, endTick, farTicks, totals.orElseGet(Totals::new),
 					tasks.orElseGet(KindCounter::new), items.orElseGet(KindCounter::new), kills.orElseGet(KindCounter::new),
-					trips.orElseGet(KindCounter::new), death, events)));
+					trips.orElseGet(KindCounter::new), death, events, notices, halfTrees)));
+
+	/**
+	 * Quantas árvores pela metade ficam anotadas numa sessão. Normalmente é 0 ou 1 (só uma árvore grande
+	 * sai por vez); o teto só protege o .dat de crescer sem fim. Para mudar, troque aqui.
+	 */
+	public static final int MAX_HALF_TREES = 4;
 
 	/** Número da sessão: o createdAtMillis da ficha do JNPC (relógio do computador na saída); 0 = nenhuma. */
 	private final long sessionId;
@@ -86,6 +96,10 @@ public final class JournalSession {
 	private Optional<Death> death;
 	/** Os registros dos eventos da sessão (copiados no fim, ver JournalRecorder.finish). */
 	private List<EventRecord> events;
+	/** Os avisos que o JNPC deixou para o jogador nesta sessão (cópia dos do chat, OwnerNotices). */
+	private final List<String> notices;
+	/** Árvores grandes que ficaram pela metade (ainda anotadas no fim da sessão = não terminadas). */
+	private final List<HalfTree> halfTrees;
 
 	/**
 	 * Sessão com todos os valores (usado pelo codec e por {@link #start}).
@@ -103,9 +117,12 @@ public final class JournalSession {
 	 * @param trips     viagens por tipo
 	 * @param death     a morte, se houve
 	 * @param events    os registros dos eventos
+	 * @param notices   os avisos deixados para o jogador
+	 * @param halfTrees as árvores pela metade
 	 */
 	public JournalSession(long sessionId, long seed, long startTick, long startDay, long endTick, long farTicks, Totals totals,
-			KindCounter tasks, KindCounter items, KindCounter kills, KindCounter trips, Optional<Death> death, List<EventRecord> events) {
+			KindCounter tasks, KindCounter items, KindCounter kills, KindCounter trips, Optional<Death> death, List<EventRecord> events,
+			List<String> notices, List<HalfTree> halfTrees) {
 		this.sessionId = sessionId;
 		this.seed = seed;
 		this.startTick = startTick;
@@ -119,6 +136,8 @@ public final class JournalSession {
 		this.trips = trips;
 		this.death = death;
 		this.events = new ArrayList<>(events);
+		this.notices = new ArrayList<>(notices);
+		this.halfTrees = new ArrayList<>(halfTrees);
 	}
 
 	/**
@@ -142,7 +161,7 @@ public final class JournalSession {
 	 */
 	public static JournalSession start(long sessionId, long seed, long startTick, long startDay) {
 		return new JournalSession(sessionId, seed, startTick, startDay, 0L, 0L, new Totals(), new KindCounter(), new KindCounter(),
-				new KindCounter(), new KindCounter(), Optional.empty(), List.of());
+				new KindCounter(), new KindCounter(), Optional.empty(), List.of(), List.of(), List.of());
 	}
 
 	/** @return {@code true} se há uma sessão de verdade (não o vazio padrão) */
@@ -250,6 +269,56 @@ public final class JournalSession {
 	}
 
 	/**
+	 * Guarda uma cópia de um aviso deixado para o jogador. Igual ao último não repete (como no chat);
+	 * acima do teto, o mais antigo sai.
+	 *
+	 * @param text o texto do aviso
+	 * @param max  o teto (gather.max_notices, o mesmo dos avisos do chat)
+	 */
+	public void addNotice(String text, int max) {
+		if (!this.notices.isEmpty() && this.notices.getLast().equals(text)) {
+			return;
+		}
+		this.notices.add(text);
+		while (this.notices.size() > Math.max(1, max)) {
+			this.notices.removeFirst();
+		}
+	}
+
+	/** @return os avisos, só para leitura */
+	public List<String> notices() {
+		return Collections.unmodifiableList(this.notices);
+	}
+
+	/**
+	 * Anota uma árvore grande que começou a sair (ou a troca, se já está anotada na mesma posição).
+	 *
+	 * @param tree a árvore
+	 */
+	public void addHalfTree(HalfTree tree) {
+		this.halfTrees.removeIf(other -> other.samePlace(tree));
+		this.halfTrees.add(tree);
+		while (this.halfTrees.size() > MAX_HALF_TREES) {
+			this.halfTrees.removeFirst();
+		}
+	}
+
+	/**
+	 * Tira a anotação de uma árvore que acabou de sair por inteiro.
+	 *
+	 * @param dimension a dimensão
+	 * @param pos       a base da árvore (a mesma da anotação)
+	 */
+	public void removeHalfTree(String dimension, BlockPos pos) {
+		this.halfTrees.removeIf(tree -> tree.dimension().equals(dimension) && tree.pos().equals(pos));
+	}
+
+	/** @return as árvores pela metade, só para leitura */
+	public List<HalfTree> halfTrees() {
+		return Collections.unmodifiableList(this.halfTrees);
+	}
+
+	/**
 	 * Os totais simples da sessão. Separados numa classe própria porque o codec do jogo aceita no máximo
 	 * 16 campos por grupo, e a sessão ainda vai ganhar campos nas próximas etapas (expedição, árvore,
 	 * avisos).
@@ -301,6 +370,33 @@ public final class JournalSession {
 			this.farFights = farFights;
 			this.deposits = deposits;
 			this.depositedItems = depositedItems;
+		}
+	}
+
+	/**
+	 * Uma árvore grande que ficou (ou pode ficar) pela metade.
+	 *
+	 * @param dimension a dimensão (id)
+	 * @param pos       a base da árvore (o tronco mais baixo)
+	 * @param block     o id do bloco do tronco (ex.: "minecraft:dark_oak_log"), ou vazio se não deu para ler
+	 * @param logs      quantos troncos ainda estavam de pé quando foi anotada
+	 */
+	public record HalfTree(String dimension, BlockPos pos, String block, int logs) {
+
+		/** Codec da árvore pela metade. */
+		public static final Codec<HalfTree> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.STRING.optionalFieldOf("dimension", "minecraft:overworld").forGetter(HalfTree::dimension),
+				BlockPos.CODEC.optionalFieldOf("pos", BlockPos.ZERO).forGetter(HalfTree::pos),
+				Codec.STRING.optionalFieldOf("block", "").forGetter(HalfTree::block),
+				Codec.INT.optionalFieldOf("logs", 0).forGetter(HalfTree::logs)
+		).apply(instance, HalfTree::new));
+
+		/**
+		 * @param other outra árvore
+		 * @return {@code true} se as duas estão no mesmo lugar
+		 */
+		public boolean samePlace(HalfTree other) {
+			return this.dimension.equals(other.dimension) && this.pos.equals(other.pos);
 		}
 	}
 

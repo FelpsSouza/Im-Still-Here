@@ -343,6 +343,8 @@ public final class JnpcManager {
 			return; // O próprio JNPC também "entra" pelo placeNewPlayer; ignorado.
 		}
 		// A árvore que o JNPC cortava (TreeCut, Fase 5) fica para o jogador: a anotação some do .dat.
+		// ORDEM: antes de apagar, o Diário de Expedição (Fase 6) anota a árvore que ficou pela metade.
+		dev.istillhere.journal.JournalRecorder.onTreeCutLeft(player, player.getData(ModAttachments.TREE_CUT.get()));
 		player.removeData(ModAttachments.TREE_CUT.get());
 		// Fase 5, etapa 5: entrar no servidor tira o jogador da fila de JNPCs. Ele recebe um aviso, para
 		// entender por que o personagem não fez nada enquanto ele esteve fora.

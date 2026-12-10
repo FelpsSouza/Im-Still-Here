@@ -105,9 +105,14 @@ public class FarCatchUp {
 	 * Blocos da árvore GRANDE em andamento que ainda faltam sair (folhas primeiro, depois troncos);
 	 * vazia = nenhuma árvore grande em andamento. Ver far.big_tree_blocks.
 	 * Fica só na memória: se o JNPC sai do mundo no meio, o resto da árvore fica de pé (decisão
-	 * confirmada pelo usuário). TODO(fase6): avisar o jogador dessa árvore pela metade no Diário de Expedição.
+	 * confirmada pelo usuário). Fase 6 (evento 2): a árvore é anotada no registro da sessão quando começa a
+	 * sair e desanotada quando acaba (JournalRecorder); se a sessão acabar antes, o Diário de Expedição
+	 * avisa o jogador dessa árvore pela metade, com as coordenadas.
 	 */
 	private final ArrayDeque<BlockPos> bigTree = new ArrayDeque<>();
+
+	/** A base (tronco mais baixo) da árvore grande em andamento, para desanotá-la do Diário no fim. */
+	private @Nullable BlockPos bigTreeBase;
 
 	/** Folhas da árvore em andamento (para contar as mudas que caem delas). */
 	private final Set<BlockPos> treeLeaves = new HashSet<>();
@@ -347,6 +352,11 @@ public class FarCatchUp {
 		}
 		if (this.bigTree.isEmpty()) {
 			this.plantTree(jnpc, this.treeSaplings);
+			if (this.bigTreeBase != null) {
+				// A árvore saiu inteira: não ficou pela metade (Diário de Expedição).
+				dev.istillhere.journal.JournalRecorder.onBigTreeFinished(jnpc, this.bigTreeBase);
+				this.bigTreeBase = null;
+			}
 		}
 	}
 
@@ -391,6 +401,9 @@ public class FarCatchUp {
 		if (all.size() > IStillHereConfig.FAR_BIG_TREE_BLOCKS.get()) {
 			// Árvore grande: entra na fila e some aos poucos (continueBigTree, nos próximos ticks).
 			this.bigTree.addAll(all);
+			// Diário de Expedição: anotada até acabar (se a sessão acabar antes, ficou pela metade).
+			this.bigTreeBase = logs.get(0).immutable();
+			dev.istillhere.journal.JournalRecorder.onBigTreeStarted(jnpc, this.bigTreeBase, logs.size(), level.getBlockState(this.bigTreeBase));
 			IStillHere.LOGGER.info("JNPC of {} is removing a big tree ({} blocks) at {} gradually",
 					jnpc.getPlainTextName(), all.size(), logs.get(0).toShortString());
 			return true;

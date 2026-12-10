@@ -26,7 +26,17 @@
  * registro de evento ("o jogador entrou no meio"). Por isso o encerramento roda com prioridade LOW, depois
  * de todos eles.
  *
- * CONEXÕES: chamado por JnpcManager (começo e viagens), ExpeditionBag (itens, blocos, mobs, XP), FarWork,
+ * ÁRVORE PELA METADE: duas origens. (1) A árvore que o JNPC cortava ao vivo (TreeCut, no .dat): o login
+ * apaga a anotação (a árvore fica para o jogador), então o JnpcManager a passa para cá ANTES de apagar
+ * (onTreeCutLeft). (2) A árvore grande que a patrulha tira aos poucos na volta do longe (FarCatchUp): ela
+ * fica só na memória, então é anotada quando começa a sair e desanotada quando acaba (onBigTreeStarted e
+ * onBigTreeFinished); o que sobrar anotado no fim da sessão ficou pela metade.
+ *
+ * AVISOS: cada aviso do chat (OwnerNotices) também é copiado para a sessão (onNotice), para o Diário ter
+ * uma seção "Avisos" com os mesmos textos (decisão do usuário em 2026-12-10).
+ *
+ * CONEXÕES: chamado por JnpcManager (começo, viagens e árvore do login), OwnerNotices (avisos), FarCatchUp
+ * (árvore grande), ExpeditionBag (itens, blocos, mobs, XP), FarWork,
  * FarCombat, FarDeposit, FarCatchUp e PlantPicking (itens), FarClock (tempo e lutas longe), ExpeditionChest
  * (depósitos), JnpcHunger (comida), JnpcBrain (tarefas) e JnpcDeath (morte). O livro é montado a partir do
  * histórico (etapa 6 do evento 2).
@@ -41,6 +51,7 @@ import dev.istillhere.data.ExpeditionState;
 import dev.istillhere.data.JournalHistory;
 import dev.istillhere.data.JournalSession;
 import dev.istillhere.data.ModAttachments;
+import dev.istillhere.data.TreeCut;
 import dev.istillhere.event.EventRules;
 import dev.istillhere.jnpc.JnpcPlayer;
 import dev.istillhere.task.JnpcTask;
@@ -50,7 +61,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -382,6 +396,86 @@ public final class JournalRecorder {
 			case JnpcTask.Hunt hunt -> "hunt:" + hunt.target();
 			case JnpcTask.Expedition expedition -> "expedition:" + expedition.target();
 		};
+	}
+
+	/**
+	 * Copia para a sessão um aviso deixado para o jogador (OwnerNotices.add). O chat continua igual.
+	 *
+	 * @param player o JNPC ou o jogador que está com o .dat
+	 * @param text   o texto do aviso
+	 */
+	public static void onNotice(ServerPlayer player, String text) {
+		JournalSession session = active(player);
+		if (session != null) {
+			session.addNotice(text, IStillHereConfig.GATHER_MAX_NOTICES.get());
+		}
+	}
+
+	/**
+	 * Uma árvore grande começou a sair aos poucos na patrulha (FarCatchUp). Fica anotada até acabar.
+	 *
+	 * @param jnpc  o JNPC
+	 * @param base  a base da árvore (o tronco mais baixo)
+	 * @param logs  quantos troncos ela tem
+	 * @param block o bloco do tronco (para o nome da espécie)
+	 */
+	public static void onBigTreeStarted(ServerPlayer jnpc, BlockPos base, int logs, BlockState block) {
+		JournalSession session = active(jnpc);
+		if (session != null) {
+			session.addHalfTree(new JournalSession.HalfTree(jnpc.level().dimension().identifier().toString(), base.immutable(),
+					block.getBlock().builtInRegistryHolder().getRegisteredName(), logs));
+		}
+	}
+
+	/**
+	 * A árvore grande acabou de sair por inteiro: a anotação some.
+	 *
+	 * @param jnpc o JNPC
+	 * @param base a base da árvore (a mesma de onBigTreeStarted)
+	 */
+	public static void onBigTreeFinished(ServerPlayer jnpc, BlockPos base) {
+		JournalSession session = active(jnpc);
+		if (session != null) {
+			session.removeHalfTree(jnpc.level().dimension().identifier().toString(), base);
+		}
+	}
+
+	/**
+	 * O jogador entrou com uma árvore ainda anotada no TreeCut (o JNPC a cortava quando a sessão acabou).
+	 * Chamado pelo JnpcManager ANTES de apagar a anotação. Os troncos que ainda estão de pé são contados
+	 * se o chunk estiver carregado; senão, vale a lista anotada.
+	 *
+	 * @param player o jogador que entrou (com o .dat do JNPC)
+	 * @param cut    a árvore anotada
+	 */
+	public static void onTreeCutLeft(ServerPlayer player, TreeCut cut) {
+		JournalSession session = active(player);
+		if (session == null || cut.isEmpty()) {
+			return;
+		}
+		ServerLevel level = player.level().getServer().getLevel(cut.dimension());
+		int standing = 0;
+		BlockPos base = null;
+		String block = "";
+		for (BlockPos pos : cut.logs()) {
+			if (level != null && level.isLoaded(pos)) {
+				BlockState state = level.getBlockState(pos);
+				if (!state.is(BlockTags.LOGS)) {
+					continue; // este tronco já saiu
+				}
+				if (block.isEmpty()) {
+					block = state.getBlock().builtInRegistryHolder().getRegisteredName();
+				}
+			}
+			standing++;
+			if (base == null || pos.getY() < base.getY()) {
+				base = pos;
+			}
+		}
+		if (base == null) {
+			return; // nenhum tronco de pé: a árvore acabou, não ficou pela metade
+		}
+		session.addHalfTree(new JournalSession.HalfTree(cut.dimension().identifier().toString(), base.immutable(), block, standing));
 	}
 
 	/**
