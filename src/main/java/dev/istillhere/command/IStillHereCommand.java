@@ -506,6 +506,10 @@ public final class IStillHereCommand {
 		if (number == 2) {
 			return debugJournal(source); // Diário de Expedição: o livro de quem digitou, montado de novo
 		}
+		if (number == 3 && jnpcName == null) {
+			return debugTreasureMapHere(source, player); // Mapa do tesouro: só a medição da busca
+		}
+		// TODO(fase6): /ish debug event 3 <jogador>, o caminho completo do Mapa do tesouro (etapa 6 do evento 3).
 		if (number != 1) {
 			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
 			return 0;
@@ -523,6 +527,38 @@ public final class IStillHereCommand {
 			return 0;
 		}
 		dev.istillhere.data.EventSavedData.get(source.getServer()).setHelperReadyAt(player.getUUID(), 0L);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 3 (sem nome): faz um mapa do tesouro a partir de onde quem digitou está e o
+	 * põe no inventário dele (o que não couber cai aos pés), mostrando no chat para onde o mapa aponta e
+	 * QUANTO TEMPO A BUSCA LEVOU. Serve para medir a busca de estrutura do jogo em lugares diferentes antes
+	 * de usá-la na conta longe (etapa 2 do evento 3). Não grava nada: nem registro, nem lista de tesouros.
+	 *
+	 * <p>A semente do sorteio vem do relógio do sistema: cada uso é um sorteio novo.
+	 *
+	 * @param source quem digitou
+	 * @param player o jogador que digitou (a origem da busca)
+	 * @return 1 se saiu um mapa com alvo, 0 se não
+	 */
+	private static int debugTreasureMapHere(CommandSourceStack source, ServerPlayer player) {
+		dev.istillhere.event.TreasureMaps.Found found = dev.istillhere.event.TreasureMaps.roll(player.level(), player.position(),
+				player.getLuck(), System.nanoTime());
+		for (ItemStack stack : found.items()) {
+			if (!player.getInventory().add(stack) && !stack.isEmpty()) {
+				player.drop(stack, false); // inventário cheio: aos pés, sem jogar longe
+			}
+		}
+		String time = String.format(java.util.Locale.ROOT, "%.1f ms", found.millis());
+		if (found.treasure() == null) {
+			source.sendFailure(Component.literal("Nenhum tesouro achado a partir daqui (busca de " + time + "). Saiu um mapa vazio comum."));
+			return 0;
+		}
+		BlockPos treasure = found.treasure();
+		int distance = (int) Math.round(Math.sqrt(player.blockPosition().distToLowCornerSqr(treasure.getX(), player.getY(), treasure.getZ())));
+		source.sendSuccess(() -> Component.literal("Mapa do tesouro: X " + treasure.getX() + ", Z " + treasure.getZ() + " (a " + distance
+				+ " blocos). Busca: " + time + "."), false);
 		return 1;
 	}
 
