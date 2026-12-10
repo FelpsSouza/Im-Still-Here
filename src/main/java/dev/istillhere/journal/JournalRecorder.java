@@ -514,9 +514,11 @@ public final class JournalRecorder {
 	}
 
 	/**
-	 * O JNPC chegou em casa da expedição: o log termina como "voltou para casa".
+	 * O JNPC chegou em casa da expedição: o log termina como "voltou para casa". Chamado pelo
+	 * ExpeditionBehavior.finishReturn (chegada no mundo) e pelo ExpeditionPlaces.onOwnerLogin (o dono
+	 * entrou com o JNPC já voltando ou em casa como dados).
 	 *
-	 * @param jnpc o JNPC
+	 * @param jnpc o JNPC (ou o dono, no login: o .dat é o mesmo)
 	 */
 	public static void onExpeditionHome(ServerPlayer jnpc) {
 		ExpeditionLog log = expedition(jnpc);

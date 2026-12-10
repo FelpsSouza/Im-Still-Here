@@ -799,7 +799,13 @@ public final class ExpeditionPlaces {
 			return;
 		}
 		player.setData(ModAttachments.EXPEDITION_STATE, ExpeditionState.NONE);
-		if (state.phase() != ExpeditionState.Phase.RETURNING) {
+		if (state.phase() == ExpeditionState.Phase.RETURNING) {
+			// O trabalho no lugar acabou e o JNPC já estava a caminho de casa (ou chegou lá como dados, sem
+			// ninguém perto, e por isso o finishReturn do mundo não rodou): para o Diário, ele voltou para
+			// casa. Sem esta linha, o login marcaria a aventura como interrompida (achado no teste de
+			// 2026-12-10).
+			dev.istillhere.journal.JournalRecorder.onExpeditionHome(player);
+		} else {
 			JnpcDeath.sendHome(player);
 			IStillHere.LOGGER.info("{} logged in during an expedition: sent home", player.getPlainTextName());
 		}

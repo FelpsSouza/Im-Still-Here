@@ -228,7 +228,8 @@
       "Sessões anteriores"
     ],
     "older.line": [
-      "{items} itens, {kills} vitórias."
+      "Itens trazidos: {items}. Vitórias: {kills}.",
+      "Bolsa: {items} itens. Lutas vencidas: {kills}."
     ],
     "older.expedition": [
       "Expedição: {place}."
