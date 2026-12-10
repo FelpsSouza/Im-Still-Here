@@ -581,6 +581,24 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** manter o cliente Watcher (espectador) conectado durante os testes longe.
 **Lição:** um teste "sem jogadores" precisa de alguém online que não atrapalhe; um espectador longe do JNPC serve.
 
+### A previsão do fim e o cálculo de verdade com um evento que muda o tempo (evento 4)
+**Problema:** o Acampamento muda o tempo longe (menos lutas, trabalho parado, vida e comida). A previsão do fim é feita na saída para longe e o cálculo de verdade na volta; se as regras comuns dos eventos (teto, cooldown) mudassem no meio (um Pedido de Socorro nascendo com o JNPC longe), as duas contas dariam resultados diferentes.
+**Causa:** a resposta "pode acampar?" dependia do estado dos eventos na hora de cada conta.
+**Solução:** a permissão é decidida uma vez, com o relógio do começo da sessão longe, e gravada no `events.dat` (`CampGate`) até a volta; o sorteio de cada noite usa a semente da sessão mais o número da noite; as lutas puladas no acampamento saem de um sorteio próprio ("afinamento": tirar lutas ao acaso equivale a sorteá-las com a frequência multiplicada).
+**Lição:** num cálculo que precisa se repetir igual, congele as entradas que podem mudar entre uma conta e outra, e grave o que foi congelado.
+
+### O jogador que não levava dano no teste
+**Problema:** no teste do evento 4, `/damage Bob 10` e a poção de dano instantâneo não tiravam vida do Bob.
+**Causa:** na 26.1.2, o jogador fica invulnerável até o cliente avisar que terminou de carregar o mundo (`ServerPlayer.isInvulnerableTo`, `hasClientLoaded`); o cliente de teste, em segundo plano, não tinha avisado.
+**Solução:** para deixar o JNPC "ferido" no teste, a vida máxima do Bob foi para 40 (`attribute ... max_health base set 40`), com a vida em 20, e voltou a 20 no fim.
+**Lição:** quando um comando "funciona" (a mensagem aparece) mas nada muda, procure nos fontes a regra que o ignora em silêncio.
+
+### O comando de teste que exigia um jogador
+**Problema:** `/ish debug event 4 Bob` no console do servidor respondia "use este comando no jogo".
+**Causa:** o comando de eventos checava se quem digitou era um jogador antes de olhar o número do evento; o Pedido de Socorro precisa disso (nasce perto de quem digita), o Acampamento não.
+**Solução:** o evento 4 é tratado antes dessa checagem.
+**Lição:** checagens de um caso não devem barrar os outros: valide perto de quem precisa da validação.
+
 ---
 
 ## Lições gerais

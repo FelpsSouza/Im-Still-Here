@@ -492,7 +492,7 @@ Lista de eventos
 | Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Decidido (Fase 6, evento 1) |
 | Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Feito (Fase 6, evento 2, 2026-12-10) |
 | Mapa do tesouro | Na expedição a naufrágios e ruínas do oceano, os mapas dos baús do jogo apontam para perto do lugar, sem repetir tesouro; se os baús não dão mapa novo, o JNPC ainda pode achar um | 15% por expedição (só sem mapa novo dos baús); 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 3, 2026-12-10) |
-| Acampamento | Longe, à noite: menos lutas, recupera vida, gasta comida | A definir | Decidido (Fase 6, evento 4) |
+| Acampamento | Longe, numa noite da expedição, o JNPC acampa até o fim da noite: luta menos e recupera vida mais rápido, com metade da comida | 20% por noite de expedição; 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 4, 2026-12-10) |
 | Contratempos | Tempestade (o JNPC se abriga e pausa) e se perder (na ida e na volta, mais chance nas terras desconhecidas) | 5% | Decidido (Fase 6, evento 5) |
 | Achado de exploração | JNPC encontra baú de estrutura e traz um item (loot table real do baú) | 6% por hora de trabalho longe, máx. 1 por sessão | Decidido (Fase 6, evento 6) |
 | Escavação | Com pincel, escava areia e cascalho suspeitos em ruínas e pirâmides (loot tables de arqueologia) | A definir | Decidido (Fase 6, evento 7) |
@@ -530,6 +530,20 @@ Mapa do tesouro
 | Velocidade | A busca do tesouro trava o servidor de 0,4 a 1,4 s (medido em 2026-12-10); o tesouro de cada lugar fica guardado para não buscar de novo | A busca dos baús é a mesma que o jogo faz ao abrir o baú do mapa |
 | Aviso e Diário | Aviso no chat no login ("trouxe um mapa do tesouro... o X fica perto de X, Z") e um trecho no Diário (baú ou achado) | Textos `treasure_map_notice` (jnpc_messages) e `event.treasure_map.chest`/`.found` (jnpc_journal) |
 | Fora do escopo | O JNPC não cava o tesouro | |
+
+Acampamento
+
+| Campo | Valor | Notas |
+| A ideia | Longe, numa noite da expedição, o JNPC acampa até o fim da noite: descansa, luta menos e recupera vida com pouca comida | Pedido do usuário: um evento bom, não um contratempo |
+| Onde | Só na tarefa expedição, trabalhando no lugar (inclui as terras desconhecidas); nunca na viagem | Outras tarefas longe: "Atualizações futuras" |
+| Quando | Um sorteio por noite (13 000 a 23 000 no relógio do dia), com a semente da sessão longe; só em dimensões com dia e noite; só com comida | Com o ciclo do dia desligado, um sorteio só, se a hora parada for de noite |
+| Chance e limites | 20% por noite; 1 por sessão; 6 h (servidor ligado) entre um e outro; conta para o teto de eventos | `events.camp_chance`, `events.camp_cooldown_hours`, `events.camp_enabled` |
+| Duração | O resto da noite (no máximo ~8 min) | Não conta como trabalho: a expedição termina mais tarde (entra na previsão do fim) |
+| Lutas | A frequência das lutas longe vezes 0,25 | `events.camp_fight_multiplier` |
+| Cura | Cada ponto de vida custa metade do cansaço do jogo (a mesma comida cura o dobro) e volta a cada 40 ticks; vale com a fome abaixo de 18 (o JNPC come para pagar) e com a regeneração natural desligada; sem teto de vida | `events.camp_heal_cost_factor`, `events.camp_heal_interval_ticks` |
+| Previsão igual ao cálculo | A permissão (teto, 1 por sessão, cooldown) é decidida na saída para longe e gravada para aquela sessão longe | Um Pedido de Socorro no meio não muda a conta |
+| Aviso e Diário | Sem aviso no chat; registro `camp` e trechos `event.camp.rested`/`.attacked` (e `_full`, sem vida recuperada) | Encontro ao vivo com o JNPC acampado: "Atualizações futuras" |
+| Radar | O cartão de cada JNPC diz se ele está num evento ("acampando (previsto)", Pedido de Socorro) e quantos teve na sessão | Ferramenta de debug |
 
 Recompensas e loot tables
 
@@ -580,6 +594,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
 | 6. Eventos | Mapa do tesouro, testes não feitos no fechamento do evento 3 (2026-12-10): ruína do oceano (a do mundo de teste não tinha peças montadas); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido); dois mapas na mesma sessão bloqueados pelo limite de 1 por sessão (o cooldown de 6 h foi visto bloqueando) | Teste | A decidir com o usuário |
 | 6. Eventos | Achados no teste do evento 3 (2026-12-10), fora do evento: o log "Far work of ...: N block(s) -> 0 item(s)" conta 0 itens para os minérios longe, mas eles chegam na bolsa (só a contagem do log); o JNPC come comida que faz mal (batata venenosa do baú de suprimentos) | Revisão | Atualizações futuras |
+| 6. Eventos | Acampamento, testes não feitos no fechamento do evento 4 (2026-12-10): luta durante o acampamento (o teste foi nas planícies sem nenhuma luta sorteada; o trecho "com ataque" do Diário não foi visto); expedição no Nether ou no Fim (sem acampamento); ciclo do dia desligado; previsão comparada com o fim de verdade numa expedição inteira (o `farclock` não move a hora do dia, então muda a noite da conta). O acampamento forçado com o JNPC já longe não aparece no radar (a previsão não sabia dele) | Antes do release |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
@@ -651,5 +666,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Mercador ambulante | Longe, o JNPC troca esmeraldas da bolsa por um item das trocas reais do mercador (cópia que nunca entra no mundo) | Ideia do brainstorming da Fase 6 (2026-12-09) |
 | Companheiro | Com ossos ou peixe na bolsa, o JNPC doma um lobo ou gato do bioma; na volta, o animal aparece na base, do jogador | Ideia do brainstorming da Fase 6 (2026-12-09) |
 | Versões no mundo dos eventos longe | Na Fase 6, seis dos dez eventos acontecem só longe e ninguém os vê (só o Diário e os itens contam). Quando o JNPC estiver no mundo (alguém perto), alguns ganham uma versão visível: **tempestade** (corre para um abrigo de verdade), **escavação** (usa o pincel de verdade na areia ou no cascalho suspeitos do mundo), **ajuda do golem** (luta perto do golem de ferro da vila, que já ataca monstros sozinho) e **acampamento** (parado perto de uma fogueira à noite; a decidir se coloca o bloco, tirado da bolsa, ou se é só visual). Mapa do tesouro e Achado ficam só longe (abrir baú real esbarra no Lootr e no "nunca duplicar") | Pedido em 2026-12-10, para depois da Fase 6 |
+| Acampamento em outras tarefas longe | Na Fase 6 o acampamento só acontece na expedição, no lugar; analisar se minerar, coletar, caçar e patrulhar longe também acampam | Pedido em 2026-12-10 (evento 4) |
+| Encontro com o JNPC acampado | Um jogador que chega perto do JNPC acampado vê o acampamento ao vivo, com avisos parecidos com os do Pedido de Socorro | Pedido em 2026-12-10 (evento 4); liga com "Versões no mundo dos eventos longe" |
 | Modo Desespero (nome a definir) | Em poucos casos (1 a cada 3 lutas entre um JNPC e um jogador real), o JNPC toma uma poção suspeita (só visual) e entra num modo de sobrevivência em que espera menos depois que a barra de ataque enche | Anotação do usuário na STORYLINE (2026-12-10) |
 | Aceitar dano para sobreviver | Jogadores reais aceitam levar uma parte do dano se isso os faz sobreviver a uma luta perigosa; analisar o risco de sobrevivência do JNPC na fuga e na espera depois dela | Anotação do usuário na STORYLINE (2026-12-10) |

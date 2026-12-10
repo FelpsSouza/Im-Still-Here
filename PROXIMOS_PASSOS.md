@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, evento 2, Diário de Expedição, e evento 3, Mapa do tesouro, concluídos em 2026-12-10; próximo: evento 4, Acampamento), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; próximo: evento 5, Contratempos), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -17,7 +17,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ✅ (2026-12-10) |
 | 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ✅ (2026-12-10) |
 | 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ✅ (2026-12-10) |
-| 4 | Acampamento | `camp` | Longe | Média-baixa | ⬜ |
+| 4 | Acampamento | `camp` | Longe | Média-baixa | ✅ (2026-12-10) |
 | 5 | Contratempos (tempestade e se perder) | `mishap` | Longe e na viagem | Média-baixa | ⬜ |
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ⬜ |
 | 7 | Escavação | `excavation` | Longe | Baixa | ⬜ |
@@ -250,6 +250,27 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 5. `/ish debug event 4 <jogador>`.
 6. Campo de evento no cartão do radar.
 7. Testes e fechamento.
+
+#### Fechamento do evento 4 (2026-12-10)
+
+**Feito** (commits do branch `neoforge-fase6`, de `b549c84` a este fechamento): config `events.camp_*`; permissão por sessão longe (`CampGate`, no `events.dat`); o planejador dentro do `FarClock.simulate` (`CampEvent.Planner`: sorteio por noite, janela até o fim da noite, lutas filtradas, trabalho parado, cura com bônus); janela prevista gravada na previsão; aplicação na volta (`CampEvent.onApplied`: teto, cooldown, registro `camp`, linha do radar); trechos `event.camp.rested`/`.attacked` e as versões `_full` no `jnpc_journal`; `/ish debug event 4 <jogador>`; campo "evento" no cartão do radar.
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Trechos `_full`:** acampamento sem vida recuperada (o JNPC já estava com a vida cheia) usa a versão `_full` do trecho, que não fala em vida.
+- **Corações no Diário:** a vida recuperada aparece em corações (2 de vida = 1 coração, arredondado para baixo), com o símbolo ♥ (evita o plural "1 corações"). Os minutos também são arredondados para baixo.
+- **Acampamento forçado** (comando de teste): não conta para o teto nem para o cooldown, mas deixa o registro do Diário (como o mapa forçado do evento 3). Com o JNPC já longe, vale para a sessão longe atual, mas a previsão não sabia dele: o radar não mostra "acampando" nesse caso.
+- **Acampado, o JNPC não gasta a fome da atividade**: só a da cura (mais barata).
+- **O comando `/ish debug event 4` vale no console do servidor** (correção achada no teste).
+
+**Testado no jogo (2026-12-10, mundo natural, expedição às planícies a 7 blocos da base):**
+- **Sorteio com `camp_chance` em 1**, à noite: o radar mostrou "evento: acampando (previsto) · 0/3 na sessão" e o fim previsto em 64 min (60 de trabalho mais o resto da noite). Na volta: "Camp of the JNPC of Bob: 4 min, 0 fight(s)"; só 10 blocos em 6 min longe (o trabalho ficou parado no acampamento); o Diário contou "Acampei no [Planícies] e passei 4 min olhando as estrelas" (versão `_full`).
+- **Cooldown:** na sessão seguinte, à noite e com a chance em 1, nenhum acampamento ("evento: nenhum", fim previsto sem a parte do acampamento).
+- **Forçado com o JNPC longe e a cura:** com 20 de 40 de vida, 3 min acampado: vida 40 (19 do acampamento) comendo 2 frangos assados; pela regra do jogo seriam uns 5. Registro gravado e Diário novo.
+- **Comando no console:** responde sem exigir jogador.
+
+**Não testados:** luta durante o acampamento (nas planícies de teste nenhuma luta foi sorteada; o trecho "com ataque" não foi visto); expedição no Nether ou no Fim; ciclo do dia desligado; previsão comparada com o fim de verdade numa expedição inteira (o `/ish debug farclock` adianta a sessão mas não a hora do dia, então a conta veria outra noite).
+
+**Achado no teste (fora do evento):** na 26.1.2 o jogador fica invulnerável até o cliente avisar que carregou o mundo; o cliente de teste em segundo plano não avisou, e o `/damage` não fez efeito (ver `HISTORICO.md`).
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

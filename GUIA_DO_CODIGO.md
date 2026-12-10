@@ -63,10 +63,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/tags/block/jnpc_food_plants.json` | Quais dessas plantas dão comida: com o JNPC sem comida, elas vêm primeiro na colheita. |
 | `resources/data/i_still_here/tags/item/jnpc_inedible.json` | Comidas que o JNPC nunca come (maçã dourada, carne podre, olho de aranha...). |
 | `resources/data/i_still_here/jnpc_targets/default.json` | Apelidos de minerar/coletar ("carvão" → `#c:ores/coal`, "madeira" → `#minecraft:logs`...). |
-| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC); no evento 3, `treasure_map_notice` (aviso do mapa do tesouro; `{place}`, `{x}`, `{z}`). O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
+| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC); no evento 3, `treasure_map_notice` (aviso do mapa do tesouro; `{place}`, `{x}`, `{z}`). O Acampamento (evento 4) não tem aviso no chat. O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
 | `resources/data/i_still_here/tags/entity_type/jnpc_ambush_mobs.json` | **Monstros da emboscada** do Pedido de Socorro (Fase 6): zumbis, esqueletos, aranhas, bruxa, esqueleto wither e blaze (sem creeper e sem illagers). Só os que o perigo do lugar permite aparecem. |
 | `resources/data/i_still_here/tags/item/jnpc_ambush_helmets.json` | Capacetes sorteados para os monstros da emboscada que queimam no sol, de dia (padrão: capacete de couro; chance de cair 0%). |
-| `resources/data/i_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
+| `resources/data/i_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. Acampamento (evento 4): `event.camp.rested`, `event.camp.attacked` (com `{place}`, `{minutes}`, `{hearts}`) e as versões `_full` (sem vida recuperada). O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
 | `resources/data/i_still_here/loot_table/events/treasure_map.json` | **Mapa do tesouro** (Fase 6, evento 3, tipo `chest`): um mapa vazio com a função do jogo `minecraft:exploration_map` (tesouro enterrado, X vermelho, `search_radius` 50 chunks) e o nome "Mapa do tesouro". O raio da busca e o destino se mudam aqui, não na config. |
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
 | `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
@@ -125,7 +125,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `jnpc/ApothMobs.java` | **Elites e invasores do Apotheosis longe** (Fase 5): lê os dados do Apotheosis (elites, invasores, raridades, chances por nível de mundo) como JSON, lê o nível de mundo do dono pelo nome do attachment e põe os bônus na cópia do monstro que o `FarCombat` mede. Sem o Apotheosis, não faz nada. |
 | `jnpc/JnpcMessages.java` | Lê as falas do JNPC dos arquivos `jnpc_messages` (reload listener, também no `/reload`) e sorteia uma frase por motivo. Motivo sem frase = o JNPC fica calado. |
 | `jnpc/JnpcPresence.java` | **O JNPC "não está presente"** (Fase 5, etapa 6): nenhum Phantom por causa dele (evento `PlayerSpawnPhantomsEvent`) e a lista sem JNPCs usada pelos mixins do `/list` e do menu de servidores. |
-| `jnpc/RadarExport.java` | **O radar** (ferramenta de debug, fora do jogo e do release): com `radar.enabled`, grava a cada `radar.interval_seconds` um retrato em JSON (`<mundo>/i_still_here/radar/radar.json`, troca atômica) com jogadores, JNPCs (ao vivo, longe ou viajando), bases, tarefas e fila; opções de privacidade (coordenadas deslocadas, nomes anônimos) e histórico em `history.jsonl`. A página que desenha é `tools/radar/radar.html`. |
+| `jnpc/RadarExport.java` | **O radar** (ferramenta de debug, fora do jogo e do release): com `radar.enabled`, grava a cada `radar.interval_seconds` um retrato em JSON (`<mundo>/i_still_here/radar/radar.json`, troca atômica) com jogadores, JNPCs (ao vivo, longe ou viajando), bases, tarefas e fila; opções de privacidade (coordenadas deslocadas, nomes anônimos) e histórico em `history.jsonl`. Na Fase 6, cada JNPC leva o campo `event` (Pedido de Socorro em andamento, "acampando (previsto)" ou "nenhum") e a contagem de eventos da sessão contra o teto. A página que desenha é `tools/radar/radar.html`. |
 | `jnpc/ActivityLog.java` | **Log de ações do radar:** as últimas 12 ações de cada JNPC, em português, só na memória (troca de ação pelo `JnpcBrain`, itens e mobs mortos pela `ExpeditionBag`, golpes pelo `CombatEvents`, comida pelo `JnpcHunger`, viagens e ida para longe pelo `JnpcManager`, resumo longe pelo `FarClock`, morte pelo `JnpcDeath`). Repetições seguidas com a mesma chave se juntam numa linha. |
 | `jnpc/ExpeditionPlaces.java` | **Os lugares da expedição:** desbloqueio quando o jogador real pisa num bioma ou estrutura (a "foto": perigo, blocos, animais e baús, inclusive do Lootr), busca pelo texto do livro, lugar mais perto da base, sorteio das terras desconhecidas, dificuldade e recompensa, a ficha do trabalho e do perigo da linha "expedição", tempo de trabalho e login do dono no meio. |
 | `jnpc/JnpcXpOrbs.java` | As orbes de XP ignoram o JNPC e vão para um jogador real próximo (senão ficariam girando em volta dele). `onPickupXp` cancela o XP que chega ao JNPC por ímãs de mods (Simple Magnets), que tocam a orbe direto. |
@@ -134,8 +134,9 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 
 | Arquivo | Papel |
 |---|---|
-| `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe e o "lugar de antes" de quem apareceu num pedido da situação B. Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
+| `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe o "lugar de antes" de quem apareceu num pedido da situação B e a permissão do Acampamento de cada JNPC longe (`CampGate`). Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
 | `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
+| `data/CampGate.java` | **Permissão do Acampamento** (Fase 6, evento 4) de uma sessão longe: se as regras comuns deixaram acampar (decidido na saída para longe, para a previsão e o cálculo de verdade darem o mesmo resultado), se o comando de teste forçou, e a janela prevista (começo e fim no relógio do mundo, para o radar). Gravada no `events.dat` (`camps`); `PENDING` = forçado esperando a próxima sessão longe. |
 | `data/TreasureMapMemory.java` | **Memória dos mapas do tesouro** do jogador (attachment `treasure_maps`): os tesouros já mapeados (até 50, contra mapas repetidos) e o tesouro mais perto de cada lugar já procurado (até 50, para não repetir a busca, que trava o servidor de 0,4 a 1,4 s). |
 | `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
 | `data/JournalSession.java` | O **registro de uma sessão** do JNPC para o Diário (attachment `journal_session` no `.dat`): número da sessão, semente do sorteio, dia Minecraft, duração, totais (blocos, comida, XP, lutas longe, depósitos), contadores por tipo (tarefas, itens, mobs, viagens), morte, eventos, avisos e árvores pela metade. **Armadilha:** o codec tem 15 campos (máximo 16); dado novo entra num record aninhado, como o `Totals`. |
@@ -228,6 +229,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/EventRules.java` | **Regras comuns a todos os eventos**: teto por sessão (`events.max_per_session`), cooldown e contagem de cada evento, registros para o Diário e o bônus de menos dano nas lutas longe (lido pelo `FarClock`). A sessão do JNPC é identificada pela hora de criação da ficha (`JnpcRecord.createdAtMillis`). |
 | `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
 | `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
+| `event/CampEvent.java` | **O Acampamento** (evento 4): a permissão da sessão longe (`gate`, `rememberPrediction`), o planejador usado dentro do `FarClock.simulate` (`Planner`: sorteio por noite com a semente da sessão, janela até o fim da noite, lutas filtradas por `events.camp_fight_multiplier`, contagem de vida e comida), a aplicação na volta (`onApplied`: teto, cooldown, registro `camp` para o Diário, linha do radar), o modo forçado do `/ish debug event 4` (`force`) e o "acampando agora?" do radar (`campingNow`). |
 | `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
 
@@ -624,6 +626,25 @@ expedição longe, na conta (FarClock.catchUp → FarWork.applyExpedition):
 login: avisos (BagDelivery, com o treasure_map_notice) e o Diário (event.treasure_map.chest/found)
 ```
 
+### Acampamento (Fase 6, evento 4)
+
+```
+saída para longe (FarSimulation.goFar, viagem, desligamento) → FarClock.predictEnd
+  └─ FarClock.simulate → CampEvent.planner (null fora da expedição no lugar, sem permissão ou
+       numa dimensão de hora parada) → CampEvent.gate: regras comuns lidas com o relógio de farSince
+     laço do relógio, no trecho de trabalho da expedição (fora da viagem e da bolsa cheia):
+       Planner.tryStart  → noite nova? sorteio (semente da sessão + número da noite), com comida
+       Planner.camping   → acampado: sem trabalho (taskTicks parado), sem fome da atividade,
+                           cura a cada events.camp_heal_interval_ticks custando camp_heal_cost_factor
+       luta sorteada     → Planner.keepsFight (camp_fight_multiplier) ou pulada
+       Planner.untilChange → o pulo nunca passa do anoitecer nem do fim do acampamento
+  └─ CampEvent.rememberPrediction → CampGate (permissão + janela prevista) no events.dat
+radar: CampEvent.campingNow (janela prevista) → "acampando (previsto)"
+volta ao mundo ou login → FarClock.catchUp → simulate (a MESMA permissão) → CampEvent.onApplied
+  → EventRules.markStarted (teto, cooldown; não no forçado) + addRecord("camp") + ActivityLog
+login: o Diário conta (event.camp.rested/attacked, _full sem vida recuperada)
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -687,6 +708,9 @@ login: avisos (BagDelivery, com o treasure_map_notice) e o Diário (event.treasu
 | Pedido de Socorro: chances, distâncias, quantidade de monstros, bônus, cooldowns, ritmo dos avisos, XP da recompensa | config, área `events` (`/ish events <chave> [valor]`; lista no `PROXIMOS_PASSOS.md`, evento 1) |
 | Monstros da emboscada e capacetes de dia | datapack: tags `entity_type/jnpc_ambush_mobs.json` e `item/jnpc_ambush_helmets.json` |
 | Recompensa do ajudante | datapack: loot table `loot_table/events/sos_reward.json` |
+| Acampamento: chance por noite, cooldown, ligar/desligar | config `events.camp_chance` (0.2), `events.camp_cooldown_hours` (6), `events.camp_enabled` |
+| Acampamento: lutas e cura durante ele | config `events.camp_fight_multiplier` (0.25), `events.camp_heal_cost_factor` (0.5), `events.camp_heal_interval_ticks` (40) |
+| Acampamento: o que a noite é | `CampEvent.NIGHT_START` e `NIGHT_END` (13 000 a 23 000, os mesmos do `FarCombat`) |
 | Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |
 | Mapa do tesouro: raio da busca, destino do X | datapack: loot table `loot_table/events/treasure_map.json` (`search_radius`, `destination`) |
 | Mapa do tesouro: onde pode acontecer | datapack: tag de estrutura `jnpc_treasure_map_places` |
