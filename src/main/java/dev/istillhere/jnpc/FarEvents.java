@@ -180,8 +180,26 @@ public final class FarEvents {
 	 * @return a nova velocidade, ou um número negativo se algum mod proibiu quebrar o bloco
 	 */
 	public static float breakSpeed(ServerPlayer player, BlockState state, BlockPos pos, ItemStack tool, float original) {
-		return withMainHand(player, tool, () -> EventHooks.getBreakSpeed(player, state, original, pos));
+		return withMainHand(player, tool, () -> {
+			try {
+				return EventHooks.getBreakSpeed(player, state, original, pos);
+			} catch (RuntimeException e) {
+				// ARMADILHA (achada em 2026-12-10 com o Thaumaturge): a conta longe roda quando o JNPC volta
+				// ao mundo, ANTES de ele ter conexão (player.connection ainda é null). Alguns mods supõem
+				// que todo jogador tem conexão e quebram dentro do evento; o erro derrubava o servidor. Aqui
+				// a conta segue com a velocidade sem o evento (o que o jogo calcularia sem esses mods).
+				if (!breakSpeedFailureLogged) {
+					breakSpeedFailureLogged = true;
+					IStillHere.LOGGER.warn("A mod failed inside BreakSpeed during the far work of {}; using the speed without the event"
+							+ " (logged once per server run)", player.getPlainTextName(), e);
+				}
+				return original;
+			}
+		});
 	}
+
+	/** Se o erro de um mod no BreakSpeed da conta longe já foi escrito no log (uma vez por execução). */
+	private static boolean breakSpeedFailureLogged;
 
 	/**
 	 * O resultado de um bloco "quebrado" longe, depois do BlockDropsEvent.
