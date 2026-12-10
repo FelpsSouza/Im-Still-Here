@@ -1129,7 +1129,28 @@ public final class SosEvents {
 		}
 		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT, "Pedido de Socorro vencido: bônus de %.0f%% (%d ajudante(s))",
 				bonus * 100.0, rewarded));
-		end(server, event, Outcome.SUCCESS, (detail.isEmpty() ? "" : detail + " ") + String.format(java.util.Locale.ROOT, "bonus=%.3f", bonus));
+		end(server, event, Outcome.SUCCESS, (detail.isEmpty() ? "" : detail + " ") + String.format(java.util.Locale.ROOT, "bonus=%.3f", bonus)
+				+ helperNamesDetail(server, event));
+	}
+
+	/**
+	 * Os nomes dos ajudantes online, para o registro do Diário de Expedição (evento 2: "Fulano me ajudou").
+	 * Vai no detalhe do registro como " helper_names=Alice,Bob" (nomes do jogo não têm espaço nem vírgula).
+	 * Ajudantes offline ficam de fora (o nome deles não está à mão sem carregar o perfil).
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido
+	 * @return o trecho do detalhe, ou vazio se nenhum ajudante está online
+	 */
+	private static String helperNamesDetail(MinecraftServer server, SosEvent event) {
+		List<String> names = new ArrayList<>();
+		for (UUID helper : event.helpers) {
+			ServerPlayer player = server.getPlayerList().getPlayer(helper);
+			if (player != null && !(player instanceof JnpcPlayer) && !helper.equals(event.jnpc)) {
+				names.add(player.getPlainTextName());
+			}
+		}
+		return names.isEmpty() ? "" : " helper_names=" + String.join(",", names);
 	}
 
 	/**
@@ -1186,7 +1207,7 @@ public final class SosEvents {
 		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT,
 				"Pedido de Socorro abandonado: %d monstro(s) pela conta, -%.1f de vida, bônus de %.0f%%", left, before - after, bonus * 100.0));
 		end(server, event, Outcome.ABANDONED, String.format(java.util.Locale.ROOT, "left=%d damage=%.1f bonus=%.3f helpers=%d", left,
-				before - after, bonus, rewarded));
+				before - after, bonus, rewarded) + helperNamesDetail(server, event));
 	}
 
 	/**

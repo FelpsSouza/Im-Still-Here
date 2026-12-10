@@ -1,0 +1,215 @@
+{
+  "replace": false,
+  "texts": {
+    "cover": [
+      "Anotações de quem trabalha enquanto você dorme.",
+      "Escrito à luz de tochas, com a mão suja de terra.",
+      "Proibido ler em voz alta perto de Creepers."
+    ],
+    "header": [
+      "{date} - Dia {day} Mc - {duration} fora"
+    ],
+    "opening.short": [
+      "Foi rapidinho. Mal deu tempo de afiar a espada.",
+      "Uma saída curta, mas eu não fiquei parado."
+    ],
+    "opening.medium": [
+      "{nick} saiu e eu assumi o turno. Sem reclamar. Quase.",
+      "Mais um turno, mais uma página. Vamos lá."
+    ],
+    "opening.long": [
+      "Foi um longo turno. Minhas botas pedem aposentadoria.",
+      "{nick} sumiu por um bom tempo. Ainda bem que eu estava aqui."
+    ],
+    "task.patrol": [
+      "Patrulhei a base de ponta a ponta.",
+      "Fiz a ronda da base, olhando cada canto."
+    ],
+    "task.gather": [
+      "Fui {verb} {target}, como manda o livro.",
+      "O livro mandava {verb} {target}. Mandado é mandado."
+    ],
+    "task.hunt": [
+      "Saí para caçar {target}.",
+      "Passei um tempo caçando {target}."
+    ],
+    "task.follow": [
+      "Acompanhei {target} por aí, de guarda-costas.",
+      "Segui {target} como uma sombra leal."
+    ],
+    "task.expedition": [
+      "Parti em expedição: {target}.",
+      "O livro dizia expedição: {target}. Arrumei a mochila."
+    ],
+    "task.none": [
+      "Não tinha tarefa no livro, então fiquei de olho na base.",
+      "Livro em branco. Fiquei parado, vigiando."
+    ],
+    "items.none": [
+      "Não trouxe nada. Às vezes o mundo não colabora.",
+      "A bolsa voltou vazia, mas a intenção foi boa."
+    ],
+    "items.some": [
+      "Juntei {count} itens. Os mais comuns: {list}.",
+      "A bolsa encheu com {count} itens, entre eles {list}."
+    ],
+    "blocks.some": [
+      "Quebrei {count} blocos. Minhas mãos que o digam.",
+      "Foram {count} blocos quebrados, um por um."
+    ],
+    "monsters.none": [
+      "Nenhum monstro me incomodou. Ou eles têm medo de mim, ou estavam de folga.",
+      "Dia tranquilo: nenhuma luta."
+    ],
+    "monsters.few": [
+      "Derrotei {count} monstros. O mais insistente: {mob}.",
+      "{count} monstros acharam que eu era o jantar. Não era. Destaque: {mob}."
+    ],
+    "monsters.many": [
+      "Perdi a conta das lutas: {count} monstros ao todo, muitos deles {mob}.",
+      "{count} monstros derrotados. Meu escudo pede férias. O campeão de teimosia: {mob}."
+    ],
+    "animals.some": [
+      "Cacei {count} animais, a maioria {mob}.",
+      "{count} animais viraram mantimento. Mais vezes: {mob}."
+    ],
+    "food.none": [
+      "Não comi nada. Trabalhei de barriga vazia, mas inteiro.",
+      "Nem um lanche. Disciplina é tudo."
+    ],
+    "food.some": [
+      "Comi {count} vezes. Trabalho dá fome.",
+      "Foram {count} refeições. Ninguém é de ferro."
+    ],
+    "deposits.some": [
+      "Guardei {items} itens no Baú de Expedição, em {count} idas.",
+      "Fiz {count} viagens ao Baú de Expedição e deixei {items} itens lá."
+    ],
+    "far.some": [
+      "Passei {duration} longe de todo mundo, onde ninguém via.",
+      "Trabalhei {duration} longe dos olhos dos outros."
+    ],
+    "trips.home": [
+      "Voltei para casa {count} vez(es) pelo caminho longo.",
+      "Fiz {count} viagem(ns) de volta para casa."
+    ],
+    "expedition.departure": [
+      "A aventura: parti rumo a {place}, a {distance} blocos de casa.",
+      "A aventura: arrumei a mochila e fui para {place}, {distance} blocos de caminhada."
+    ],
+    "expedition.departure_unknown": [
+      "A aventura: fui para as terras desconhecidas e acabei em {place}, a {distance} blocos de casa.",
+      "A aventura: segui sem mapa e fui parar em {place}, {distance} blocos longe de tudo."
+    ],
+    "expedition.work": [
+      "Trabalhei {duration} por lá.",
+      "Fiquei {duration} explorando o lugar."
+    ],
+    "expedition.loot_none": [
+      "O lugar não tinha muito a oferecer.",
+      "Voltei de mãos quase vazias. Acontece."
+    ],
+    "expedition.loot_some": [
+      "Trouxe {count} itens, como {list}.",
+      "Na bagagem: {count} itens, entre eles {list}."
+    ],
+    "expedition.chests": [
+      "Abri {count} baú(s) esquecido(s) por lá.",
+      "Achei {count} baú(s) e, claro, olhei dentro."
+    ],
+    "expedition.fights_none": [
+      "Nenhuma luta na expedição. Sorte ou talento?",
+      "Os monstros de lá me deixaram em paz."
+    ],
+    "expedition.fights_some": [
+      "Enfrentei {count} monstros por lá, principalmente {mob}.",
+      "Lá tive {count} lutas. O mais chato: {mob}."
+    ],
+    "expedition.return_home": [
+      "Voltei para casa inteiro e guardei tudo no baú.",
+      "Fim da aventura: casa, baú e um suspiro de alívio."
+    ],
+    "expedition.return_interrupted": [
+      "{nick} voltou antes de eu terminar a viagem de volta. Fica para a próxima.",
+      "A aventura terminou no meio: {nick} chegou e eu larguei tudo."
+    ],
+    "expedition.return_died": [
+      "A expedição não terminou bem. Mais detalhes abaixo, se eu tiver coragem.",
+      "Essa aventura acabou do pior jeito."
+    ],
+    "event.sos.success": [
+      "Fui emboscado, mas saí vivo da luta.",
+      "Uma emboscada! Lutei e venci."
+    ],
+    "event.sos.success_helpers": [
+      "Fui emboscado e {helpers} veio me ajudar. Devo uma.",
+      "Uma emboscada quase me pegou, mas {helpers} apareceu na hora certa."
+    ],
+    "event.sos.died": [
+      "Fui emboscado e não aguentei.",
+      "Uma emboscada foi demais para mim."
+    ],
+    "event.sos.abandoned": [
+      "Fui emboscado. A ajuda chegou, mas foi embora no meio da luta. Me virei sozinho.",
+      "Pedi socorro, alguém começou a ajudar e sumiu. Terminei a luta sozinho."
+    ],
+    "event.sos.expired": [
+      "Pedi socorro, mas ninguém apareceu. Dei um jeito.",
+      "Toquei o chifre por um tempão. Ninguém veio. Segui em frente."
+    ],
+    "event.sos.cancelled": [
+      "Tive um susto no caminho, mas passou.",
+      "Quase houve confusão, mas nada aconteceu."
+    ],
+    "event.generic": [
+      "Algo diferente aconteceu: {event}.",
+      "Teve um imprevisto: {event}."
+    ],
+    "half_tree": [
+      "Deixei um(a) {tree} pela metade em {x}, {y}, {z}. Prometo terminar.",
+      "Ficou um(a) {tree} pela metade em {x}, {y}, {z}. Não vai a lugar nenhum."
+    ],
+    "death.lost": [
+      "Fui derrotado por {killer} em {x}, {y}, {z}. A bolsa foi de {before} para {after} itens.",
+      "{killer} me pegou em {x}, {y}, {z}. Da bolsa, sobraram {after} de {before} itens."
+    ],
+    "death.kept": [
+      "Fui derrotado por {killer} em {x}, {y}, {z}, mas a bolsa ficou inteira.",
+      "{killer} me pegou em {x}, {y}, {z}. Pelo menos não perdi os itens."
+    ],
+    "death.grave": [
+      "Fui derrotado por {killer} em {x}, {y}, {z}. Deixei uma lápide com as coisas.",
+      "{killer} me pegou em {x}, {y}, {z}. Procure a lápide."
+    ],
+    "closing": [
+      "Por hoje é só. Até o próximo turno.",
+      "Fim do turno. Pode deixar que eu volto.",
+      "Missão cumprida. Agora é com você, {nick}."
+    ],
+    "closing.death": [
+      "Não foi o meu melhor dia. Volto mais forte.",
+      "Desculpe, {nick}. Da próxima vez eu me cuido melhor."
+    ],
+    "notices.title": [
+      "Avisos importantes:"
+    ],
+    "older.title": [
+      "Sessões anteriores"
+    ],
+    "older.line": [
+      "{items} itens, {kills} vitórias."
+    ],
+    "older.expedition": [
+      "Expedição: {place}."
+    ],
+    "older.event": [
+      "{count} evento(s)."
+    ],
+    "older.death": [
+      "Fui derrotado por {killer}."
+    ],
+    "older.half_tree": [
+      "Ficou uma árvore pela metade em {x}, {y}, {z}."
+    ]
+  }
+}

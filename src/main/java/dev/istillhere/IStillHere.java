@@ -146,6 +146,8 @@ public final class IStillHere {
 		NeoForge.EVENT_BUS.addListener(HuntTargetAliases::onAddReloadListeners);
 		// Falas do JNPC (saídas por fome e bolsa cheia, desistência do "seguir"), em datapack.
 		NeoForge.EVENT_BUS.addListener(JnpcMessages::onAddReloadListeners);
+		// Trechos do Diário de Expedição (Fase 6, evento 2), em datapack.
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.journal.JournalTexts::onAddReloadListeners);
 		// Elites e invasores do Apotheosis nas lutas longe (Fase 5, A4): lê os dados dele, se existirem.
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.ApothMobs::onAddReloadListeners);
 		// Dragões por estrutura (Fase 5): idade, despojos; data/<namespace>/jnpc_dragons/.
