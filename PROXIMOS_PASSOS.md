@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, concluído em 2026-12-10; em andamento: evento 2, Diário de Expedição, decisões e plano em 2026-12-10), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, e evento 2, Diário de Expedição, concluídos em 2026-12-10; próximo: evento 3, Mapa do tesouro), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -15,7 +15,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | # | Evento | Id sugerido | Onde acontece | Dificuldade | Status |
 |---|---|---|---|---|---|
 | 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ✅ (2026-12-10) |
-| 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ⬜ |
+| 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ✅ (2026-12-10) |
 | 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ⬜ |
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ⬜ |
 | 5 | Contratempos (tempestade e se perder) | `mishap` | Longe e na viagem | Média-baixa | ⬜ |
@@ -163,6 +163,22 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 6. Montagem e entrega do livro (edições, inventário cheio, sessão curta) e o comando `/ish debug journal`.
 7. Testes (ao vivo, longe, expedição completa, árvore pela metade, inventário cheio, duas edições) e fechamento.
 
+#### Fechamento do evento 2 (2026-12-10)
+
+**Feito** (commits do branch `neoforge-fase6`, de `1b4fe80` a `67a2007`): registro gravado da sessão (`JournalSession`, contadores com os 16 tipos mais frequentes e o resto em "outros"), histórico das últimas sessões (`JournalHistory`), log da última expedição (`ExpeditionLog`), árvore pela metade e avisos, trechos em datapack (`data/<ns>/jnpc_journal/*.json`, leitor `JournalTexts`), montagem e entrega do livro (`JournalBook`) e o comando `/ish debug journal` (também `/ish debug event 2`).
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Trechos no singular:** um trecho que conta algo pode ter a versão `<chave>.one`, usada quando o número é 1 ("Derrotei um monstro" em vez de "1 monstros"). Sem ela no datapack, vale a chave comum.
+- **Páginas:** o livro do jogo não quebra o texto sozinho; o mod divide as páginas por uma estimativa da largura das letras (13 linhas por página, uma de folga). O título "Sessões anteriores" fica na página do primeiro resumo.
+- **Expedição que volta como dados:** se o JNPC termina a expedição e chega em casa sem ninguém perto (só dados), o login do jogador conta a aventura como "voltou para casa", não como interrompida.
+- **O Pedido de Socorro grava os nomes dos ajudantes online** no registro do evento (`helper_names=...`), para o Diário dizer quem ajudou.
+- **Contagem sem repetição:** blocos e mobs da conta longe disparam os eventos de drop no JNPC; uma marca (`FarEvents.isSimulating`) evita contar duas vezes. Os itens contam só o que entrou de fato na bolsa.
+- **Correção fora do Diário (achada no teste):** o Thaumaturge (instalado em 2026-12-08) quebrava dentro do evento `BreakSpeed` da conta longe, que roda antes de o JNPC ter conexão, e derrubava o servidor no fim de uma expedição. Agora a conta longe usa a velocidade sem o evento e escreve um aviso no log uma vez por execução (`FarEvents.breakSpeed`).
+
+**Testado no jogo (2026-12-10, mundo natural):** sessão ao vivo (coletar madeira: itens com nomes traduzíveis, blocos), sessão curta (menos de 1 min, sem Diário novo), patrulha pacífica com abeto gigante cortado pela metade (coordenadas no livro), duas edições no inventário (só a mais alta trocada, no mesmo espaço), inventário cheio (livro pendente, aviso no chat, entrega 3 s depois de abrir espaço), expedição completa longe com relógio adiantado (partida, trabalho, bagagem, lutas, volta para casa, tempo longe), resumo das sessões anteriores, sessão que sobreviveu à queda e ao reinício do servidor no meio.
+
+**Não testados:** morte do JNPC no Diário (trechos `death.*`); Pedido de Socorro no Diário (trechos `event.sos.*` e os nomes dos ajudantes); árvore grande pela metade na volta do "longe" (`FarCatchUp`); seção "Avisos"; tarefas seguir e caçar no texto; limite de 5 sessões e o teto de 100 páginas; abertura do livro no cliente (visual da página, pelo usuário).
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
@@ -261,7 +277,7 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 
 Decisões do usuário:
 - **"Caracol e torre de reserva":** tronco 2x2 alto (8 andares ou mais) → escada caracol dentro do tronco (`ai/TrunkSpiral.java`), subindo até o topo e cortando na descida. Quando a escada não serve, a torre de blocos tem um limite próprio para troncos: `gather.max_tree_pillar_height` (padrão 24, 0 a 64); a torre comum continua em `gather.max_pillar_height` (8).
-- **"Terminar na volta":** a árvore em corte fica anotada no jogador (`data/TreeCut.java`, attachment `tree_cut` no `.dat`). Saindo do mundo no meio, a escada põe o JNPC no chão da entrada antes de gravar; na volta (ou depois de um reinício), a patrulha retoma primeiro essa árvore, pela mesma escada. Bolsa cheia no meio: a anotação fica e a árvore é retomada depois do depósito. O login do jogador apaga a anotação. Se o jogador entrar antes, o Diário de Expedição (Fase 6) deve avisar. `TODO(fase6)`.
+- **"Terminar na volta":** a árvore em corte fica anotada no jogador (`data/TreeCut.java`, attachment `tree_cut` no `.dat`). Saindo do mundo no meio, a escada põe o JNPC no chão da entrada antes de gravar; na volta (ou depois de um reinício), a patrulha retoma primeiro essa árvore, pela mesma escada. Bolsa cheia no meio: a anotação fica e a árvore é retomada depois do depósito. O login do jogador apaga a anotação. Se o jogador entrar antes, o Diário de Expedição avisa onde a árvore ficou (feito na Fase 6, evento 2, em 2026-12-10).
 - **Folhas:** numa árvore 2x2, quebrar folhas só até ter as 4 mudas; sem mudas suficientes e sem folhas ao alcance, ignorar o resto. **Pinheiro gigante nunca é replantado** (espalha podzol): tag de item `i_still_here:jnpc_no_square_replant` (padrão `minecraft:spruce_sapling`); as mudas ficam na bolsa, sem reserva. O pinheiro 1x1 continua sendo replantado.
 
 Decisões do Claude (**a confirmar com o usuário**):
@@ -525,7 +541,7 @@ Testado com servidor + Bob + Watcher (10 min adiantados): pinheiro gigante no po
 
 Decisões tomadas pelo Claude neste ajuste (**confirmadas pelo usuário em 2026-12-06**):
 - Uma árvore grande que já começou a sumir termina de sumir mesmo se o tempo longe acabar ou a bolsa encher nesse meio-tempo (o custo foi pago antes de começar).
-- Se o JNPC sair do mundo no meio de uma árvore grande, o resto dela fica como está. **Pedido do usuário:** quando o Diário de Expedição existir (Fase 6), ele deve trazer uma nota avisando o jogador dessa árvore pela metade (onde ficou). `TODO(fase6)`.
+- Se o JNPC sair do mundo no meio de uma árvore grande, o resto dela fica como está. **Pedido do usuário:** quando o Diário de Expedição existir (Fase 6), ele deve trazer uma nota avisando o jogador dessa árvore pela metade (onde ficou). Feito na Fase 6, evento 2 (2026-12-10).
 
 ### Pendências de desenvolvimento (2026-12-07)
 

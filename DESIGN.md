@@ -39,7 +39,7 @@ O JNPC nasce no logout do jogador e some no login seguinte.
 | Campo | Valor | Notas |
 | Dados salvos no logout | Posição, inventário, equipamento, sorte, livro To Do List, baú de expedição | Persistidos em NBT, para sobreviver a reinício do servidor |
 | Duração máxima | Limitada pela comida do inventário | Ver seção de fome |
-| Relatório ao logar | Diário de Expedição (proposto) | Resume tarefas e eventos |
+| Relatório ao logar | Diário de Expedição (feito na Fase 6, evento 2) | Resume tarefas e eventos |
 
 Regras do ciclo decididas na Fase 1
 
@@ -369,7 +369,7 @@ Revisto na Fase 4: o JNPC não morre "pelo jogo" (nada cai no chão e não há t
 | Com keepInventory e sem mod de lápide | Nenhum item se perde; todo item com durabilidade do inventário perde de 75% a 90% da durabilidade que resta; o XP da bolsa chega ao jogador pela metade | O XP que o jogador já tinha fica intacto |
 | Com mod de lápide (mudado na Fase 5) | O JNPC morre de verdade e o mod cria a lápide onde ele morreu. Sem keepInventory, vai tudo para a lápide (inventário e bolsa); com keepInventory, só a bolsa. O desgaste de 75% a 90% e a metade do XP da bolsa continuam valendo | Mods de lápide pela lista risk grave_mods (padrão inclui epitaphs). Morte longe: a lápide aparece quando o JNPC volta ao mundo na hora da morte; se o jogador entrar antes, vale a regra sem lápide. A morte não marca waypoint; o aviso do login dá as coordenadas |
 | Desgaste | Nunca quebra um item (sobra pelo menos 1) | |
-| Efeito no jogador real | Sem tela de morte: no próximo login ele aparece na base, com vida e fome cheias, e lê um aviso de que o JNPC morreu na exploração | No futuro, um registro no Diário de Expedição |
+| Efeito no jogador real | Sem tela de morte: no próximo login ele aparece na base, com vida e fome cheias, e lê um aviso de que o JNPC morreu na exploração | O Diário de Expedição também conta a morte (Fase 6, evento 2) |
 | Cobrança dupla | Nenhuma: a punição é aplicada uma vez e gravada junto com o inventário | |
 
 Baús
@@ -462,6 +462,19 @@ Eventos aleatórios
 
 Os eventos são raros, com cooldown, e servem para mostrar que o mundo não está vazio; o primeiro definido é o Pedido de Socorro. Regra de raridade (2026-12-09): no máximo 2 a 3 eventos por sessão do JNPC (configurável, área `events`), além do cooldown de cada evento. Longe, os sorteios usam a semente fixa da sessão, para a previsão do fim continuar igual ao cálculo de verdade. Cada evento deixa um registro para o Diário de Expedição. Decisões completas e ordem de desenvolvimento: `PROXIMOS_PASSOS.md`, seção da Fase 6.
 
+Diário de Expedição (Fase 6, evento 2, concluído em 2026-12-10)
+
+| Regra | Decisão |
+| O livro | Livro escrito do jogo, título "Diário de Expedição", autor = nome do jogador, com a marca interna da edição; só o JNPC escreve; cópias na bancada liberadas |
+| Forma | Um livro só, com as últimas sessões, a mais nova primeiro: a mais nova completa, as anteriores com uma página de resumo cada (padrão 5 sessões, `events.journal_sessions`; no máximo 100 páginas) |
+| Onde fica a história | Contadores no `.dat` do jogador (não o texto); o livro é refeito a cada login |
+| Edições | Só o Diário de edição mais alta do inventário é trocado, no mesmo espaço; sem Diário, um novo; o mod não procura nos baús |
+| Inventário cheio | O livro espera e é entregue quando abrir um espaço (a cada 5 s), com aviso no chat |
+| Sessão curta | Menos de 1 min (`events.journal_min_minutes`) não gera Diário novo |
+| Cabeçalho | `[data real] - Dia [N] Mc - [tempo fora]` (dia da saída; dia do mundo principal; tempo de servidor ligado) |
+| Texto | Português, primeira pessoa, bem-humorado; trechos do datapack `jnpc_journal` por parte e situação, com versões e lacunas; sorteio fixo por sessão; versão no singular (`.one`) para o número 1; sem IA |
+| Conteúdo | Tarefas, itens (os mais comuns, com nomes traduzíveis), blocos, monstros e animais, comida, depósitos, tempo longe, viagens, a última expedição em forma de aventura, eventos, árvore pela metade (com coordenadas), morte e os avisos do chat |
+
 Estrutura de cada evento
 
 | Campo | Descrição |
@@ -477,7 +490,7 @@ Lista de eventos
 
 | Evento | Resumo | Chance | Status |
 | Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Decidido (Fase 6, evento 1) |
-| Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Decidido (Fase 6, evento 2) |
+| Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Feito (Fase 6, evento 2, 2026-12-10) |
 | Mapa do tesouro | Em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade | A definir | Decidido (Fase 6, evento 3) |
 | Acampamento | Longe, à noite: menos lutas, recupera vida, gasta comida | A definir | Decidido (Fase 6, evento 4) |
 | Contratempos | Tempestade (o JNPC se abriga e pausa) e se perder (na ida e na volta, mais chance nas terras desconhecidas) | 5% | Decidido (Fase 6, evento 5) |
@@ -546,7 +559,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 5. Equilíbrio | Testes adiados: corte de todas as árvores do jogo base, ao vivo e longe, e a decisão das vinhas da selva com tesoura; perigo longe com morte e punição; mais testes contra jogadores reais | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Não testados no jogo: bloqueio dos Phantoms (jogador com 3 dias sem dormir); ME Chest do AE2 com célula; desgaste longe da arma, do arco e da armadura; jogador entrando com a bolsa cheia de drops; bolsa cheia no meio da árvore longe; correção do livro ao editar a expedição; login no meio da expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Decisões aceitas com observação: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe | Revisão | Atualizações futuras |
-| 6. Eventos | Avisar no Diário de Expedição a árvore grande que ficou pela metade; log gravado da expedição para o Diário | Espera a fase | Fase 6 (TODO(fase6)) |
+| 6. Eventos | Diário de Expedição, testes não feitos no fechamento do evento 2 (2026-12-10): morte do JNPC no Diário; Pedido de Socorro no Diário (com os nomes dos ajudantes); árvore grande pela metade na volta do "longe"; seção "Avisos"; tarefas seguir e caçar no texto; limite de 5 sessões e teto de 100 páginas; visual das páginas no cliente | Teste | A decidir com o usuário |
 | 6. Eventos | Pedido de Socorro, testes não feitos no fechamento do evento 1 (2026-12-10): situação A (encontro); abandono no meio da luta; jogador do JNPC entrando com 50% ou mais e com menos de 50% dos monstros mortos; expiração sem ninguém chegar; reinício no meio; dois ajudantes; ajudante offline na entrega; só com fogos e sem chifre nem fogos; revelação com distância de simulação baixa; capacetes de dia | Teste | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: emboscada mais rara de dia (hoje a frequência é a mesma da noite; sugestão: uma chave de config) | Revisão | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: curar o JNPC na emboscada (poção de cura do ajudante) pode "enganar" o bônus, como se ele não tivesse tomado o dano que tomou. O código soma cada golpe (`SosEvents.onLivingDamagePost`, `getHealthDamage`), então a cura em si não deveria apagar o dano; conferir no jogo e ver também o dano absorvido pelos corações de absorção (maçã dourada, poção de absorção), que hoje não conta (pedido do usuário, 2026-12-10) | Teste | Atualizações futuras |
@@ -590,7 +603,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Blocos de fungo e de verruga do Nether | Hoje "coletar" os ignora, porque o jogo não diz se foram gerados ou colocados. Criar uma forma de reconhecer os naturais (por exemplo, ligados a um caule do Nether natural) |
 | Replantio das plantas extras | Cacau, frutas doces e brilhantes, flor-tocha e jarro são colhidos sem replantio |
 | Comportamento com o Warden | Hoje o Warden está na tag jnpc_risk_ignored e não conta no perigo. Criar um comportamento próprio perto dele (silêncio, fuga, evitar a Cidade Ancestral) | Pedido na Fase 4 |
-| Expedição longa | Pelo menos 45 min de trabalho (e depois enquanto houver comida); sempre a última tarefa do livro; esvazia a bolsa no Baú de Expedição antes de sair; bolsa cheia encerra a expedição; recusada sem Baú de Expedição ou sem comida para 50 min; contada no Diário em forma de aventura, a partir de um log gravado da última expedição | Pedido na Fase 5 (a primeira versão da tarefa foi feita na Fase 5) |
+| Expedição longa | Pelo menos 45 min de trabalho (e depois enquanto houver comida); sempre a última tarefa do livro; esvazia a bolsa no Baú de Expedição antes de sair; bolsa cheia encerra a expedição; recusada sem Baú de Expedição ou sem comida para 50 min; contada no Diário em forma de aventura, a partir de um log gravado da última expedição (feito na Fase 6, evento 2) | Pedido na Fase 5 (a primeira versão da tarefa foi feita na Fase 5) |
 | Esvaziar a bolsa antes de tarefas longas | Antes de uma tarefa que leva para longe ou tende a encher a bolsa, guardar a bolsa no Baú de Expedição | Pedido na Fase 5 |
 | Safe Zones | Áreas marcadas pelo jogador em que o JNPC nunca quebra bloco | Pedido na Fase 5 |
 | Tarefas cotidianas de base | Fornalha, animais, pets, estantes, leite com biscoitos; primeiro só visual | Pedido na Fase 5; também a tarefa padrão "Stand By" |
@@ -600,6 +613,9 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Esconder-se do ghast | Construir paredes antes de revidar | Pedido na Fase 5 |
 | XP da bolsa como bolinhas | Para o Remendo agir no login | Pedido na Fase 5, a analisar |
 | Átrio de Expedição | Lugar onde o jogador deposita e edita o livro To Do List | Pedido na Fase 5; nome provisório |
+| Átrio do jogador | Bloco diferente do Átrio de Expedição: abre um hub no jogo para controlar o JNPC (inventário, o que ele usa, o que evita e outras funções, sem comandos) e guarda os registros do JNPC sem precisar do Diário no inventário | Pedido na Fase 6 (evento 2, 2026-12-10) |
+| Personalidade do JNPC | O jogador escolhe o tom em que o JNPC se comunica (cada tom = um conjunto próprio de trechos no datapack); hoje só o tom bem-humorado em primeira pessoa | Pedido na Fase 6 (evento 2, 2026-12-10) |
+| Diário em vários idiomas | Hoje os trechos são em português (o dono do servidor pode trocar o datapack); traduzir por cliente junto com o resto do mod | Decidido na Fase 6 (evento 2) |
 | ISH Core e API pública | Biblioteca com as partes reaproveitáveis e uma API para outros mods; fase própria depois da Fase 7 | Decidido na Fase 5; código novo já nasce em arquivos separados |
 | Lista de bloqueio configurável | Blocos que o JNPC nunca quebra, por datapack ou config (por padrão, blocos com BlockEntity e blocos especiais) | Entrega da Fase 5 adiada; ver "Acompanhamento das fases" |
 | Baú duplo construído pelo JNPC | O JNPC monta um baú duplo próprio quando o Baú de Expedição enche (madeira dos baús perto de uma bancada) | Entrega da Fase 5 adiada; hoje os baús temporários cobrem o caso |

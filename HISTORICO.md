@@ -533,6 +533,30 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o mundo foi apagado e gerado de novo; antes de os clientes entrarem, o spawn foi posto numa planície (`locate biome` e `setworldspawn`, conferindo que não era água). Os jogadores de teste são postos no modo sobrevivência pelo console.
 **Lição:** para gravar, prepare o cenário antes de ligar a câmera: lugar fácil de andar, modo de jogo conferido e o chat sem avisos de comando.
 
+### O Thaumaturge derrubando o servidor no fim de uma expedição
+**Problema:** no teste do Diário de Expedição, o servidor caiu quando o JNPC longe terminou a expedição e voltou ao mundo.
+**Causa:** a conta longe roda no nascimento do JNPC, **antes** de ele ter conexão. Ela dispara o evento `BreakSpeed` (para os mods mudarem a velocidade de mineração), e o Thaumaturge, instalado depois dos testes da Fase 5, supõe que todo jogador tem conexão: `NullPointerException` dentro do evento, e o NeoForge passa o erro adiante.
+**Solução:** `FarEvents.breakSpeed` segura o erro, usa a velocidade sem o evento e escreve um aviso no log uma vez por execução.
+**Lição:** um evento disparado de forma "artificial" (fora do caminho normal do jogo) precisa aguentar mods que supõem o caminho normal. Mod novo no pacote = repetir os testes do que já passou.
+
+### A expedição "interrompida" que tinha voltado para casa
+**Problema:** o Diário contou que a aventura terminou no meio, mas o JNPC tinha acabado a expedição e voltado para casa.
+**Causa:** a chegada em casa era anotada só no mundo (`ExpeditionBehavior.finishReturn`). Sem ninguém perto, o JNPC chega em casa como dados e esse código não roda; no login, o log ainda estava "em andamento" e virou "interrompida".
+**Solução:** no login, uma expedição que já estava voltando (`RETURNING`) é anotada como "em casa" (`ExpeditionPlaces.onOwnerLogin`).
+**Lição:** tudo que acontece "no mundo" tem um caminho paralelo "em dados". Um registro novo precisa ser ligado nos dois.
+
+### "1 monstros" e a página que só tinha um título
+**Problema:** o Diário escrevia "1 monstros acharam que eu era o jantar" e gastava uma página inteira só com o título "Sessões anteriores".
+**Causa:** os trechos foram escritos no plural; e cada resumo abria uma página nova logo depois da página do título.
+**Solução:** versão no singular por chave (`<chave>.one`, usada quando o número é 1) e o título na mesma página do primeiro resumo.
+**Lição:** texto montado de pedaços precisa ser lido no resultado final, com números pequenos (0 e 1), não só no arquivo de trechos.
+
+### Sessões de teste curtas demais
+**Problema:** no teste da árvore pela metade, a sessão do Bob foi descartada ("shorter than the minimum") e nada apareceu no Diário.
+**Causa:** o cliente de teste passou a abrir em ~50 s, abaixo do mínimo de 1 min de sessão (`events.journal_min_minutes`).
+**Solução:** esperar uns 20 s antes de abrir o cliente de novo. A regra ficou como está (foi decisão do usuário).
+**Lição:** quando uma regra tem um mínimo de tempo, o roteiro de teste precisa respeitá-lo; senão o teste prova a regra do mínimo, não a funcionalidade.
+
 ---
 
 ## Lições gerais

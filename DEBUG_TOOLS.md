@@ -2,7 +2,7 @@
 
 Este arquivo reúne **todas as ferramentas de debug e teste** que existem hoje no mod e no repositório. Nenhuma delas faz parte da experiência normal do jogador: servem para testar o JNPC sem esperar horas, ver o que ele faz quando está longe e reproduzir situações difíceis.
 
-Situação em 2026-12-09 (branch `neoforge-fase6`). Ao criar uma ferramenta nova, acrescente-a aqui.
+Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova, acrescente-a aqui.
 
 | Ferramenta | Onde fica | Para quê |
 |---|---|---|
@@ -93,7 +93,8 @@ Situação em 2026-12-09 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 |---|---|
 | `/ish debug sos <jogador> meet` | Força um **Pedido de Socorro, situação A**, no JNPC que está no mundo, sem a chance e sem as regras comuns. A emboscada aparece quando um jogador real chega à distância de revelação. |
 | `/ish debug sos <jogador> far [alvo]` | Força um **Pedido de Socorro, situação B**, no JNPC que está longe (em dados), perto do jogador `alvo` (ou de quem digitou). |
-| `/ish debug event <número> [jogador]` | Força o evento de número N (ordem de criação da Fase 6) **perto de quem digitou**; use no jogo. Hoje só existe o 1, o Pedido de Socorro: nasce na situação B com o JNPC dado, ou, sem nome, com o primeiro JNPC longe que não seja o seu. Para gravar vídeos: no sucesso fica calado e zera o seu cooldown de ajudante (a recompensa sempre aparece). Até 2026-12-09 era `/ish event`. |
+| `/ish debug journal` | Monta de novo o **Diário de Expedição** de quem digitou, pelo histórico gravado, e o entrega como no login (troca a edição mais alta ou dá um novo; inventário cheio = pendente). Precisa de pelo menos uma sessão de JNPC registrada. Do console: `execute as <jogador> run ish debug journal`. |
+| `/ish debug event <número> [jogador]` | Força o evento de número N (ordem de criação da Fase 6) **perto de quem digitou**; use no jogo. O 2 (Diário de Expedição) é o mesmo que `/ish debug journal`. O 1, o Pedido de Socorro: nasce na situação B com o JNPC dado, ou, sem nome, com o primeiro JNPC longe que não seja o seu. Para gravar vídeos: no sucesso fica calado e zera o seu cooldown de ajudante (a recompensa sempre aparece). Até 2026-12-09 era `/ish event`. |
 
 ---
 
