@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, concluído em 2026-12-10; próximo: evento 2, Diário de Expedição), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, concluído em 2026-12-10; em andamento: evento 2, Diário de Expedição, decisões e plano em 2026-12-10), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -132,7 +132,36 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 - Livro com o relato da sessão, entregue ao jogador quando ele entra. **Só o JNPC escreve nele**; o jogador só lê (pedido do usuário: "como o livro e pena, mas que só o JNPC possa editar").
 - Proposta de Claude: agora, um livro escrito do jogo (já abre só para leitura), reescrito a cada login; na Fase 7, um item próprio com a cara de livro e pena e tela própria.
 - Matéria-prima: **registro gravado da sessão** (contadores no `.dat`: tempo fora, tarefas, itens por tipo, monstros, comida, depósitos, viagens, morte, eventos), **log gravado da última expedição** (sobrescrito pela seguinte; `TODO(fase6)` em `ExpeditionBehavior`), **árvore grande pela metade** com as coordenadas (o `TreeCut` é lido antes de o login apagá-lo; `TODO(fase6)` em `FarCatchUp`) e a **expedição contada em forma de aventura** (trechos de datapack escolhidos pelos fatos, com variações; sem IA).
-- A confirmar no chat do evento: um livro reescrito a cada login ou acumulando sessões; inventário cheio; tradução (pt_br e en_us) ou português fixo; se os avisos do chat (`OwnerNotices`) também entram no livro.
+- ~~A confirmar no chat do evento~~: respondido em 2026-12-10 (lista abaixo).
+
+#### Respostas do usuário às perguntas "A confirmar" (2026-12-10)
+
+1. **Um livro só, que acumula as últimas sessões** (forma C), a mais nova primeiro. A sessão mais nova aparece completa; as anteriores, com uma página de resumo cada (o livro escrito do jogo aceita no máximo 100 páginas). Padrão: 5 sessões (`events.journal_sessions`). O mod **não guarda o livro pronto**: guarda contadores de cada sessão no `.dat` do jogador e **refaz o livro a cada login** (livro perdido = nada da história perdido; texto novo do datapack já vale nos livros seguintes).
+2. **Edições:** cada Diário leva o número da edição (contagem de sessões, linha "Edição nº N" embaixo do título). No login, só o Diário de **edição mais alta** do inventário é trocado pelo novo, no mesmo espaço; os outros ficam como edições antigas (lembrança). Sem Diário no inventário, o jogador recebe um novo (o mod não procura o livro nos baús do mundo).
+3. **Inventário cheio:** o Diário fica guardado e é entregue quando abrir um espaço (conferência a cada 5 s com o jogador online), com um aviso no chat. Nunca jogado no chão nem num baú de sobra.
+4. **Português**, com os textos num datapack novo (`jnpc_journal`, no formato do `jnpc_messages`); o dono do servidor pode trocá-los por outro idioma. Tradução por cliente: "Atualizações futuras", junto com o resto do mod.
+5. **Avisos do chat (`OwnerNotices`) nos dois lugares:** o chat continua como hoje e o Diário ganha uma seção "Avisos" com os mesmos textos (copiados antes de o login apagá-los).
+6. **Sessão curta:** menos de 1 min de JNPC não gera Diário novo (`events.journal_min_minutes`); o livro anterior fica como está.
+7. **Aventura só para a última expedição** (viagem, lugar, lutas, achados, volta); o resto da sessão (patrulha, mineração, coleta, caça) vira um resumo em frases; o Pedido de Socorro e a morte do JNPC têm trechos próprios. Quando a sessão envelhece, a expedição vira uma linha no resumo dela.
+8. **O livro:** livro escrito do jogo, título "Diário de Expedição", autor = nome do jogador, marca interna para o mod reconhecê-lo; cópias na bancada liberadas (copiar não edita).
+9. **Morte do JNPC:** o Diário é entregue normalmente e conta a morte (onde, para quem, o que se perdeu); o aviso do chat continua.
+10. **Tom:** o JNPC escreve em **primeira pessoa, bem-humorado**, como as falas do `jnpc_messages`; os números ficam dentro das frases.
+11. **Como o texto é gerado (sem IA):** trechos prontos no datapack, por partes (abertura, viagem, lugar, trabalho, lutas, achados, eventos, volta, despedida), cada parte com situações (ex.: nenhuma luta, poucas, muitas) e várias versões com lacunas (`{count}`, `{mob}`, `{place}`, `{x} {y} {z}`). Partes sem nada a contar são puladas. **O sorteio é fixo por sessão** (semente gravada), para a mesma sessão ser contada sempre com as mesmas palavras.
+12. **Cabeçalho de cada sessão:** `[data real] - [data Minecraft] Mc - [tempo fora]`, ex.: "10/12/2026 - Dia 37 Mc - 3 h 12 min fora". Data real = dia da saída (relógio do servidor); dia Minecraft = dia do mundo principal na saída (24 000 ticks por dia, começando no Dia 1); tempo fora = tempo de servidor ligado, do logout ao login.
+
+**Para "Atualizações futuras" (pedidos do usuário, 2026-12-10; levar ao `DESIGN.md` no fechamento):**
+- **Átrio do jogador:** bloco **diferente** do Átrio de Expedição; abre um hub no jogo para controlar o JNPC (inventário, o que ele usa, o que evita e outras funções, sem comandos) e guarda os registros do JNPC sem precisar do livro no inventário.
+- **Personalidade do JNPC:** o jogador escolhe o tom em que o JNPC se comunica (cada tom = um conjunto próprio de trechos no datapack). Por enquanto, só o tom bem-humorado em primeira pessoa.
+
+#### Plano do evento 2 (um commit por etapa; confirmado em 2026-12-10)
+
+1. Registro das decisões (este texto).
+2. Registro gravado da sessão: contadores no `.dat` (tempo fora, tarefas, itens por tipo, monstros, comida, depósitos, viagens, morte, eventos; os tipos mais frequentes e o resto em "outros"), semente, data real e dia Minecraft; alimentado ao vivo e pela conta longe; histórico das últimas sessões.
+3. Log gravado da última expedição (`TODO(fase6)` do `ExpeditionBehavior`), sobrescrito pela seguinte.
+4. Árvore pela metade (`TreeCut` lido antes de o login apagá-lo; árvore grande do `FarCatchUp`) e cópia dos avisos do `OwnerNotices`.
+5. Trechos em datapack (`jnpc_journal`) e o leitor.
+6. Montagem e entrega do livro (edições, inventário cheio, sessão curta) e o comando `/ish debug journal`.
+7. Testes (ao vivo, longe, expedição completa, árvore pela metade, inventário cheio, duas edições) e fechamento.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
