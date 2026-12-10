@@ -167,15 +167,35 @@ public final class ExpeditionPlaces {
 		// para as áreas de dragão). Conta se o jogador está DENTRO da caixa da estrutura.
 		Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		for (StructureStart start : level.structureManager().startsForStructure(ChunkPos.containing(pos), structure -> true)) {
-			if (!start.getBoundingBox().isInside(pos)) {
+			BoundingBox box = currentBox(start);
+			if (!box.isInside(pos)) {
 				continue;
 			}
 			Holder<Structure> holder = registry.wrapAsHolder(start.getStructure());
 			Identifier id = registry.getKey(start.getStructure());
 			if (id != null && !holder.is(IGNORED_STRUCTURES)) {
-				unlock(player, ExpeditionPlace.STRUCTURE, id, start.getBoundingBox());
+				unlock(player, ExpeditionPlace.STRUCTURE, id, box);
 			}
 		}
+	}
+
+	/**
+	 * A caixa ATUAL de uma estrutura: a união das caixas das peças dela.
+	 *
+	 * <p>ARMADILHA (achada no teste do Mapa do tesouro, 2026-12-10): naufrágios e ruínas do oceano nascem
+	 * numa altura provisória e só descem até o fundo do mar (ou a praia) quando o chunk é montado
+	 * (postProcess das peças, que atualiza a caixa de cada peça). Mas StructureStart.getBoundingBox() guarda
+	 * a caixa calculada da primeira vez, ainda na altura provisória (um naufrágio do fundo do mar em y 57-62
+	 * tinha a caixa guardada perto de y 95). Com ela, o jogador dentro do navio não desbloqueava o lugar, e
+	 * a foto saía sem os baús. As caixas das peças estão certas (é o que o jogo usa para dizer "você está
+	 * nesta estrutura").
+	 *
+	 * @param start a estrutura
+	 * @return a união das caixas das peças (ou a caixa guardada, se a estrutura não tem peças)
+	 */
+	static BoundingBox currentBox(StructureStart start) {
+		return BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(net.minecraft.world.level.levelgen.structure.StructurePiece::getBoundingBox)
+				.toList()).orElseGet(start::getBoundingBox);
 	}
 
 	/**

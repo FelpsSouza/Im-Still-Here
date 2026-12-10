@@ -569,6 +569,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o tesouro mais perto de cada lugar fica guardado depois da primeira busca; o complemento do evento não busca de novo um lugar já conhecido. A busca dos baús do jogo continua (é a mesma que o jogo faz quando um jogador abre o baú), no máximo uma vez a cada 24 h por lugar.
 **Lição:** "pode ser lento" vira número antes do código: um comando de teste que mede o tempo resolveu a dúvida em minutos.
 
+### Naufrágios no fundo do mar que nunca eram desbloqueados
+**Problema:** no teste do evento 3, o jogador ficou dentro de um naufrágio no fundo do oceano e o lugar não era desbloqueado; só foi, sem nenhum baú na foto, com o jogador **no ar**, em y 95. O naufrágio encalhado também saiu só com um dos baús.
+**Causa:** naufrágios e ruínas do oceano nascem numa altura provisória e só descem até o fundo (ou a praia) quando o chunk é montado. As peças atualizam a própria caixa nessa hora, mas `StructureStart.getBoundingBox()` guarda a caixa calculada da primeira vez, ainda na altura provisória. O `ExpeditionPlaces` usava essa caixa para o "jogador está dentro" e para procurar os baús.
+**Solução:** `ExpeditionPlaces.currentBox`: a união das caixas das peças (o que o próprio jogo usa no predicado de estrutura). Achado com o predicado `location_check` do jogo varrendo uma grade de pontos pelo console.
+**Lição:** uma caixa "guardada" pode ficar velha. Quando algo do jogo diz que você está numa estrutura e o mod discorda, compare as duas fontes (aqui, a caixa da estrutura e as caixas das peças).
+
 ---
 
 ## Lições gerais
