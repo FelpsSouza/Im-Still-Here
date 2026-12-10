@@ -510,6 +510,14 @@ public final class IStillHereCommand {
 			// Mapa do tesouro: sem nome, só a medição da busca; com nome, o caminho completo.
 			return jnpcName == null ? debugTreasureMapHere(source, player) : debugTreasureMap(source, jnpcName);
 		}
+		if (number == 4) {
+			// Acampamento: força na próxima noite da conta longe (precisa do nome do jogador do JNPC).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 4 <jogador> (o JNPC que vai acampar)."));
+				return 0;
+			}
+			return debugCamp(source, jnpcName);
+		}
 		if (number != 1) {
 			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
 			return 0;
@@ -559,6 +567,34 @@ public final class IStillHereCommand {
 		int distance = (int) Math.round(Math.sqrt(player.blockPosition().distToLowCornerSqr(treasure.getX(), player.getY(), treasure.getZ())));
 		source.sendSuccess(() -> Component.literal("Mapa do tesouro: X " + treasure.getX() + ", Z " + treasure.getZ() + " (a " + distance
 				+ " blocos). Busca: " + time + "."), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 4 &lt;jogador&gt;: força o Acampamento na próxima noite da conta longe, pulando a
+	 * chance, o cooldown e o teto (CampEvent.force). Continuam valendo as condições do lugar: tarefa
+	 * expedição, trabalhando no lugar, dimensão com dia e noite e comida no inventário. O acampamento forçado
+	 * não conta para o teto nem para o cooldown, mas deixa o registro para o Diário.
+	 *
+	 * <p>Com o JNPC já longe, vale para a sessão longe atual: a previsão do fim foi feita antes e não sabia do
+	 * acampamento (a volta pode sair um pouco diferente da prevista; é só um teste). Com o JNPC no mundo,
+	 * vale para a próxima saída para longe, que já o inclui na previsão. O resultado sai no log e no radar.
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC
+	 */
+	private static int debugCamp(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC para " + jnpcName + "."));
+			return 0;
+		}
+		dev.istillhere.event.CampEvent.force(source.getServer(), record.get());
+		boolean far = record.get().farPos().isPresent();
+		source.sendSuccess(() -> Component.literal("Acampamento forçado para o JNPC de " + jnpcName + (far
+				? ": vale para a sessão longe atual (na próxima noite de trabalho da expedição; resultado na volta, no log)."
+				: ": vale para a próxima saída para longe (na próxima noite de trabalho da expedição; previsão no radar).")), false);
 		return 1;
 	}
 
