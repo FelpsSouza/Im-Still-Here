@@ -498,6 +498,15 @@ public final class IStillHereCommand {
 	private static int forceEvent(CommandContext<CommandSourceStack> context, @Nullable String jnpcName) {
 		CommandSourceStack source = context.getSource();
 		int number = IntegerArgumentType.getInteger(context, EVENT_NUMBER_ARGUMENT);
+		if (number == 4) {
+			// Acampamento: força na próxima noite da conta longe (precisa do nome do jogador do JNPC). Vem antes
+			// da checagem de jogador: o acampamento não nasce perto de quem digita, então vale também no console.
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 4 <jogador> (o JNPC que vai acampar)."));
+				return 0;
+			}
+			return debugCamp(source, jnpcName);
+		}
 		ServerPlayer player = source.getPlayer();
 		if (player == null || player instanceof JnpcPlayer) {
 			source.sendFailure(Component.literal("Use este comando no jogo (o evento nasce perto de quem digita)."));
@@ -509,14 +518,6 @@ public final class IStillHereCommand {
 		if (number == 3) {
 			// Mapa do tesouro: sem nome, só a medição da busca; com nome, o caminho completo.
 			return jnpcName == null ? debugTreasureMapHere(source, player) : debugTreasureMap(source, jnpcName);
-		}
-		if (number == 4) {
-			// Acampamento: força na próxima noite da conta longe (precisa do nome do jogador do JNPC).
-			if (jnpcName == null) {
-				source.sendFailure(Component.literal("Use /ish debug event 4 <jogador> (o JNPC que vai acampar)."));
-				return 0;
-			}
-			return debugCamp(source, jnpcName);
 		}
 		if (number != 1) {
 			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
