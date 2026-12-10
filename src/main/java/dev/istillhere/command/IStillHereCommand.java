@@ -506,10 +506,10 @@ public final class IStillHereCommand {
 		if (number == 2) {
 			return debugJournal(source); // Diário de Expedição: o livro de quem digitou, montado de novo
 		}
-		if (number == 3 && jnpcName == null) {
-			return debugTreasureMapHere(source, player); // Mapa do tesouro: só a medição da busca
+		if (number == 3) {
+			// Mapa do tesouro: sem nome, só a medição da busca; com nome, o caminho completo.
+			return jnpcName == null ? debugTreasureMapHere(source, player) : debugTreasureMap(source, jnpcName);
 		}
-		// TODO(fase6): /ish debug event 3 <jogador>, o caminho completo do Mapa do tesouro (etapa 6 do evento 3).
 		if (number != 1) {
 			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
 			return 0;
@@ -559,6 +559,51 @@ public final class IStillHereCommand {
 		int distance = (int) Math.round(Math.sqrt(player.blockPosition().distToLowCornerSqr(treasure.getX(), player.getY(), treasure.getZ())));
 		source.sendSuccess(() -> Component.literal("Mapa do tesouro: X " + treasure.getX() + ", Z " + treasure.getZ() + " (a " + distance
 				+ " blocos). Busca: " + time + "."), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 3 &lt;jogador&gt;: o caminho completo do Mapa do tesouro (complemento), pulando a
+	 * chance, o cooldown e o teto. Com o JNPC no mundo, o mapa sai na hora e o chat mostra o lugar, o
+	 * tesouro, o tempo da busca e se ele era repetido. Com o JNPC longe (só dados), o .dat dele não está
+	 * carregado: o mapa sai na próxima conta longe (volta ao mundo ou login), e o resultado vai para o log.
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se deu certo (ou ficou marcado), 0 se não
+	 */
+	private static int debugTreasureMap(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC para " + jnpcName + "."));
+			return 0;
+		}
+		if (record.get().isFar()) {
+			dev.istillhere.event.TreasureMaps.forceNextFarRoll(record.get().uuid());
+			source.sendSuccess(() -> Component.literal("JNPC de " + jnpcName + " está longe: o mapa sai na próxima conta longe "
+					+ "(quando ele voltar ao mundo ou o jogador entrar), se ele estiver numa expedição a naufrágio ou ruína. Resultado no log."), false);
+			return 1;
+		}
+		if (!(source.getServer().getPlayerList().getPlayer(record.get().uuid()) instanceof JnpcPlayer jnpc)) {
+			source.sendFailure(Component.literal("Nenhum JNPC no mundo para " + jnpcName + "."));
+			return 0;
+		}
+		Optional<dev.istillhere.event.TreasureMaps.Delivery> delivery = dev.istillhere.event.TreasureMaps.forceNow(jnpc, record.get());
+		if (delivery.isEmpty()) {
+			source.sendFailure(Component.literal(jnpcName + " não está numa expedição a naufrágio ou ruína do oceano."));
+			return 0;
+		}
+		dev.istillhere.event.TreasureMaps.Found found = delivery.get().found();
+		String time = String.format(java.util.Locale.ROOT, "%.1f ms", found.millis());
+		String place = dev.istillhere.event.TreasureMaps.expeditionPlace(jnpc).map(pos -> pos.pos().toShortString()).orElse("?");
+		if (found.treasure() == null) {
+			source.sendFailure(Component.literal("Nenhum tesouro perto do lugar (" + place + "; busca de " + time + "). Nenhum mapa entregue."));
+			return 0;
+		}
+		BlockPos treasure = found.treasure();
+		source.sendSuccess(() -> Component.literal("Mapa do tesouro para " + jnpcName + ": lugar " + place + ", tesouro em X " + treasure.getX()
+				+ ", Z " + treasure.getZ() + ", busca de " + time + (delivery.get().repeated() ? ", REPETIDO (entregue por ser teste)" : ", novo")
+				+ ", " + delivery.get().items() + " item(ns) na bolsa."), false);
 		return 1;
 	}
 

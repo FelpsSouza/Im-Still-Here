@@ -52,6 +52,7 @@ import dev.istillhere.data.ModAttachments;
 import dev.istillhere.data.TreasureMapMemory;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -99,6 +100,13 @@ public final class TreasureMaps {
 
 	/** Como o mapa veio: achado pelo complemento (parte 2, o evento). Trecho "event.treasure_map.found". */
 	public static final String OUTCOME_FOUND = "found";
+
+	/**
+	 * JNPCs longe com o complemento forçado pelo comando de teste (forceNextFarRoll). Só na memória: um
+	 * teste não precisa sobreviver a um reinício. Conjunto seguro para threads por precaução (o comando e
+	 * a conta longe rodam no fio do servidor, mas não custa nada).
+	 */
+	private static final java.util.Set<UUID> FORCED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/** Ticks de jogo por hora (20 por segundo x 3600). */
 	private static final double TICKS_PER_HOUR = 20.0 * 3600.0;
@@ -236,57 +244,142 @@ public final class TreasureMaps {
 	 * semente da sessão; (5) tesouro guardado do lugar (evita a busca); (6) busca pela loot table; (7) só
 	 * com tesouro novo: conta o evento (teto e cooldown), guarda o tesouro e põe o mapa na bolsa.
 	 *
+	 * <p>FORÇADO (/ish debug event 3 &lt;jogador&gt; com o JNPC longe): os passos 1 (só o "já resolvido"),
+	 * 3, 4 e 5 são pulados, o mapa repetido também é entregue e o evento não conta para o teto nem para o
+	 * cooldown (para não atrapalhar os testes seguintes).
+	 *
 	 * @param player quem recebe (o JNPC ou o jogador real no login: o mesmo .dat)
 	 * @param record a ficha da sessão longe (dá a sessão, a semente e o depósito)
 	 * @return quantos itens entraram na bolsa (0 se o evento não aconteceu)
 	 */
 	public static int rollComplement(ServerPlayer player, JnpcRecord record) {
+		boolean forced = FORCED.remove(record.uuid());
 		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
-		if (!state.active() || state.mapRolled() || state.place().isEmpty()) {
+		Optional<ServerLevel> level = treasureLevel(player);
+		if (level.isEmpty() || (state.mapRolled() && !forced)) {
+			if (forced) {
+				IStillHere.LOGGER.info("Forced treasure map for {}: not on an expedition to a shipwreck or ocean ruin", player.getPlainTextName());
+			}
 			return 0;
 		}
 		ExpeditionPlace place = state.place().get();
 		var server = player.level().getServer();
-		ServerLevel level = server.getLevel(place.pos().dimension());
-		if (!place.isStructure() || level == null || !isTreasurePlace(level, place.id())) {
-			return 0;
-		}
 		player.setData(ModAttachments.EXPEDITION_STATE, state.withMapRolled());
 		long now = server.overworld().getGameTime();
-		if (!EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_TREASURE_MAP_ENABLED.get(), 1, now)) {
-			return 0;
-		}
 		// Semente fixa da sessão longe (a mesma conta do FarCombat), com o sal deste evento.
 		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
 		RandomSource random = RandomSource.create(seed);
-		if (random.nextDouble() >= IStillHereConfig.EVENTS_TREASURE_MAP_CHANCE.get()) {
-			IStillHere.LOGGER.info("Treasure map event for {}: not this expedition (chance)", player.getPlainTextName());
-			return 0;
+		if (!forced) {
+			if (!EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_TREASURE_MAP_ENABLED.get(), 1, now)) {
+				return 0;
+			}
+			if (random.nextDouble() >= IStillHereConfig.EVENTS_TREASURE_MAP_CHANCE.get()) {
+				IStillHere.LOGGER.info("Treasure map event for {}: not this expedition (chance)", player.getPlainTextName());
+				return 0;
+			}
+			TreasureMapMemory memory = player.getData(ModAttachments.TREASURE_MAPS);
+			Optional<Optional<GlobalPos>> known = memory.treasureOf(place.pos());
+			if (known.isPresent() && (known.get().isEmpty() || memory.isMapped(known.get().get()))) {
+				IStillHere.LOGGER.info("Treasure map event for {}: the treasure near {} is {} (no search)", player.getPlainTextName(),
+						place.id(), known.get().isEmpty() ? "out of range" : "already mapped");
+				return 0;
+			}
 		}
-		TreasureMapMemory memory = player.getData(ModAttachments.TREASURE_MAPS);
-		Optional<Optional<GlobalPos>> known = memory.treasureOf(place.pos());
-		if (known.isPresent() && (known.get().isEmpty() || memory.isMapped(known.get().get()))) {
-			IStillHere.LOGGER.info("Treasure map event for {}: the treasure near {} is {} (no search)", player.getPlainTextName(),
-					place.id(), known.get().isEmpty() ? "out of range" : "already mapped");
-			return 0;
+		Delivery delivery = deliver(player, record, level.get(), place, random.nextLong(), forced);
+		if (delivery.items() > 0 && !forced) {
+			long cooldown = (long) (IStillHereConfig.EVENTS_TREASURE_MAP_COOLDOWN_HOURS.get() * TICKS_PER_HOUR);
+			EventRules.markStarted(server, record, EVENT_ID, now + cooldown);
 		}
-		Found found = roll(level, Vec3.atCenterOf(place.pos().pos()), player.getLuck(), random.nextLong());
+		return delivery.items();
+	}
+
+	/**
+	 * O resultado de uma entrega do complemento (para o log e para o comando de teste).
+	 *
+	 * @param found    o sorteio (itens, tesouro, tempo)
+	 * @param repeated {@code true} se o tesouro já tinha sido mapeado para o jogador
+	 * @param items    quantos itens entraram na bolsa (0 se nenhum mapa foi entregue)
+	 */
+	public record Delivery(Found found, boolean repeated, int items) {
+	}
+
+	/**
+	 * Faz o mapa a partir do lugar (busca pela loot table), guarda o tesouro do lugar e, se o tesouro é
+	 * novo (ou se é um teste forçado), guarda-o como mapeado, põe o mapa na bolsa e avisa (announce).
+	 * Busca sem tesouro: nada entra na bolsa (o "mapa vazio comum" da função do jogo fica de fora).
+	 *
+	 * @param player quem recebe
+	 * @param record a ficha da sessão
+	 * @param level  a dimensão do lugar
+	 * @param place  o lugar da expedição
+	 * @param seed   a semente do sorteio da loot table
+	 * @param forced {@code true} num teste forçado: o mapa repetido também é entregue
+	 * @return a entrega
+	 */
+	private static Delivery deliver(ServerPlayer player, JnpcRecord record, ServerLevel level, ExpeditionPlace place, long seed, boolean forced) {
+		Found found = roll(level, Vec3.atCenterOf(place.pos().pos()), player.getLuck(), seed);
 		Optional<GlobalPos> treasure = Optional.ofNullable(found.treasure()).map(pos -> GlobalPos.of(level.dimension(), pos));
-		memory = memory.withPlace(place.pos(), treasure);
-		if (treasure.isEmpty() || memory.isMapped(treasure.get())) {
+		TreasureMapMemory memory = player.getData(ModAttachments.TREASURE_MAPS).withPlace(place.pos(), treasure);
+		boolean repeated = treasure.isPresent() && memory.isMapped(treasure.get());
+		if (treasure.isEmpty() || (repeated && !forced)) {
 			player.setData(ModAttachments.TREASURE_MAPS, memory);
 			IStillHere.LOGGER.info("Treasure map event for {}: {} (no map, nothing counted)", player.getPlainTextName(),
 					treasure.isEmpty() ? "no treasure in range" : "treasure already mapped");
-			return 0; // os itens sorteados (um mapa vazio ou repetido) ficam de fora
+			return new Delivery(found, repeated, 0); // os itens sorteados (um mapa vazio ou repetido) ficam de fora
 		}
 		player.setData(ModAttachments.TREASURE_MAPS, memory.withMapped(treasure.get()));
-		long cooldown = (long) (IStillHereConfig.EVENTS_TREASURE_MAP_COOLDOWN_HOURS.get() * TICKS_PER_HOUR);
-		EventRules.markStarted(server, record, EVENT_ID, now + cooldown);
-		int items = dev.istillhere.jnpc.FarWork.putInBag(player, record, new java.util.ArrayList<>(found.items()));
-		IStillHere.LOGGER.info("Treasure map event for {}: found a map near {} to the treasure at {} ({} item(s) in the bag)",
-				player.getPlainTextName(), place.id(), treasure.get().pos(), Math.max(items, 0));
+		int items = Math.max(dev.istillhere.jnpc.FarWork.putInBag(player, record, new java.util.ArrayList<>(found.items())), 0);
+		IStillHere.LOGGER.info("Treasure map event for {}{}: found a map near {} to the treasure at {} ({} item(s) in the bag{})",
+				player.getPlainTextName(), forced ? " (forced)" : "", place.id(), treasure.get().pos(), items, repeated ? ", repeated" : "");
 		announce(player, record, OUTCOME_FOUND, treasure.get().pos());
-		return Math.max(items, 0);
+		return new Delivery(found, repeated, items);
+	}
+
+	/**
+	 * A dimensão do lugar da expedição em curso, se o lugar vale para o complemento (estrutura da tag
+	 * {@link #PLACES}).
+	 *
+	 * @param player o jogador (o .dat com a expedição)
+	 * @return a dimensão, ou vazio sem expedição, sem lugar ou num lugar que não vale
+	 */
+	private static Optional<ServerLevel> treasureLevel(ServerPlayer player) {
+		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
+		if (!state.active() || state.place().isEmpty() || !state.place().get().isStructure()) {
+			return Optional.empty();
+		}
+		ExpeditionPlace place = state.place().get();
+		ServerLevel level = player.level().getServer().getLevel(place.pos().dimension());
+		return level != null && isTreasurePlace(level, place.id()) ? Optional.of(level) : Optional.empty();
+	}
+
+	/**
+	 * /ish debug event 3 &lt;jogador&gt; com o JNPC NO MUNDO: faz o mapa agora, a partir do lugar da
+	 * expedição, e o põe na bolsa, com o registro e o aviso. Pula chance, cooldown e teto; o mapa repetido
+	 * também é entregue; não conta para o teto nem para o cooldown.
+	 *
+	 * @param jnpc   o JNPC (no mundo)
+	 * @param record a ficha dele
+	 * @return a entrega, ou vazio se ele não está numa expedição a naufrágio ou ruína
+	 */
+	public static Optional<Delivery> forceNow(ServerPlayer jnpc, JnpcRecord record) {
+		Optional<ServerLevel> level = treasureLevel(jnpc);
+		if (level.isEmpty()) {
+			return Optional.empty();
+		}
+		ExpeditionState state = jnpc.getData(ModAttachments.EXPEDITION_STATE);
+		jnpc.setData(ModAttachments.EXPEDITION_STATE, state.withMapRolled());
+		return Optional.of(deliver(jnpc, record, level.get(), state.place().get(), System.nanoTime(), true));
+	}
+
+	/**
+	 * /ish debug event 3 &lt;jogador&gt; com o JNPC LONGE (só dados): o .dat dele não está carregado, então o
+	 * mapa sai na próxima conta longe (volta ao mundo ou login do jogador), forçado. Fica só na memória
+	 * (um reinício do servidor desfaz).
+	 *
+	 * @param uuid o UUID do jogador do JNPC
+	 */
+	public static void forceNextFarRoll(UUID uuid) {
+		FORCED.add(uuid);
 	}
 
 	/**
