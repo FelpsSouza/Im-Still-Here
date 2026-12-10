@@ -77,9 +77,15 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	/** Motivo (Pedido de Socorro): aviso ao ajudante quando ele recebe a recompensa. */
 	public static final String SOS_REWARD = "sos_reward";
 
+	/**
+	 * Motivo (Mapa do tesouro, Fase 6, evento 3): aviso ao jogador de que o JNPC trouxe um mapa do tesouro.
+	 * Lacunas: {place} (o lugar da expedição), {x} e {z} (o tesouro).
+	 */
+	public static final String TREASURE_MAP_NOTICE = "treasure_map_notice";
+
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
 	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
-			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD);
+			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE);
 
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";

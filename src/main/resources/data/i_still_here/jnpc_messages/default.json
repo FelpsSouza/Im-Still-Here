@@ -51,6 +51,9 @@
     ],
     "sos_reward": [
       "Como agradecimento por ajudar {jnpc}, você recebeu uma recompensa."
+    ],
+    "treasure_map_notice": [
+      "Seu personagem trouxe da expedição ({place}) um mapa do tesouro: o X fica perto de {x}, {z}. O mapa está na bolsa."
     ]
   }
 }

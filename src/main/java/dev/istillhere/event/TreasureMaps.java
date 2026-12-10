@@ -94,6 +94,12 @@ public final class TreasureMaps {
 	 */
 	private static final long SEED_SALT = 0x7EA5_0E3A_9D1BL;
 
+	/** Como o mapa veio, no registro do Diário: de um baú da estrutura (parte 1). Trecho "event.treasure_map.chest". */
+	public static final String OUTCOME_CHEST = "chest";
+
+	/** Como o mapa veio: achado pelo complemento (parte 2, o evento). Trecho "event.treasure_map.found". */
+	public static final String OUTCOME_FOUND = "found";
+
 	/** Ticks de jogo por hora (20 por segundo x 3600). */
 	private static final double TICKS_PER_HOUR = 20.0 * 3600.0;
 
@@ -193,11 +199,12 @@ public final class TreasureMaps {
 	 * (decisão do usuário, caminho B).
 	 *
 	 * @param player o jogador que recebe (dono da memória)
+	 * @param record a ficha da sessão longe (para o registro do Diário)
 	 * @param place  o lugar da expedição (a origem do sorteio)
 	 * @param stack  o item sorteado
 	 * @return {@code true} se o item fica; {@code false} se deve ser descartado
 	 */
-	public static boolean keepChestMap(ServerPlayer player, GlobalPos place, ItemStack stack) {
+	public static boolean keepChestMap(ServerPlayer player, JnpcRecord record, GlobalPos place, ItemStack stack) {
 		BlockPos treasure = treasureOf(stack);
 		if (treasure == null) {
 			return true;
@@ -215,7 +222,7 @@ public final class TreasureMaps {
 		player.setData(ModAttachments.TREASURE_MAPS, memory.withMapped(target));
 		player.setData(ModAttachments.EXPEDITION_STATE, player.getData(ModAttachments.EXPEDITION_STATE).withMapRolled());
 		IStillHere.LOGGER.info("Treasure map from a chest for {}: new treasure at {}", player.getPlainTextName(), treasure);
-		// TODO(fase6): aviso no chat e registro para o Diário (etapa 5 do evento 3).
+		announce(player, record, OUTCOME_CHEST, treasure);
 		return true;
 	}
 
@@ -278,7 +285,7 @@ public final class TreasureMaps {
 		int items = dev.istillhere.jnpc.FarWork.putInBag(player, record, new java.util.ArrayList<>(found.items()));
 		IStillHere.LOGGER.info("Treasure map event for {}: found a map near {} to the treasure at {} ({} item(s) in the bag)",
 				player.getPlainTextName(), place.id(), treasure.get().pos(), Math.max(items, 0));
-		// TODO(fase6): aviso no chat e registro para o Diário (etapa 5 do evento 3).
+		announce(player, record, OUTCOME_FOUND, treasure.get().pos());
 		return Math.max(items, 0);
 	}
 
@@ -291,5 +298,49 @@ public final class TreasureMaps {
 	 */
 	public static boolean isTreasurePlace(ServerLevel level, Identifier id) {
 		return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(id).map(holder -> holder.is(PLACES)).orElse(false);
+	}
+
+	/**
+	 * Conta ao jogador que o JNPC trouxe um mapa novo: o registro para o Diário de Expedição (com o lugar
+	 * e o X do tesouro no detalhe, lido pelo JournalBook), o aviso do chat no próximo login (OwnerNotices,
+	 * que também o copia para a seção "Avisos" do Diário; texto treasure_map_notice do jnpc_messages) e
+	 * uma linha no log do radar.
+	 *
+	 * @param player   o JNPC ou o jogador real no login (o mesmo .dat)
+	 * @param record   a ficha da sessão longe (dá o número da sessão)
+	 * @param outcome  {@link #OUTCOME_CHEST} ou {@link #OUTCOME_FOUND}
+	 * @param treasure o X do tesouro
+	 */
+	private static void announce(ServerPlayer player, JnpcRecord record, String outcome, BlockPos treasure) {
+		Optional<ExpeditionPlace> place = player.getData(ModAttachments.EXPEDITION_STATE).place();
+		String kind = place.map(ExpeditionPlace::kind).orElse("");
+		String id = place.map(known -> known.id().toString()).orElse("");
+		String detail = "place_kind=" + kind + " place_id=" + id + " x=" + treasure.getX() + " z=" + treasure.getZ();
+		EventRules.addRecord(player.level().getServer(), record.uuid(), record.createdAtMillis(), EVENT_ID, outcome, detail);
+		String text = dev.istillhere.jnpc.JnpcMessages.pick(dev.istillhere.jnpc.JnpcMessages.TREASURE_MAP_NOTICE, player.getRandom(),
+				player.getPlainTextName());
+		if (text != null) {
+			dev.istillhere.bag.OwnerNotices.add(player, text.replace("{place}", placeText(id)).replace("{x}", Integer.toString(treasure.getX()))
+					.replace("{z}", Integer.toString(treasure.getZ())));
+		}
+		dev.istillhere.jnpc.ActivityLog.add(player.getUUID(), "treasure_map:" + treasure.asLong(),
+				"achou um mapa do tesouro (X em " + treasure.getX() + ", " + treasure.getZ() + ")");
+	}
+
+	/**
+	 * O nome de uma estrutura num texto simples (o aviso do chat é texto, não um componente traduzível): o
+	 * id escrito por extenso, como no Diário (o jogo não tem nome traduzível para estruturas), ex.:
+	 * "minecraft:ocean_ruin_cold" → "ocean ruin cold".
+	 *
+	 * @param id o id da estrutura (pode ser vazio)
+	 * @return o nome
+	 */
+	private static String placeText(String id) {
+		Identifier parsed = id.isEmpty() ? null : Identifier.tryParse(id);
+		if (parsed == null) {
+			return "um lugar sem nome";
+		}
+		String path = parsed.getPath();
+		return path.substring(path.lastIndexOf('/') + 1).replace('_', ' ');
 	}
 }

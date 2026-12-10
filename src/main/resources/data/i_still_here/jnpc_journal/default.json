@@ -192,6 +192,14 @@
       "Tive um susto no caminho, mas passou.",
       "Quase houve confusão, mas nada aconteceu."
     ],
+    "event.treasure_map.chest": [
+      "No baú do {place} tinha um mapa do tesouro, e ele é meu agora. O X fica perto de {x}, {z}.",
+      "Achei um mapa do tesouro num baú do {place}. Alguém marcou um X em {x}, {z}. Não fui eu."
+    ],
+    "event.treasure_map.found": [
+      "Mexendo nos destroços do {place}, achei um mapa do tesouro escondido. O X fica perto de {x}, {z}.",
+      "Um mapa do tesouro estava preso entre as tábuas do {place}. Quem cavar em {x}, {z} vai ter uma surpresa."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."

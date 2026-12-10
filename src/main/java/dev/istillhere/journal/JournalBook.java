@@ -415,6 +415,7 @@ public final class JournalBook {
 	/**
 	 * Um evento: a chave é "event.&lt;id&gt;.&lt;como terminou&gt;" (ex.: event.sos.success); sem trecho para
 	 * ela, vale "event.generic". No Pedido de Socorro vencido com ajudantes, "event.sos.success_helpers".
+	 * Do detalhe do registro saem as lacunas {place}, {x} e {z}, quando o evento as grava.
 	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
@@ -424,6 +425,14 @@ public final class JournalBook {
 	private static void writeEvent(Pages pages, EventRecord record, RandomSource random, Map<String, Component> base) {
 		String key = "event." + record.event() + "." + record.outcome();
 		Map<String, Component> values = with(base, "event", Component.literal(record.event()));
+		// Lacunas do lugar e das coordenadas, para eventos que as gravam no detalhe (Mapa do tesouro, evento 3:
+		// "place_kind=structure place_id=minecraft:shipwreck x=-7 z=-919").
+		Optional<String> placeId = detail(record.detail(), "place_id");
+		if (placeId.isPresent()) {
+			values.put("place", placeName(detail(record.detail(), "place_kind").orElse(""), placeId.get()));
+		}
+		detail(record.detail(), "x").ifPresent(x -> values.put("x", Component.literal(x)));
+		detail(record.detail(), "z").ifPresent(z -> values.put("z", Component.literal(z)));
 		Optional<String> helpers = detail(record.detail(), "helper_names");
 		if (helpers.isPresent() && "success".equals(record.outcome())) {
 			key = "event." + record.event() + ".success_helpers";

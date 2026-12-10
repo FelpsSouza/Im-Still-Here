@@ -262,7 +262,7 @@ public final class FarWork {
 					.create(LootContextParamSets.CHEST);
 			List<ItemStack> found = new ArrayList<>();
 			for (ItemStack drop : loot.getRandomItems(params)) {
-				if (placeLevel != null && !dev.istillhere.event.TreasureMaps.keepChestMap(player, place.get(), drop)) {
+				if (placeLevel != null && !dev.istillhere.event.TreasureMaps.keepChestMap(player, record, place.get(), drop)) {
 					continue; // mapa de um tesouro já mapeado: descartado no sorteio
 				}
 				found.add(drop);
