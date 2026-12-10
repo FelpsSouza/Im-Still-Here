@@ -11,7 +11,7 @@
     ],
     "opening.short": [
       "Foi rapidinho. Mal deu tempo de afiar a espada.",
-      "Uma saída curta, mas eu não fiquei parado."
+      "Uma saída curta. Nem deu para cansar."
     ],
     "opening.medium": [
       "{nick} saiu e eu assumi o turno. Sem reclamar. Quase.",
@@ -53,9 +53,15 @@
       "Juntei {count} itens. Os mais comuns: {list}.",
       "A bolsa encheu com {count} itens, entre eles {list}."
     ],
+    "items.some.one": [
+      "Juntei um item só: {list}. Melhor que nada."
+    ],
     "blocks.some": [
       "Quebrei {count} blocos. Minhas mãos que o digam.",
       "Foram {count} blocos quebrados, um por um."
+    ],
+    "blocks.some.one": [
+      "Quebrei um bloco. Um. Não ria."
     ],
     "monsters.none": [
       "Nenhum monstro me incomodou. Ou eles têm medo de mim, ou estavam de folga.",
@@ -65,6 +71,10 @@
       "Derrotei {count} monstros. O mais insistente: {mob}.",
       "{count} monstros acharam que eu era o jantar. Não era. Destaque: {mob}."
     ],
+    "monsters.few.one": [
+      "Derrotei um monstro: {mob}. Um só, mas valeu.",
+      "Um {mob} achou que eu era o jantar. Não era."
+    ],
     "monsters.many": [
       "Perdi a conta das lutas: {count} monstros ao todo, muitos deles {mob}.",
       "{count} monstros derrotados. Meu escudo pede férias. O campeão de teimosia: {mob}."
@@ -72,6 +82,9 @@
     "animals.some": [
       "Cacei {count} animais, a maioria {mob}.",
       "{count} animais viraram mantimento. Mais vezes: {mob}."
+    ],
+    "animals.some.one": [
+      "Cacei um animal: {mob}."
     ],
     "food.none": [
       "Não comi nada. Trabalhei de barriga vazia, mas inteiro.",
@@ -81,17 +94,26 @@
       "Comi {count} vezes. Trabalho dá fome.",
       "Foram {count} refeições. Ninguém é de ferro."
     ],
+    "food.some.one": [
+      "Comi uma vez. Só para não desmaiar."
+    ],
     "deposits.some": [
       "Guardei {items} itens no Baú de Expedição, em {count} idas.",
       "Fiz {count} viagens ao Baú de Expedição e deixei {items} itens lá."
+    ],
+    "deposits.some.one": [
+      "Fiz uma viagem ao Baú de Expedição e deixei {items} itens lá."
     ],
     "far.some": [
       "Passei {duration} longe de todo mundo, onde ninguém via.",
       "Trabalhei {duration} longe dos olhos dos outros."
     ],
     "trips.home": [
-      "Voltei para casa {count} vez(es) pelo caminho longo.",
-      "Fiz {count} viagem(ns) de volta para casa."
+      "Voltei para casa {count} vezes pelo caminho longo.",
+      "Fiz {count} viagens de volta para casa."
+    ],
+    "trips.home.one": [
+      "Voltei para casa uma vez pelo caminho longo."
     ],
     "expedition.departure": [
       "A aventura: parti rumo a {place}, a {distance} blocos de casa.",
@@ -113,9 +135,15 @@
       "Trouxe {count} itens, como {list}.",
       "Na bagagem: {count} itens, entre eles {list}."
     ],
+    "expedition.loot_some.one": [
+      "Trouxe um item de lá: {list}."
+    ],
     "expedition.chests": [
-      "Abri {count} baú(s) esquecido(s) por lá.",
-      "Achei {count} baú(s) e, claro, olhei dentro."
+      "Abri {count} baús esquecidos por lá.",
+      "Achei {count} baús e, claro, olhei dentro."
+    ],
+    "expedition.chests.one": [
+      "Achei um baú esquecido e, claro, olhei dentro."
     ],
     "expedition.fights_none": [
       "Nenhuma luta na expedição. Sorte ou talento?",
@@ -124,6 +152,9 @@
     "expedition.fights_some": [
       "Enfrentei {count} monstros por lá, principalmente {mob}.",
       "Lá tive {count} lutas. O mais chato: {mob}."
+    ],
+    "expedition.fights_some.one": [
+      "Lá tive uma luta só, contra {mob}."
     ],
     "expedition.return_home": [
       "Voltei para casa inteiro e guardei tudo no baú.",
@@ -203,7 +234,10 @@
       "Expedição: {place}."
     ],
     "older.event": [
-      "{count} evento(s)."
+      "{count} eventos."
+    ],
+    "older.event.one": [
+      "Um evento."
     ],
     "older.death": [
       "Fui derrotado por {killer}."

@@ -68,6 +68,20 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 			"half_tree", "death.lost", "death.kept", "death.grave", "closing", "closing.death",
 			"notices.title", "older.title", "older.line", "older.expedition", "older.event", "older.death", "older.half_tree");
 
+	/** Fim da chave da versão no singular de um trecho com número (ex.: "monsters.few.one"). */
+	public static final String ONE_SUFFIX = ".one";
+
+	/**
+	 * Diz se uma chave é usada pelo código: uma da lista ou a versão no singular (".one") de uma delas.
+	 *
+	 * @param key a chave
+	 * @return {@code true} se o código a usa
+	 */
+	private static boolean isKnown(String key) {
+		return KNOWN_KEYS.contains(key)
+				|| key.endsWith(ONE_SUFFIX) && KNOWN_KEYS.contains(key.substring(0, key.length() - ONE_SUFFIX.length()));
+	}
+
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
 	public static final Identifier ID = Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_journal");
 
@@ -121,7 +135,7 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 		// TreeMap: ordem alfabética, para o "replace" ter o mesmo efeito em qualquer servidor.
 		for (Map.Entry<Identifier, TextFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, List<String>> entry : file.getValue().texts().entrySet()) {
-				if (!KNOWN_KEYS.contains(entry.getKey())) {
+				if (!isKnown(entry.getKey())) {
 					IStillHere.LOGGER.warn("Unknown journal text key \"{}\" in {}", entry.getKey(), file.getKey());
 				}
 				List<String> list = merged.computeIfAbsent(entry.getKey(), key -> new ArrayList<>());

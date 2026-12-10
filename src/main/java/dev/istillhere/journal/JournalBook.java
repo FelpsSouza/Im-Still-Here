@@ -218,12 +218,16 @@ public final class JournalBook {
 
 		// As anteriores, uma página de resumo cada.
 		List<JournalSession> older = history.sessions().subList(1, history.sessions().size());
-		if (!older.isEmpty()) {
+		// O título "Sessões anteriores" fica no alto da página do primeiro resumo (sozinho, gastava uma
+		// página inteira).
+		boolean first = true;
+		for (JournalSession session : older) {
 			pages.newPage();
-			pages.addPiece("older.title", RandomSource.create(newest.seed()), Map.of());
-			for (JournalSession session : older) {
-				writeSummary(pages, session, nick);
+			if (first) {
+				pages.addPiece("older.title", RandomSource.create(newest.seed()), Map.of());
+				first = false;
 			}
+			writeSummary(pages, session, nick);
 		}
 
 		ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
@@ -298,10 +302,10 @@ public final class JournalBook {
 		if (session.items().isEmpty()) {
 			pages.addPiece("items.none", random, base);
 		} else {
-			pages.addPiece("items.some", random, with(base, "count", number(session.items().total()), "list", itemList(session.items())));
+			pages.addCounted("items.some", session.items().total(), random, with(base, "count", number(session.items().total()), "list", itemList(session.items())));
 		}
 		if (session.totals().blocks > 0) {
-			pages.addPiece("blocks.some", random, with(base, "count", number(session.totals().blocks)));
+			pages.addCounted("blocks.some", session.totals().blocks, random, with(base, "count", number(session.totals().blocks)));
 		}
 
 		// Lutas: monstros e animais separados (categoria do tipo do mob).
@@ -311,17 +315,18 @@ public final class JournalBook {
 		if (monsters.isEmpty()) {
 			pages.addPiece("monsters.none", random, base);
 		} else {
-			pages.addPiece(monsters.total() >= MANY_MONSTERS ? "monsters.many" : "monsters.few", random,
+			pages.addCounted(monsters.total() >= MANY_MONSTERS ? "monsters.many" : "monsters.few", monsters.total(), random,
 					with(base, "count", number(monsters.total()), "mob", topMob(monsters)));
 		}
 		if (!animals.isEmpty()) {
-			pages.addPiece("animals.some", random, with(base, "count", number(animals.total()), "mob", topMob(animals)));
+			pages.addCounted("animals.some", animals.total(), random, with(base, "count", number(animals.total()), "mob", topMob(animals)));
 		}
 
 		// Comida, depósitos, tempo longe e viagens.
-		pages.addPiece(session.totals().food > 0 ? "food.some" : "food.none", random, with(base, "count", number(session.totals().food)));
+		pages.addCounted(session.totals().food > 0 ? "food.some" : "food.none", session.totals().food, random,
+				with(base, "count", number(session.totals().food)));
 		if (session.totals().deposits > 0) {
-			pages.addPiece("deposits.some", random, with(base, "count", number(session.totals().deposits),
+			pages.addCounted("deposits.some", session.totals().deposits, random, with(base, "count", number(session.totals().deposits),
 					"items", number(session.totals().depositedItems)));
 		}
 		if (session.farTicks() >= TICKS_PER_MINUTE) {
@@ -329,7 +334,7 @@ public final class JournalBook {
 		}
 		int homeTrips = session.trips().counts().getOrDefault("home", 0);
 		if (homeTrips > 0) {
-			pages.addPiece("trips.home", random, with(base, "count", number(homeTrips)));
+			pages.addCounted("trips.home", homeTrips, random, with(base, "count", number(homeTrips)));
 		}
 
 		// A aventura da expedição (só a da sessão mais nova, pelo log gravado).
@@ -386,15 +391,15 @@ public final class JournalBook {
 		if (log.items().isEmpty()) {
 			pages.addPiece("expedition.loot_none", random, base);
 		} else {
-			pages.addPiece("expedition.loot_some", random, with(base, "count", number(log.items().total()), "list", itemList(log.items())));
+			pages.addCounted("expedition.loot_some", log.items().total(), random, with(base, "count", number(log.items().total()), "list", itemList(log.items())));
 		}
 		if (log.chests() > 0) {
-			pages.addPiece("expedition.chests", random, with(base, "count", number(log.chests())));
+			pages.addCounted("expedition.chests", log.chests(), random, with(base, "count", number(log.chests())));
 		}
 		if (log.kills().isEmpty()) {
 			pages.addPiece("expedition.fights_none", random, base);
 		} else {
-			pages.addPiece("expedition.fights_some", random, with(base, "count", number(log.kills().total()), "mob", topMob(log.kills())));
+			pages.addCounted("expedition.fights_some", log.kills().total(), random, with(base, "count", number(log.kills().total()), "mob", topMob(log.kills())));
 		}
 		String end = switch (log.outcome()) {
 			case ExpeditionLog.HOME -> "expedition.return_home";
@@ -430,7 +435,7 @@ public final class JournalBook {
 	}
 
 	/**
-	 * A página de resumo de uma sessão antiga.
+	 * A página de resumo de uma sessão antiga (quem chama abre a página antes).
 	 *
 	 * @param pages   as páginas
 	 * @param session a sessão
@@ -443,7 +448,6 @@ public final class JournalBook {
 		base.put("duration", Component.literal(duration(session.durationTicks())));
 		base.put("date", Component.literal(DATE_FORMAT.format(Instant.ofEpochMilli(session.sessionId()).atZone(ZoneId.systemDefault()))));
 		base.put("day", Component.literal(Long.toString(session.startDay())));
-		pages.newPage();
 		String header = JournalTexts.pick("header", random);
 		if (header != null) {
 			pages.add(JournalTexts.fill(header, base).withStyle(ChatFormatting.BOLD));
@@ -455,7 +459,7 @@ public final class JournalBook {
 			}
 		}
 		if (!session.events().isEmpty()) {
-			pages.addPiece("older.event", random, with(base, "count", number(session.events().size())));
+			pages.addCounted("older.event", session.events().size(), random, with(base, "count", number(session.events().size())));
 		}
 		session.death().ifPresent(death -> pages.addPiece("older.death", random, with(base, "killer", Component.literal(death.killer()))));
 		if (!session.halfTrees().isEmpty()) {
@@ -662,6 +666,24 @@ public final class JournalBook {
 			}
 			add(JournalTexts.fill(template, values));
 			return true;
+		}
+
+		/**
+		 * Como addPiece, mas com o número 1 tenta antes a versão no singular (chave + ".one", ex.:
+		 * "monsters.few.one": "Derrotei um monstro"), para não escrever "1 monstros". Sem ela no
+		 * datapack, vale a chave comum.
+		 *
+		 * @param key    a chave do trecho
+		 * @param count  o número que o trecho conta
+		 * @param random o sorteio da sessão
+		 * @param values as lacunas
+		 * @return {@code true} se algum trecho foi escrito
+		 */
+		boolean addCounted(String key, long count, RandomSource random, Map<String, Component> values) {
+			if (count == 1 && addPiece(key + JournalTexts.ONE_SUFFIX, random, values)) {
+				return true;
+			}
+			return addPiece(key, random, values);
 		}
 
 		/**
