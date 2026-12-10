@@ -230,6 +230,10 @@ public final class IStillHereCommand {
 								.executes(context -> debugStatus(context, true)))
 						.then(Commands.literal("off")
 								.executes(context -> debugStatus(context, false))))
+				// /istillhere debug journal: monta de novo e entrega o Diário de Expedição de quem digitou, pelo
+				// histórico gravado, sem precisar sair e entrar (Fase 6, evento 2; para testes).
+				.then(Commands.literal("journal")
+						.executes(context -> debugJournal(context.getSource())))
 				// /istillhere debug allList: tudo o que o servidor tem registrado (no mundo, longe, viajando, fila e
 				// mortos), uma linha por jogador (2026-12-09).
 				.then(Commands.literal("allList")
@@ -499,6 +503,9 @@ public final class IStillHereCommand {
 			source.sendFailure(Component.literal("Use este comando no jogo (o evento nasce perto de quem digita)."));
 			return 0;
 		}
+		if (number == 2) {
+			return debugJournal(source); // Diário de Expedição: o livro de quem digitou, montado de novo
+		}
 		if (number != 1) {
 			source.sendFailure(Component.literal("Evento " + number + " ainda não implementado."));
 			return 0;
@@ -517,6 +524,27 @@ public final class IStillHereCommand {
 		}
 		dev.istillhere.data.EventSavedData.get(source.getServer()).setHelperReadyAt(player.getUUID(), 0L);
 		return 1;
+	}
+
+	/**
+	 * /istillhere debug journal (e /istillhere debug event 2): monta de novo o Diário de Expedição de quem
+	 * digitou, pelo histórico gravado, e o entrega como no login (troca a edição mais alta ou dá um novo).
+	 *
+	 * @param source quem digitou
+	 * @return 1 se o livro foi entregue, 0 se não
+	 */
+	private static int debugJournal(CommandSourceStack source) {
+		ServerPlayer player = source.getPlayer();
+		if (player == null || player instanceof JnpcPlayer) {
+			source.sendFailure(Component.literal("Use este comando no jogo (o Diário é de quem digita)."));
+			return 0;
+		}
+		if (player.getData(dev.istillhere.data.ModAttachments.JOURNAL_HISTORY.get()).sessions().isEmpty()) {
+			source.sendFailure(Component.literal("Nenhuma sessão de JNPC registrada ainda: saia do servidor por pelo menos "
+					+ dev.istillhere.config.IStillHereConfig.EVENTS_JOURNAL_MIN_MINUTES.get() + " min e entre de novo."));
+			return 0;
+		}
+		return dev.istillhere.journal.JournalBook.deliver(player) ? 1 : 0;
 	}
 
 	/**

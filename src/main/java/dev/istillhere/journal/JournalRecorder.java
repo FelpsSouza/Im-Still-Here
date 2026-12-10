@@ -174,7 +174,8 @@ public final class JournalRecorder {
 				player.getPlainTextName(), session.sessionId(), history.edition(), session.durationTicks() / 1200L,
 				session.items().total(), session.totals().blocks, session.kills().total(), events.size(),
 				session.death().isPresent() ? ", died" : "");
-		// TODO(fase6): montar e entregar o livro do Diário (etapa 6 do evento 2).
+		// O livro é montado pelo histórico e entregue (ou fica pendente com o inventário cheio).
+		JournalBook.deliver(player);
 		return session;
 	}
 

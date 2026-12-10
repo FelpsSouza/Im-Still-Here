@@ -100,6 +100,8 @@ public final class IStillHere {
 		// Prioridade BAIXA: o Diário de Expedição encerra a sessão do JNPC depois de todos os outros (a conta
 		// longe e o Pedido de Socorro ainda deixam anotações no login). Ver JournalRecorder.
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, dev.istillhere.journal.JournalRecorder::onPlayerLoggedIn);
+		// Diário que não coube no inventário: tentado de novo a cada 5 s.
+		NeoForge.EVENT_BUS.addListener(dev.istillhere.journal.JournalBook::onPlayerTick);
 		// Troca de dimensão: o JNPC precisa avisar o jogo de que terminou; o "seguir" usa a do alvo.
 		NeoForge.EVENT_BUS.addListener(JnpcManager::onPlayerChangedDimension);
 		// Dano no JNPC: o golpe que mataria vira viagem para casa; quem bate vira alvo da autodefesa.

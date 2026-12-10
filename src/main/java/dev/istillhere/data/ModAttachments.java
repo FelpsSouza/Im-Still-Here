@@ -18,7 +18,8 @@
  * em corte, Fase 5); WORK_SESSION_START, pelo WorkPace (rendimento decrescente, Fase 5); PILLAR_BORROWED,
  * pela PillarClimb (blocos da torre tirados do inventário, Fase 5); EXPEDITION_PLACES e EXPEDITION_STATE,
  * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5); JOURNAL_SESSION, JOURNAL_HISTORY e
- * JOURNAL_EXPEDITION, pelo Diário de Expedição (JournalRecorder; Fase 6, evento 2).
+ * JOURNAL_EXPEDITION, pelo Diário de Expedição (JournalRecorder; Fase 6, evento 2); JOURNAL_PENDING, pela
+ * entrega do Diário (JournalBook).
  */
 package dev.istillhere.data;
 
@@ -225,6 +226,18 @@ public final class ModAttachments {
 			"journal_expedition",
 			() -> AttachmentType.builder(ExpeditionLog::none)
 					.serialize(ExpeditionLog.CODEC.fieldOf("expedition"), ExpeditionLog::exists)
+					.copyOnDeath()
+					.build());
+
+	/**
+	 * "Diário de Expedição pendente": {@code true} quando o livro não coube no inventário no login. A cada
+	 * 5 s o JournalBook tenta de novo (o livro é montado outra vez pelo histórico: nada se perde). Gravado
+	 * só quando {@code true}; {@code copyOnDeath} para o livro não sumir se o jogador morrer antes.
+	 */
+	public static final Supplier<AttachmentType<Boolean>> JOURNAL_PENDING = ATTACHMENT_TYPES.register(
+			"journal_pending",
+			() -> AttachmentType.builder(() -> false)
+					.serialize(Codec.BOOL.fieldOf("pending"), pending -> pending)
 					.copyOnDeath()
 					.build());
 
