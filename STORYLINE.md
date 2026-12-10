@@ -2,7 +2,7 @@
 
 A história do mod contada fase por fase: o que foi construído, em que ordem, o que funciona hoje e o que ainda falta testar. Serve de mapa para **organizar os próximos testes** e as **documentações** (manual, divulgação, release).
 
-Atualizado em 2026-12-10 (Fase 6 em andamento: eventos 1 e 2 fechados, evento 3 em teste). Fontes: commits de cada branch, `FUNCIONALIDADES.md` (cenas da demonstração), `PROXIMOS_PASSOS.md` (decisões e etapas), `HISTORICO.md` (problemas e soluções) e a seção "Acompanhamento das fases" do `DESIGN.md`.
+Atualizado em 2026-12-10 (Fase 6 em andamento: eventos 1 a 4 fechados; próximo, o evento 5). Fontes: commits de cada branch, `FUNCIONALIDADES.md` (cenas da demonstração), `PROXIMOS_PASSOS.md` (decisões e etapas), `HISTORICO.md` (problemas e soluções) e a seção "Acompanhamento das fases" do `DESIGN.md`.
 
 Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado · ❌ não funciona (limitação conhecida)
 
@@ -217,8 +217,8 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 |---|---|---|
 | 1 | Pedido de Socorro (aviso por chifre e fogos, base comum dos eventos) | ✅ 2026-12-10 |
 | 2 | Diário de Expedição | ✅ 2026-12-10 |
-| 3 | Mapa do tesouro | 🟡 feito, testes e fechamento pendentes |
-| 4 | Acampamento | ⬜ |
+| 3 | Mapa do tesouro | ✅ 2026-12-10 |
+| 4 | Acampamento | ✅ 2026-12-10 |
 | 5 | Contratempos (tempestade e se perder) | ⬜ |
 | 6 | Achado de exploração | ⬜ |
 | 7 | Escavação | ⬜ |
@@ -248,11 +248,29 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 - ✅ Edições (só a mais nova é trocada), inventário cheio (espera um espaço), sessão curta (sem Diário), teto de páginas, visual conferido no cliente.
 - 🟡 Pedido de Socorro vencido com os nomes dos ajudantes; árvore grande pela metade na volta de longe.
 
-### Evento 3 — Mapa do tesouro (2026-12-10, em teste)
+### Evento 3 — Mapa do tesouro (2026-12-10)
 
 **Construído, na ordem:** loot table e comando que mede a busca de estrutura → baús da expedição sorteados a partir do lugar, com o mapa de tesouro repetido descartado → o evento (15% por expedição a naufrágio ou ruína do oceano quando os baús não deram mapa novo; 1 por sessão; 6 h de cooldown) → aviso no chat, registro e trechos no Diário, linha no log do radar → `/ish debug event 3 <jogador>` → correção: naufrágios e ruínas do oceano se movem depois de gerados, então o desbloqueio e os baús usam as caixas atuais das peças.
 
-**Situação:** 🟡 todas as etapas de código feitas; falta a sessão de testes (etapa 7) e o fechamento.
+**O que funciona hoje:**
+- ✅ Mapa do baú do naufrágio apontando para o tesouro perto do lugar (não da base), com aviso no chat e trecho no Diário.
+- ✅ Mapa repetido descartado; o complemento não busca de novo um lugar já conhecido.
+- ✅ Complemento num naufrágio só com o baú de suprimentos; cooldown de 6 h bloqueando a sessão seguinte; o comando de teste, longe e no mundo.
+- 🟡 Ruína do oceano (a do mundo de teste não tinha peças); o mapa visto no cliente.
+
+### Evento 4 — Acampamento (2026-12-10)
+
+**Pedido do usuário:** o acampamento é um evento bom (descanso), não um contratempo da expedição.
+
+**Construído, na ordem:** config `events.camp_*` e a permissão gravada por sessão longe (para a previsão do fim e o cálculo de verdade darem o mesmo resultado) → o acampamento dentro do relógio longe (sorteio por noite, até o amanhecer, 1 em cada 4 lutas, trabalho parado, cura mais rápida e pela metade da comida) → aplicação na volta (teto, cooldown, registro do Diário, log do radar) e trechos no `jnpc_journal` → `/ish debug event 4 <jogador>` → campo "evento" no cartão do radar → correção: o comando vale no console.
+
+**O que funciona hoje:**
+- ✅ Acampamento sorteado à noite na expedição, já na previsão do fim; radar com "acampando (previsto)"; Diário contando a noite.
+- ✅ Cooldown de 6 h bloqueando a sessão seguinte.
+- ✅ Cura com bônus: 20 de vida com 2 frangos (pela regra do jogo seriam uns 5).
+- 🟡 Luta durante o acampamento, Nether e Fim, ciclo do dia desligado, previsão comparada numa expedição inteira.
+
+**Para depois:** acampamento em outras tarefas longe; encontro ao vivo com o JNPC acampado.
 
 ### Ferramentas de debug novas (2026-12-09)
 - ✅ `DEBUG_TOOLS.md`: manual de todas as ferramentas de teste.

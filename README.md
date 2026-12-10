@@ -4,7 +4,7 @@
 
 Quando um jogador sai do servidor, o personagem dele **continua no mundo** como um NPC, o **JNPC**. Ele faz as tarefas que o jogador escreveu num livro, por um tempo limitado pela comida que leva: patrulhar a base, seguir um amigo, minerar, coletar ou caçar. Quando o jogador volta, o JNPC some e o jogador continua exatamente de onde o personagem parou, com o que ele juntou.
 
-> **Status: em desenvolvimento (alfa).** As **Fases 1 a 5 estão prontas** em NeoForge 26.1.2; a próxima é a **Fase 6 (Eventos)**. As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. Não use em servidores de produção ainda.
+> **Status: em desenvolvimento (alfa).** As **Fases 1 a 5 estão prontas** em NeoForge 26.1.2 e a **Fase 6 (Eventos) está em andamento**: Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento já funcionam (4 de 10 eventos). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. Não use em servidores de produção ainda.
 
 ---
 
@@ -135,7 +135,7 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 | 3. Coleta | Minerar, coletar e caçar, Baú de Expedição, fome, colheita e árvores | ✅ Concluída |
 | 4. Longe | Simulação preguiçosa, perigo da área, combate esperado, morte, arco e besta | ✅ Concluída |
 | 5. Equilíbrio | Anti-farm, limite de JNPCs, configuração completa e compatibilidade com o All The Mods 11 | ✅ Concluída |
-| 6. Eventos | Pedido de Socorro, avisos com fogos e chifre, Diário de Expedição | 🚧 Próxima |
+| 6. Eventos | 10 eventos raros: Pedido de Socorro (com avisos por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | 🚧 Em andamento (4 de 10) |
 | 7. Cliente | Telas e visuais próprios | Planejada |
 
 A lista completa do que já funciona e do que está planejado fica em [FUNCIONALIDADES.md](FUNCIONALIDADES.md). As regras de cada fase estão no [DESIGN.md](DESIGN.md).
