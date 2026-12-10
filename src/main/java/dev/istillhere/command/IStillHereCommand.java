@@ -580,8 +580,8 @@ public final class IStillHereCommand {
 		}
 		if (record.get().isFar()) {
 			dev.istillhere.event.TreasureMaps.forceNextFarRoll(record.get().uuid());
-			source.sendSuccess(() -> Component.literal("JNPC de " + jnpcName + " está longe: o mapa sai na próxima conta longe "
-					+ "(quando ele voltar ao mundo ou o jogador entrar), se ele estiver numa expedição a naufrágio ou ruína. Resultado no log."), false);
+			source.sendSuccess(() -> Component.literal("JNPC de " + jnpcName + " está longe: o mapa sai na próxima conta longe com trabalho "
+					+ "numa expedição a naufrágio ou ruína (quando ele voltar ao mundo ou o jogador entrar). Em casa, a marca espera a próxima expedição. Resultado no log."), false);
 			return 1;
 		}
 		if (!(source.getServer().getPlayerList().getPlayer(record.get().uuid()) instanceof JnpcPlayer jnpc)) {

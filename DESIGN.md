@@ -491,7 +491,7 @@ Lista de eventos
 | Evento | Resumo | Chance | Status |
 | Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Decidido (Fase 6, evento 1) |
 | Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Feito (Fase 6, evento 2, 2026-12-10) |
-| Mapa do tesouro | Em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade | A definir | Decidido (Fase 6, evento 3) |
+| Mapa do tesouro | Na expedição a naufrágios e ruínas do oceano, os mapas dos baús do jogo apontam para perto do lugar, sem repetir tesouro; se os baús não dão mapa novo, o JNPC ainda pode achar um | 15% por expedição (só sem mapa novo dos baús); 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 3, 2026-12-10) |
 | Acampamento | Longe, à noite: menos lutas, recupera vida, gasta comida | A definir | Decidido (Fase 6, evento 4) |
 | Contratempos | Tempestade (o JNPC se abriga e pausa) e se perder (na ida e na volta, mais chance nas terras desconhecidas) | 5% | Decidido (Fase 6, evento 5) |
 | Achado de exploração | JNPC encontra baú de estrutura e traz um item (loot table real do baú) | 6% por hora de trabalho longe, máx. 1 por sessão | Decidido (Fase 6, evento 6) |
@@ -519,6 +519,17 @@ Pedido de Socorro
 | Ajudantes | Todo jogador que acertar um monstro da emboscada; vários podem ajudar | Só ganham se o JNPC sobreviver |
 | Recompensa do ajudante | Loot table, para quem ajuda, não para o jogador do JNPC, com a sorte do ajudante | **Exceção:** as únicas coisas "criadas" pelo mod para um jogador real; o jogador do JNPC é beneficiado pelo sucesso do JNPC |
 | Cooldown por ajudante | 360 minutos | Evita farm entre amigos ou contas |
+
+Mapa do tesouro
+
+| Campo | Valor | Notas |
+| Mapas dos baús (parte 1) | Os baús de naufrágio e de ruína do oceano do jogo já trazem um mapa do tesouro; na expedição, a busca do X parte do lugar da expedição | Antes, partia de quem recebia na hora da conta (ex.: a base); regra do jogo, não conta como evento |
+| Sem repetição | O mod guarda os tesouros já mapeados de cada jogador (até 50); um mapa para um deles é descartado no sorteio | O tesouro mais perto de um lugar não muda: cada lugar rende no máximo um mapa por jogador |
+| Complemento (parte 2, o evento) | Na expedição a uma estrutura da tag `jnpc_treasure_map_places` (naufrágios e ruínas do oceano), se os baús não deram mapa novo: 15% de chance, sorteada com a semente da sessão longe | 1 por sessão, 6 h entre um e outro (servidor ligado), conta para o teto de eventos; busca sem tesouro ou tesouro repetido não conta |
+| O mapa | Loot table `events/treasure_map` (datapack), feita pela função do próprio jogo; vai para a bolsa | O raio da busca (50 chunks) e o destino ficam na loot table |
+| Velocidade | A busca do tesouro trava o servidor de 0,4 a 1,4 s (medido em 2026-12-10); o tesouro de cada lugar fica guardado para não buscar de novo | A busca dos baús é a mesma que o jogo faz ao abrir o baú do mapa |
+| Aviso e Diário | Aviso no chat no login ("trouxe um mapa do tesouro... o X fica perto de X, Z") e um trecho no Diário (baú ou achado) | Textos `treasure_map_notice` (jnpc_messages) e `event.treasure_map.chest`/`.found` (jnpc_journal) |
+| Fora do escopo | O JNPC não cava o tesouro | |
 
 Recompensas e loot tables
 
@@ -567,6 +578,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Pedido de Socorro: curar o JNPC na emboscada (poção de cura do ajudante) pode "enganar" o bônus, como se ele não tivesse tomado o dano que tomou. O código soma cada golpe (`SosEvents.onLivingDamagePost`, `getHealthDamage`), então a cura em si não deveria apagar o dano; conferir no jogo e ver também o dano absorvido pelos corações de absorção (maçã dourada, poção de absorção), que hoje não conta (pedido do usuário, 2026-12-10) | Teste | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: comemoração e uma pequena espera depois do sucesso, antes de o JNPC ir embora e voltar às tarefas (ex.: fala, aceno, chifre ou fogo) (pedido do usuário, 2026-12-10) | Melhoria | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
+| 6. Eventos | Mapa do tesouro, testes não feitos no fechamento do evento 3 (2026-12-10): ruína do oceano (a do mundo de teste não tinha peças montadas); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido); dois mapas na mesma sessão bloqueados pelo limite de 1 por sessão (o cooldown de 6 h foi visto bloqueando) | Teste | A decidir com o usuário |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras

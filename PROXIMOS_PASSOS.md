@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, e evento 2, Diário de Expedição, concluídos em 2026-12-10; próximo: evento 3, Mapa do tesouro), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, evento 2, Diário de Expedição, e evento 3, Mapa do tesouro, concluídos em 2026-12-10; próximo: evento 4, Acampamento), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -16,7 +16,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 |---|---|---|---|---|---|
 | 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ✅ (2026-12-10) |
 | 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ✅ (2026-12-10) |
-| 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ⬜ |
+| 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ✅ (2026-12-10) |
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ⬜ |
 | 5 | Contratempos (tempestade e se perder) | `mishap` | Longe e na viagem | Média-baixa | ⬜ |
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ⬜ |
@@ -201,6 +201,26 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 5. Aviso do chat, registro e trechos no `jnpc_journal`.
 6. `/ish debug event 3 <jogador>` completo.
 7. Testes e fechamento.
+
+#### Fechamento do evento 3 (2026-12-10)
+
+**Feito** (commits do branch `neoforge-fase6`, de `cb64a4d` a este fechamento): loot table `events/treasure_map` e a medição (`/ish debug event 3`); baús da expedição sorteados a partir do lugar, leitura do X no mapa, memória dos tesouros (`TreasureMapMemory`, attachment `treasure_maps`) e descarte do repetido; o complemento (`TreasureMaps.rollComplement`, tag `jnpc_treasure_map_places`, config `events.treasure_map_*`); aviso `treasure_map_notice`, registro e trechos `event.treasure_map.chest`/`.found`; `/ish debug event 3 <jogador>` (na hora com o JNPC no mundo; na próxima conta longe de expedição com ele longe).
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Sem a chave `events.treasure_map_search_chunks`:** o raio da busca fica na própria loot table (`search_radius`), editável por datapack, porque a busca é a função do jogo (aceito pelo usuário ao confirmar a medição).
+- **Busca medida (mundo natural, 2026-12-10):** de 0,4 a 1,4 s com o servidor parado por mapa; a primeira busca numa região é a mais cara. **Opção 1 do usuário:** lista por jogador, sem "pular tesouros conhecidos", e o tesouro mais perto de cada lugar guardado depois da primeira busca (o complemento não busca de novo um lugar já conhecido).
+- **Uma vez por expedição:** a expedição grava `map_rolled` (`ExpeditionState`) quando um baú dá mapa novo ou o complemento é sorteado; várias sessões longe na mesma expedição não sorteiam de novo.
+- **O mapa forçado pelo comando** não conta para o teto nem para o cooldown, e o repetido também é entregue (é um teste). Com o JNPC longe, a marca fica na memória e espera a próxima conta longe com trabalho de expedição.
+- **Correção fora do evento (achada no teste):** naufrágios e ruínas do oceano descem até o fundo depois de gerados, e a caixa guardada da estrutura (`StructureStart.getBoundingBox`) ficava na altura antiga: o jogador dentro do navio não desbloqueava o lugar e a foto saía sem baús. Agora `ExpeditionPlaces.currentBox` usa a união das caixas das peças. Depois disso, o naufrágio do fundo do mar saiu com os três baús (`shipwreck_map`, `_supply`, `_treasure`).
+
+**Testado no jogo (2026-12-10, mundo natural):** medição da busca (planície, naufrágio, ruína, oceano); desbloqueio do naufrágio do fundo do mar com a correção; **mapa do baú** com a origem no lugar (X em -1399, -1303, a ~420 blocos do naufrágio e ~1 400 da base), no inventário com a marca, aviso no chat e trecho no Diário; **repetição**: complemento desistindo sem buscar ("already mapped (no search)") e o **mapa repetido do baú descartado**; **complemento** no naufrágio encalhado (só com o baú de suprimentos): mapa novo (X em -7, -919, busca de 833 ms), aviso e registro no Diário; **cooldown de 6 h** bloqueando o complemento na sessão seguinte; `/ish debug event 3 Bob` longe (marca usada na expedição seguinte, mapa repetido entregue) e no mundo (resposta na hora: lugar, tesouro, 369,5 ms, REPETIDO).
+
+**Não testados:** ruína do oceano (a do mundo de teste não tinha peças montadas: o `locate` a aponta, mas o predicado de estrutura não acha nada); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido no NBT do livro); o limite de 1 por sessão sozinho (o cooldown de 6 h bloqueou antes).
+
+**Achados fora do evento (para avaliar depois):**
+- O log "Far work of ...: N block(s) -> 0 item(s)" contou 0 itens para 221 minérios de uma expedição, mas a bolsa chegou com eles (313 itens no login). É só a contagem do log (os drops entram pelo evento de drops, fora da conta do resumo); conferir em outra hora.
+- O JNPC comeu uma batata venenosa trazida do baú de suprimentos do naufrágio ("ate Poisonous Potato"): a escolha da comida não evita comida que faz mal.
+- Sem nenhum jogador online, o servidor se pausa (`pause-when-empty-seconds=60` no `server.properties`) e a viagem do JNPC para; nos testes, o Watcher (espectador) mantém o servidor rodando.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

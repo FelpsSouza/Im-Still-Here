@@ -575,6 +575,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** `ExpeditionPlaces.currentBox`: a união das caixas das peças (o que o próprio jogo usa no predicado de estrutura). Achado com o predicado `location_check` do jogo varrendo uma grade de pontos pelo console.
 **Lição:** uma caixa "guardada" pode ficar velha. Quando algo do jogo diz que você está numa estrutura e o mod discorda, compare as duas fontes (aqui, a caixa da estrutura e as caixas das peças).
 
+### O servidor que parava sozinho no teste
+**Problema:** no teste do evento 3, com o Bob deslogado e ninguém online, o JNPC ficou parado no meio da viagem.
+**Causa:** o servidor da 26.1 se pausa depois de 60 s vazio (`pause-when-empty-seconds` no `server.properties`); sem ticks, nada anda.
+**Solução:** manter o cliente Watcher (espectador) conectado durante os testes longe.
+**Lição:** um teste "sem jogadores" precisa de alguém online que não atrapalhe; um espectador longe do JNPC serve.
+
 ---
 
 ## Lições gerais

@@ -63,10 +63,12 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/tags/block/jnpc_food_plants.json` | Quais dessas plantas dão comida: com o JNPC sem comida, elas vêm primeiro na colheita. |
 | `resources/data/i_still_here/tags/item/jnpc_inedible.json` | Comidas que o JNPC nunca come (maçã dourada, carne podre, olho de aranha...). |
 | `resources/data/i_still_here/jnpc_targets/default.json` | Apelidos de minerar/coletar ("carvão" → `#c:ores/coal`, "madeira" → `#minecraft:logs`...). |
-| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC). O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
+| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC); no evento 3, `treasure_map_notice` (aviso do mapa do tesouro; `{place}`, `{x}`, `{z}`). O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
 | `resources/data/i_still_here/tags/entity_type/jnpc_ambush_mobs.json` | **Monstros da emboscada** do Pedido de Socorro (Fase 6): zumbis, esqueletos, aranhas, bruxa, esqueleto wither e blaze (sem creeper e sem illagers). Só os que o perigo do lugar permite aparecem. |
 | `resources/data/i_still_here/tags/item/jnpc_ambush_helmets.json` | Capacetes sorteados para os monstros da emboscada que queimam no sol, de dia (padrão: capacete de couro; chance de cair 0%). |
 | `resources/data/i_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
+| `resources/data/i_still_here/loot_table/events/treasure_map.json` | **Mapa do tesouro** (Fase 6, evento 3, tipo `chest`): um mapa vazio com a função do jogo `minecraft:exploration_map` (tesouro enterrado, X vermelho, `search_radius` 50 chunks) e o nome "Mapa do tesouro". O raio da busca e o destino se mudam aqui, não na config. |
+| `resources/data/i_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
 | `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
 | `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
 | `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
@@ -134,6 +136,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 |---|---|
 | `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe e o "lugar de antes" de quem apareceu num pedido da situação B. Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
 | `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
+| `data/TreasureMapMemory.java` | **Memória dos mapas do tesouro** do jogador (attachment `treasure_maps`): os tesouros já mapeados (até 50, contra mapas repetidos) e o tesouro mais perto de cada lugar já procurado (até 50, para não repetir a busca, que trava o servidor de 0,4 a 1,4 s). |
 | `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
 | `data/JournalSession.java` | O **registro de uma sessão** do JNPC para o Diário (attachment `journal_session` no `.dat`): número da sessão, semente do sorteio, dia Minecraft, duração, totais (blocos, comida, XP, lutas longe, depósitos), contadores por tipo (tarefas, itens, mobs, viagens), morte, eventos, avisos e árvores pela metade. **Armadilha:** o codec tem 15 campos (máximo 16); dado novo entra num record aninhado, como o `Totals`. |
 | `data/JournalHistory.java` | O **histórico** do Diário (attachment `journal_history`): o número da edição e as últimas sessões, a mais nova primeiro (`events.journal_sessions`). |
@@ -148,7 +151,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `data/ExpeditionCatalog.java` | **Catálogo do mundo** (SavedData `expedition_catalog.dat`): todos os lugares desbloqueados por qualquer jogador; é dele que as terras desconhecidas sorteiam o destino. |
 | `data/PendingReplant.java` | Uma árvore 2x2 reservada: onde plantar as 4 mudas e de qual espécie (gravada na ficha até a bolsa ter as mudas; esquecida no login do jogador). |
 | `data/JnpcSavedData.java` | A lista de fichas, salva em `world/data/i_still_here/jnpcs.dat`. Também a **fila de JNPCs** (Fase 5, etapa 5): fichas de quem deslogou com o limite cheio, em ordem de chegada. |
-| `data/ModAttachments.java` | Os dados que o mod pendura no jogador (gravados no `.dat` dele): "livro já entregue", a bolsa de expedição, os avisos do JNPC ao jogador e a marca da última sessão longe já aplicada (`FAR_CLOCK_APPLIED`, contra cobrança dupla) a árvore em corte (`TREE_CUT`, ver `TreeCut`) e o começo da sessão de trabalho (`WORK_SESSION_START`, ver `WorkPace`). Na Fase 6, os dados do Diário de Expedição (`JOURNAL_SESSION`, `JOURNAL_HISTORY`, `JOURNAL_EXPEDITION` e o livro pendente `JOURNAL_PENDING`). |
+| `data/ModAttachments.java` | Os dados que o mod pendura no jogador (gravados no `.dat` dele): "livro já entregue", a bolsa de expedição, os avisos do JNPC ao jogador e a marca da última sessão longe já aplicada (`FAR_CLOCK_APPLIED`, contra cobrança dupla) a árvore em corte (`TREE_CUT`, ver `TreeCut`) e o começo da sessão de trabalho (`WORK_SESSION_START`, ver `WorkPace`). Na Fase 6, os dados do Diário de Expedição (`JOURNAL_SESSION`, `JOURNAL_HISTORY`, `JOURNAL_EXPEDITION` e o livro pendente `JOURNAL_PENDING`) e a memória dos mapas do tesouro (`TREASURE_MAPS`). |
 
 **`book/` e `task/`: o livro e as tarefas**
 
@@ -225,6 +228,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/EventRules.java` | **Regras comuns a todos os eventos**: teto por sessão (`events.max_per_session`), cooldown e contagem de cada evento, registros para o Diário e o bônus de menos dano nas lutas longe (lido pelo `FarClock`). A sessão do JNPC é identificada pela hora de criação da ficha (`JnpcRecord.createdAtMillis`). |
 | `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
 | `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
+| `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
 
 **`journal/`: o Diário de Expedição (Fase 6, evento 2)**
@@ -604,6 +608,22 @@ login do jogador:
            inventário cheio = pendente, tentado a cada 5 s pelo PlayerTickEvent)
 ```
 
+### Mapa do tesouro (Fase 6, evento 3)
+
+```
+jogador real pisa num naufrágio ou ruína → ExpeditionPlaces (caixa ATUAL das peças: currentBox)
+  └─ foto com os baús (ex.: shipwreck_map, shipwreck_supply, shipwreck_treasure)
+expedição longe, na conta (FarClock.catchUp → FarWork.applyExpedition):
+  1. baús: FarWork.rollChest sorteia com ORIGEM = lugar da expedição (dimensão e ponto)
+     └─ cada item → TreasureMaps.keepChestMap: mapa de tesouro já mapeado = descartado;
+        novo = memória (TreasureMapMemory) + "mapa resolvido" + aviso e registro (announce)
+  2. complemento: TreasureMaps.rollComplement (uma vez por expedição, ExpeditionState.mapRolled)
+     tag jnpc_treasure_map_places → EventRules.canStart (teto, 1 por sessão, cooldown)
+     → chance (semente da sessão) → tesouro guardado do lugar (sem busca se já mapeado)
+     → busca (loot table events/treasure_map) → só tesouro novo: conta o evento, bolsa, aviso
+login: avisos (BagDelivery, com o treasure_map_notice) e o Diário (event.treasure_map.chest/found)
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -667,6 +687,10 @@ login do jogador:
 | Pedido de Socorro: chances, distâncias, quantidade de monstros, bônus, cooldowns, ritmo dos avisos, XP da recompensa | config, área `events` (`/ish events <chave> [valor]`; lista no `PROXIMOS_PASSOS.md`, evento 1) |
 | Monstros da emboscada e capacetes de dia | datapack: tags `entity_type/jnpc_ambush_mobs.json` e `item/jnpc_ambush_helmets.json` |
 | Recompensa do ajudante | datapack: loot table `loot_table/events/sos_reward.json` |
+| Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |
+| Mapa do tesouro: raio da busca, destino do X | datapack: loot table `loot_table/events/treasure_map.json` (`search_radius`, `destination`) |
+| Mapa do tesouro: onde pode acontecer | datapack: tag de estrutura `jnpc_treasure_map_places` |
+| Mapa do tesouro: quantos tesouros e lugares a memória guarda | `TreasureMapMemory.MAX_MAPPED` e `MAX_PLACES` (50) |
 | Textos do Diário de Expedição | datapack: `data/<namespace>/jnpc_journal/*.json` (chaves e lacunas no `default.json` do mod; `<chave>.one` para o número 1) |
 | Quantas sessões o Diário guarda e a sessão mínima | config: `events.journal_sessions` (padrão 5), `events.journal_min_minutes` (padrão 1) |
 | Linhas por página e largura da letra do Diário | `journal/JournalBook.java`: `PAGE_LINES`, `LINE_WIDTH`, `charWidth` |
