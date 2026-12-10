@@ -200,6 +200,22 @@
       "Mexendo nos destroços do {place}, achei um mapa do tesouro escondido. O X fica perto de {x}, {z}.",
       "Um mapa do tesouro estava preso entre as tábuas do {place}. Quem cavar em {x}, {z} vai ter uma surpresa."
     ],
+    "event.camp.rested": [
+      "Numa noite no {place}, acendi uma fogueira e acampei. Foram {minutes} min de descanso, e voltei a ter {hearts} ♥ a mais sem gastar quase nada de comida.",
+      "Acampei no {place} até o dia clarear: {minutes} min de paz, um lanche perto do fogo e {hearts} ♥ de volta."
+    ],
+    "event.camp.rested_full": [
+      "Numa noite no {place}, acampei por {minutes} min. Ninguém me incomodou e eu nem estava machucado. Que noite boa.",
+      "Acampei no {place} e passei {minutes} min olhando as estrelas. Saí de lá descansado."
+    ],
+    "event.camp.attacked": [
+      "Acampei no {place} por {minutes} min. Alguém tentou estragar a festa, mas a fogueira ficou acesa e eu recuperei {hearts} ♥.",
+      "Montei acampamento no {place}. Teve visita indesejada no meio da noite, mas descansei {minutes} min e voltei a ter {hearts} ♥ a mais."
+    ],
+    "event.camp.attacked_full": [
+      "Acampei no {place} por {minutes} min. Uns monstros apareceram para conferir a fogueira e foram embora mais leves.",
+      "Montei acampamento no {place}. Teve visita no meio da noite, mas nem me arranhou."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."

@@ -415,7 +415,9 @@ public final class JournalBook {
 	/**
 	 * Um evento: a chave é "event.&lt;id&gt;.&lt;como terminou&gt;" (ex.: event.sos.success); sem trecho para
 	 * ela, vale "event.generic". No Pedido de Socorro vencido com ajudantes, "event.sos.success_helpers".
-	 * Do detalhe do registro saem as lacunas {place}, {x} e {z}, quando o evento as grava.
+	 * Do detalhe do registro saem as lacunas {place}, {x} e {z}, quando o evento as grava, e os números
+	 * {minutes} e {hearts} do Acampamento (evento 4). No Acampamento sem vida recuperada (hearts=0), vale a
+	 * versão "_full" do trecho (ex.: event.camp.rested_full), se o datapack a tiver.
 	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
@@ -433,6 +435,13 @@ public final class JournalBook {
 		}
 		detail(record.detail(), "x").ifPresent(x -> values.put("x", Component.literal(x)));
 		detail(record.detail(), "z").ifPresent(z -> values.put("z", Component.literal(z)));
+		// Acampamento (evento 4): "minutes=8 hearts=4 food=2 fights=0 place_kind=... place_id=...".
+		detail(record.detail(), "minutes").ifPresent(minutes -> values.put("minutes", Component.literal(minutes)));
+		Optional<String> hearts = detail(record.detail(), "hearts");
+		hearts.ifPresent(count -> values.put("hearts", Component.literal(count)));
+		if (hearts.isPresent() && "0".equals(hearts.get()) && pages.addPiece(key + "_full", random, values)) {
+			return; // acampou com a vida cheia: o trecho não fala em vida recuperada
+		}
 		Optional<String> helpers = detail(record.detail(), "helper_names");
 		if (helpers.isPresent() && "success".equals(record.outcome())) {
 			key = "event." + record.event() + ".success_helpers";

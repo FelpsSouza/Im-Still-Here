@@ -30,12 +30,15 @@
  */
 package dev.istillhere.event;
 
+import dev.istillhere.IStillHere;
 import dev.istillhere.config.IStillHereConfig;
 import dev.istillhere.data.CampGate;
 import dev.istillhere.data.EventSavedData;
+import dev.istillhere.data.ExpeditionPlace;
 import dev.istillhere.data.ExpeditionState;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.ModAttachments;
+import dev.istillhere.jnpc.ActivityLog;
 import dev.istillhere.jnpc.FarCombat;
 import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
@@ -146,6 +149,54 @@ public final class CampEvent {
 				.filter(gate -> gate.farSince() == record.farSince())
 				.map(gate -> gate.campingAt(now))
 				.orElse(false);
+	}
+
+	/**
+	 * A conta longe foi aplicada de verdade (FarClock.catchUp): se o JNPC acampou, conta o evento (teto e
+	 * cooldown), deixa o registro para o Diário e uma linha no log do radar. Em todo caso, apaga a permissão
+	 * desta sessão longe (a próxima saída para longe decide de novo).
+	 *
+	 * <p>ORDEM: chamada depois do cálculo e antes de o login apagar a ficha do JNPC (o registro usa o número
+	 * da sessão, createdAtMillis da ficha).
+	 *
+	 * <p>O acampamento forçado pelo comando de teste não conta para o teto nem para o cooldown (como o mapa
+	 * forçado do evento 3), mas deixa o registro, para o Diário poder ser conferido.
+	 *
+	 * @param player    quem recebeu a conta (o JNPC que voltou ou o jogador que entrou): dá o lugar da expedição
+	 * @param farRecord a ficha da sessão longe aplicada
+	 * @param camp      o acampamento calculado, ou {@code null}
+	 */
+	public static void onApplied(ServerPlayer player, JnpcRecord farRecord, @Nullable Camp camp) {
+		MinecraftServer server = player.level().getServer();
+		if (server == null) {
+			return;
+		}
+		EventSavedData data = EventSavedData.get(server);
+		// Só a permissão DESTA sessão longe: um "forçado" esperando a próxima (PENDING) fica.
+		if (data.camp(farRecord.uuid()).filter(gate -> gate.farSince() == farRecord.farSince()).isPresent()) {
+			data.removeCamp(farRecord.uuid());
+		}
+		if (camp == null) {
+			return;
+		}
+		long startedAt = farRecord.farSince() + camp.start();
+		if (!camp.forced()) {
+			long cooldown = (long) (IStillHereConfig.EVENTS_CAMP_COOLDOWN_HOURS.get() * EventRules.TICKS_PER_HOUR);
+			EventRules.markStarted(server, farRecord, EVENT_ID, startedAt + cooldown);
+		}
+		// Corações (2 de vida = 1 coração), arredondados para baixo: o Diário fala em corações.
+		int hearts = (int) Math.floor(camp.healed() / 2.0F);
+		Optional<ExpeditionPlace> place = player.getData(ModAttachments.EXPEDITION_STATE).place();
+		String detail = "minutes=" + camp.minutes() + " hearts=" + hearts + " food=" + camp.eaten() + " fights=" + camp.fights()
+				// Sem lugar gravado (não deveria acontecer na expedição), o Diário cai no trecho genérico do lugar.
+				+ place.map(known -> " place_kind=" + known.kind() + " place_id=" + known.id()).orElse("");
+		String outcome = camp.fights() > 0 ? "attacked" : "rested";
+		EventRules.addRecord(server, farRecord.uuid(), farRecord.createdAtMillis(), EVENT_ID, outcome, detail);
+		// Log do radar: uma linha (a chave leva a sessão longe, para não juntar com outra).
+		ActivityLog.add(farRecord.uuid(), "camp:" + farRecord.farSince(), String.format(java.util.Locale.ROOT,
+				"acampou por %d min: +%d coração(ões), comeu %d, %d luta(s)", camp.minutes(), hearts, camp.eaten(), camp.fights()));
+		IStillHere.LOGGER.info("Camp of the JNPC of {}: {} min, healed {}, ate {}, {} fight(s){}", farRecord.name(), camp.minutes(),
+				String.format(java.util.Locale.ROOT, "%.1f", camp.healed()), camp.eaten(), camp.fights(), camp.forced() ? " (forced)" : "");
 	}
 
 	// ------------------------------------------------------------------------------------------
