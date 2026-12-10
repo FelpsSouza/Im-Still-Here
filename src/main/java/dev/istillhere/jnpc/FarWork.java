@@ -212,6 +212,9 @@ public final class FarWork {
 			ExpeditionPlaces.markLootUsed(player);
 			reasons.add("chests: " + chestItems + " item(s) in " + rolls + " roll(s) each");
 		}
+		// Mapa do tesouro (Fase 6, evento 3): DEPOIS dos baús, porque o complemento só é sorteado se eles
+		// não deram um mapa novo. Uma vez por expedição (ExpeditionState.mapRolled).
+		items += dev.istillhere.event.TreasureMaps.rollComplement(player, record);
 		Summary summary = new Summary(done, items, xp, reasons.isEmpty() ? "nothing to do in this place" : String.join("; ", reasons));
 		IStillHere.LOGGER.info("Far expedition of {}: {} -> {} item(s) and {} XP in the bag ({}); difficulty x{}, reward x{}",
 				player.getPlainTextName(), done, items, xp, summary.reason(), work.difficulty(), work.reward());
@@ -257,25 +260,52 @@ public final class FarWork {
 					.withParameter(LootContextParams.THIS_ENTITY, player)
 					.withLuck(player.getLuck())
 					.create(LootContextParamSets.CHEST);
-			List<ItemStack> overflow = new ArrayList<>();
+			List<ItemStack> found = new ArrayList<>();
 			for (ItemStack drop : loot.getRandomItems(params)) {
 				if (placeLevel != null && !dev.istillhere.event.TreasureMaps.keepChestMap(player, place.get(), drop)) {
 					continue; // mapa de um tesouro já mapeado: descartado no sorteio
 				}
-				int count = drop.getCount();
-				ExpeditionBag.insertGathered(player, drop); // e anota no Diário
-				items += count - drop.getCount();
-				if (!drop.isEmpty()) {
-					overflow.add(drop);
-				}
+				found.add(drop);
 			}
-			if (!overflow.isEmpty()) {
-				int before = overflow.stream().mapToInt(ItemStack::getCount).sum();
-				if (FarDeposit.depositAndInsert(player, record, overflow) == FarDeposit.NOT_DEPOSITED) {
-					break; // bolsa cheia e sem baú: o resto se perde, como drops no chão longe
-				}
-				items += before - overflow.stream().mapToInt(ItemStack::getCount).sum();
+			int inserted = putInBag(player, record, found);
+			if (inserted < 0) {
+				items += -inserted - 1;
+				break; // bolsa cheia e sem baú: o resto se perde, como drops no chão longe
 			}
+			items += inserted;
+		}
+		return items;
+	}
+
+	/**
+	 * Põe itens achados longe na bolsa (e anota no Diário). O que não couber vai ao Baú de Expedição pela
+	 * ida e volta longe (FarDeposit), como nos blocos; sem baú, o resto se perde, como drops no chão longe
+	 * (regra da Fase 4, aceita pelo usuário).
+	 *
+	 * <p>Usado pelo sorteio dos baús da expedição e pelo Mapa do tesouro (Fase 6, evento 3).
+	 *
+	 * @param player quem recebe
+	 * @param record a ficha (para a ida ao baú)
+	 * @param stacks os itens (as pilhas são mudadas: o que entra sai delas)
+	 * @return quantos itens entraram; se a bolsa encheu e não deu para guardar, {@code -(entraram) - 1}
+	 */
+	public static int putInBag(ServerPlayer player, JnpcRecord record, List<ItemStack> stacks) {
+		int items = 0;
+		List<ItemStack> overflow = new ArrayList<>();
+		for (ItemStack stack : stacks) {
+			int count = stack.getCount();
+			ExpeditionBag.insertGathered(player, stack); // e anota no Diário
+			items += count - stack.getCount();
+			if (!stack.isEmpty()) {
+				overflow.add(stack);
+			}
+		}
+		if (!overflow.isEmpty()) {
+			int before = overflow.stream().mapToInt(ItemStack::getCount).sum();
+			if (FarDeposit.depositAndInsert(player, record, overflow) == FarDeposit.NOT_DEPOSITED) {
+				return -items - 1;
+			}
+			items += before - overflow.stream().mapToInt(ItemStack::getCount).sum();
 		}
 		return items;
 	}

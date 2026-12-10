@@ -567,6 +567,12 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_JOURNAL_SESSIONS;
 	/** events.journal_min_minutes: sessão mais curta que isto (minutos de servidor ligado) não gera Diário novo. */
 	public static final ModConfigSpec.DoubleValue EVENTS_JOURNAL_MIN_MINUTES;
+	/** events.treasure_map_enabled: liga ou desliga o complemento do Mapa do tesouro (evento 3). */
+	public static final ModConfigSpec.BooleanValue EVENTS_TREASURE_MAP_ENABLED;
+	/** events.treasure_map_chance: chance do complemento por expedição a um naufrágio ou ruína (evento 3). */
+	public static final ModConfigSpec.DoubleValue EVENTS_TREASURE_MAP_CHANCE;
+	/** events.treasure_map_cooldown_hours: horas de servidor ligado entre dois mapas do complemento do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_TREASURE_MAP_COOLDOWN_HOURS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1125,7 +1131,7 @@ public final class IStillHereConfig {
 				.defineInRange("unknown_reward_multiplier", 2.0, 1.0, 10.0));
 		builder.pop();
 
-		builder.comment("Eventos (Fase 6): raros, com cooldown, para mostrar que o mundo não está vazio. Regras comuns e Pedido de Socorro (sos).").push("events");
+		builder.comment("Eventos (Fase 6): raros, com cooldown, para mostrar que o mundo não está vazio. Regras comuns, Pedido de Socorro (sos), Diário de Expedição (journal) e Mapa do tesouro (treasure_map).").push("events");
 		EVENTS_MAX_PER_SESSION = register(builder
 				.comment("Teto de eventos (todos os tipos somados) numa sessão do JNPC (do logout ao login), além do cooldown de cada evento. 0 = nenhum evento.")
 				.defineInRange("max_per_session", 3, 0, 100));
@@ -1218,6 +1224,18 @@ public final class IStillHereConfig {
 		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
 				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
 				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
+		// Mapa do tesouro (evento 3): valores decididos pelo usuário em 2026-12-10 (PROXIMOS_PASSOS.md, evento 3).
+		// O raio da busca do tesouro fica na loot table i_still_here:events/treasure_map (search_radius), não aqui.
+		EVENTS_TREASURE_MAP_ENABLED = register(builder
+				.comment("Mapa do tesouro: na expedição a um naufrágio ou ruína do oceano (tag i_still_here:jnpc_treasure_map_places), se os baús não deram um mapa novo, o JNPC ainda pode achar um.",
+						"Os mapas que os baús do jogo dão não dependem desta chave (são regra do jogo).")
+				.define("treasure_map_enabled", true));
+		EVENTS_TREASURE_MAP_CHANCE = register(builder
+				.comment("Mapa do tesouro: chance por expedição (sorteada uma vez, com a semente da sessão longe). 0.15 = 15%.")
+				.defineInRange("treasure_map_chance", 0.15, 0.0, 1.0));
+		EVENTS_TREASURE_MAP_COOLDOWN_HOURS = register(builder
+				.comment("Mapa do tesouro: horas (com o servidor ligado) entre dois mapas do mesmo JNPC achados por este evento. Busca sem tesouro ou tesouro repetido não gasta o cooldown.")
+				.defineInRange("treasure_map_cooldown_hours", 6.0, 0.0, 10000.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");

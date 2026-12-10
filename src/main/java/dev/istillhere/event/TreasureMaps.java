@@ -25,12 +25,27 @@
  * para o jogador, o mapa é descartado; se é novo, entra na memória (TreasureMapMemory) e a expedição
  * fica marcada como "mapa resolvido" (o complemento não é sorteado).
  *
- * CONEXÕES: usado pelo comando /ish debug event 3 (IStillHereCommand) e pelo FarWork (baús da expedição;
- * na próxima etapa, também o complemento). Memória no attachment TREASURE_MAPS (ModAttachments).
+ * PARTE 2, O COMPLEMENTO (rollComplement; este é o "evento" de fato): depois dos baús, se eles não
+ * deram um mapa novo, uma chance (events.treasure_map_chance, 15%) de o JNPC achar um mesmo assim. Só na
+ * expedição a uma estrutura da tag i_still_here:jnpc_treasure_map_places (naufrágios e ruínas do oceano;
+ * vale também para o lugar sorteado nas terras desconhecidas). Uma vez por expedição; regras comuns dos
+ * eventos (teto da sessão, 1 por sessão, cooldown de events.treasure_map_cooldown_hours). O sorteio usa a
+ * semente fixa da sessão longe (como o FarCombat): a mesma sessão dá sempre o mesmo resultado. O evento
+ * não muda o tempo longe, então não entra na previsão do fim (FarClock.predictEnd).
+ *
+ * SEM BUSCA REPETIDA: antes de buscar, o complemento olha o tesouro guardado do lugar (TreasureMapMemory).
+ * Se o lugar já foi procurado e o tesouro já foi mapeado (ou não há nenhum no raio), desiste sem buscar.
+ * Busca sem resultado ou tesouro repetido: sem mapa, e o evento não gasta o limite nem o cooldown.
+ *
+ * CONEXÕES: usado pelo comando /ish debug event 3 (IStillHereCommand) e pelo FarWork (baús da expedição e
+ * o complemento, em applyExpedition). Memória no attachment TREASURE_MAPS (ModAttachments); regras comuns
+ * em EventRules.
  */
 package dev.istillhere.event;
 
 import dev.istillhere.IStillHere;
+import dev.istillhere.config.IStillHereConfig;
+import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.ExpeditionPlace;
 import dev.istillhere.data.ExpeditionState;
 import dev.istillhere.data.ModAttachments;
@@ -45,6 +60,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.MapDecorations;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -65,6 +83,19 @@ public final class TreasureMaps {
 	/** A loot table do mapa do evento (data/i_still_here/loot_table/events/treasure_map.json). */
 	public static final ResourceKey<LootTable> TABLE = ResourceKey.create(Registries.LOOT_TABLE,
 			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "events/treasure_map"));
+
+	/** As estruturas onde o complemento pode acontecer (data/i_still_here/tags/worldgen/structure). */
+	public static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE,
+			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_treasure_map_places"));
+
+	/**
+	 * "Sal" misturado à semente da sessão longe, para o sorteio do mapa não sair igual ao de outro sorteio
+	 * da mesma sessão (lutas, terras desconhecidas). Qualquer número fixo serve; mudar troca os sorteios.
+	 */
+	private static final long SEED_SALT = 0x7EA5_0E3A_9D1BL;
+
+	/** Ticks de jogo por hora (20 por segundo x 3600). */
+	private static final double TICKS_PER_HOUR = 20.0 * 3600.0;
 
 	/**
 	 * A chave da marca do alvo no componente map_decorations. É a que o jogo usa ao desenhar o X do
@@ -186,5 +217,79 @@ public final class TreasureMaps {
 		IStillHere.LOGGER.info("Treasure map from a chest for {}: new treasure at {}", player.getPlainTextName(), treasure);
 		// TODO(fase6): aviso no chat e registro para o Diário (etapa 5 do evento 3).
 		return true;
+	}
+
+	/**
+	 * O complemento (parte 2 do evento): o JNPC acha um mapa do tesouro mesmo sem baú que o dê. Chamado
+	 * pelo FarWork.applyExpedition depois dos baús, a cada sessão longe aplicada; só age uma vez por
+	 * expedição.
+	 *
+	 * <p>ORDEM: (1) expedição em curso, lugar da tag, mapa ainda não resolvido; (2) marca "resolvido",
+	 * para não sortear de novo nesta expedição; (3) regras comuns (EventRules.canStart); (4) chance, com a
+	 * semente da sessão; (5) tesouro guardado do lugar (evita a busca); (6) busca pela loot table; (7) só
+	 * com tesouro novo: conta o evento (teto e cooldown), guarda o tesouro e põe o mapa na bolsa.
+	 *
+	 * @param player quem recebe (o JNPC ou o jogador real no login: o mesmo .dat)
+	 * @param record a ficha da sessão longe (dá a sessão, a semente e o depósito)
+	 * @return quantos itens entraram na bolsa (0 se o evento não aconteceu)
+	 */
+	public static int rollComplement(ServerPlayer player, JnpcRecord record) {
+		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
+		if (!state.active() || state.mapRolled() || state.place().isEmpty()) {
+			return 0;
+		}
+		ExpeditionPlace place = state.place().get();
+		var server = player.level().getServer();
+		ServerLevel level = server.getLevel(place.pos().dimension());
+		if (!place.isStructure() || level == null || !isTreasurePlace(level, place.id())) {
+			return 0;
+		}
+		player.setData(ModAttachments.EXPEDITION_STATE, state.withMapRolled());
+		long now = server.overworld().getGameTime();
+		if (!EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_TREASURE_MAP_ENABLED.get(), 1, now)) {
+			return 0;
+		}
+		// Semente fixa da sessão longe (a mesma conta do FarCombat), com o sal deste evento.
+		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
+		RandomSource random = RandomSource.create(seed);
+		if (random.nextDouble() >= IStillHereConfig.EVENTS_TREASURE_MAP_CHANCE.get()) {
+			IStillHere.LOGGER.info("Treasure map event for {}: not this expedition (chance)", player.getPlainTextName());
+			return 0;
+		}
+		TreasureMapMemory memory = player.getData(ModAttachments.TREASURE_MAPS);
+		Optional<Optional<GlobalPos>> known = memory.treasureOf(place.pos());
+		if (known.isPresent() && (known.get().isEmpty() || memory.isMapped(known.get().get()))) {
+			IStillHere.LOGGER.info("Treasure map event for {}: the treasure near {} is {} (no search)", player.getPlainTextName(),
+					place.id(), known.get().isEmpty() ? "out of range" : "already mapped");
+			return 0;
+		}
+		Found found = roll(level, Vec3.atCenterOf(place.pos().pos()), player.getLuck(), random.nextLong());
+		Optional<GlobalPos> treasure = Optional.ofNullable(found.treasure()).map(pos -> GlobalPos.of(level.dimension(), pos));
+		memory = memory.withPlace(place.pos(), treasure);
+		if (treasure.isEmpty() || memory.isMapped(treasure.get())) {
+			player.setData(ModAttachments.TREASURE_MAPS, memory);
+			IStillHere.LOGGER.info("Treasure map event for {}: {} (no map, nothing counted)", player.getPlainTextName(),
+					treasure.isEmpty() ? "no treasure in range" : "treasure already mapped");
+			return 0; // os itens sorteados (um mapa vazio ou repetido) ficam de fora
+		}
+		player.setData(ModAttachments.TREASURE_MAPS, memory.withMapped(treasure.get()));
+		long cooldown = (long) (IStillHereConfig.EVENTS_TREASURE_MAP_COOLDOWN_HOURS.get() * TICKS_PER_HOUR);
+		EventRules.markStarted(server, record, EVENT_ID, now + cooldown);
+		int items = dev.istillhere.jnpc.FarWork.putInBag(player, record, new java.util.ArrayList<>(found.items()));
+		IStillHere.LOGGER.info("Treasure map event for {}: found a map near {} to the treasure at {} ({} item(s) in the bag)",
+				player.getPlainTextName(), place.id(), treasure.get().pos(), Math.max(items, 0));
+		// TODO(fase6): aviso no chat e registro para o Diário (etapa 5 do evento 3).
+		return Math.max(items, 0);
+	}
+
+	/**
+	 * Diz se uma estrutura está na tag {@link #PLACES}.
+	 *
+	 * @param level a dimensão (dá o registro das estruturas)
+	 * @param id    o ID da estrutura
+	 * @return {@code true} se o complemento pode acontecer nela
+	 */
+	public static boolean isTreasurePlace(ServerLevel level, Identifier id) {
+		return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(id).map(holder -> holder.is(PLACES)).orElse(false);
 	}
 }
