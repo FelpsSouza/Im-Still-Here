@@ -573,6 +573,18 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.DoubleValue EVENTS_TREASURE_MAP_CHANCE;
 	/** events.treasure_map_cooldown_hours: horas de servidor ligado entre dois mapas do complemento do mesmo JNPC. */
 	public static final ModConfigSpec.DoubleValue EVENTS_TREASURE_MAP_COOLDOWN_HOURS;
+	/** events.camp_enabled: liga ou desliga o Acampamento (evento 4). */
+	public static final ModConfigSpec.BooleanValue EVENTS_CAMP_ENABLED;
+	/** events.camp_chance: chance de acampar em cada noite de trabalho da expedição longe (evento 4). */
+	public static final ModConfigSpec.DoubleValue EVENTS_CAMP_CHANCE;
+	/** events.camp_cooldown_hours: horas de servidor ligado entre dois acampamentos do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_CAMP_COOLDOWN_HOURS;
+	/** events.camp_fight_multiplier: multiplica a frequência das lutas longe durante o acampamento. */
+	public static final ModConfigSpec.DoubleValue EVENTS_CAMP_FIGHT_MULTIPLIER;
+	/** events.camp_heal_cost_factor: fração do cansaço do jogo que cada ponto de vida custa no acampamento. */
+	public static final ModConfigSpec.DoubleValue EVENTS_CAMP_HEAL_COST_FACTOR;
+	/** events.camp_heal_interval_ticks: de quantos em quantos ticks volta 1 ponto de vida no acampamento. */
+	public static final ModConfigSpec.IntValue EVENTS_CAMP_HEAL_INTERVAL_TICKS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1131,7 +1143,7 @@ public final class IStillHereConfig {
 				.defineInRange("unknown_reward_multiplier", 2.0, 1.0, 10.0));
 		builder.pop();
 
-		builder.comment("Eventos (Fase 6): raros, com cooldown, para mostrar que o mundo não está vazio. Regras comuns, Pedido de Socorro (sos), Diário de Expedição (journal) e Mapa do tesouro (treasure_map).").push("events");
+		builder.comment("Eventos (Fase 6): raros, com cooldown, para mostrar que o mundo não está vazio. Regras comuns, Pedido de Socorro (sos), Diário de Expedição (journal), Mapa do tesouro (treasure_map) e Acampamento (camp).").push("events");
 		EVENTS_MAX_PER_SESSION = register(builder
 				.comment("Teto de eventos (todos os tipos somados) numa sessão do JNPC (do logout ao login), além do cooldown de cada evento. 0 = nenhum evento.")
 				.defineInRange("max_per_session", 3, 0, 100));
@@ -1236,6 +1248,25 @@ public final class IStillHereConfig {
 		EVENTS_TREASURE_MAP_COOLDOWN_HOURS = register(builder
 				.comment("Mapa do tesouro: horas (com o servidor ligado) entre dois mapas do mesmo JNPC achados por este evento. Busca sem tesouro ou tesouro repetido não gasta o cooldown.")
 				.defineInRange("treasure_map_cooldown_hours", 6.0, 0.0, 10000.0));
+		// Acampamento (evento 4): valores decididos pelo usuário em 2026-12-10 (PROXIMOS_PASSOS.md, evento 4).
+		EVENTS_CAMP_ENABLED = register(builder
+				.comment("Acampamento: longe, numa noite de trabalho da expedição, o JNPC acampa até o fim da noite: luta menos e recupera vida gastando pouca comida (o trabalho fica parado e a expedição termina mais tarde).")
+				.define("camp_enabled", true));
+		EVENTS_CAMP_CHANCE = register(builder
+				.comment("Acampamento: chance em cada noite de trabalho da expedição (sorteada com a semente da sessão longe). 0.2 = 20%. No máximo 1 por sessão.")
+				.defineInRange("camp_chance", 0.2, 0.0, 1.0));
+		EVENTS_CAMP_COOLDOWN_HOURS = register(builder
+				.comment("Acampamento: horas (com o servidor ligado) entre dois acampamentos do mesmo JNPC.")
+				.defineInRange("camp_cooldown_hours", 6.0, 0.0, 10000.0));
+		EVENTS_CAMP_FIGHT_MULTIPLIER = register(builder
+				.comment("Acampamento: a frequência das lutas longe é multiplicada por este valor enquanto o JNPC acampa. 0.25 = um quarto das lutas; 0 = nenhuma luta; 1 = como fora do acampamento.")
+				.defineInRange("camp_fight_multiplier", 0.25, 0.0, 1.0));
+		EVENTS_CAMP_HEAL_COST_FACTOR = register(builder
+				.comment("Acampamento: quanto do cansaço da regra do jogo cada ponto de vida recuperado custa. 0.5 = metade (a mesma comida cura o dobro de vida); 1 = como no jogo.")
+				.defineInRange("camp_heal_cost_factor", 0.5, 0.0, 1.0));
+		EVENTS_CAMP_HEAL_INTERVAL_TICKS = register(builder
+				.comment("Acampamento: de quantos em quantos ticks volta 1 ponto de vida (20 ticks = 1 s; no jogo, a regeneração lenta é a cada 80). Com a fome cheia e saturação, vale a regeneração rápida do jogo (a cada 10).")
+				.defineInRange("camp_heal_interval_ticks", 40, 10, 1200));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");

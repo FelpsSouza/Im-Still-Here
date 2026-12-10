@@ -15,12 +15,15 @@
  *  - o "kit de aviso" (chifre e foguetes) de cada JNPC longe, anotado quando ele saiu do mundo
  *    (SosEvent.Kit): com o JNPC em dados não há inventário para olhar;
  *  - o "lugar de antes" dos JNPCs que apareceram num pedido da situação B (SosEvent.Restore): ao sair do
- *    mundo de novo, eles voltam a ser dados ali (ver SosEvents.restoreFor).
+ *    mundo de novo, eles voltam a ser dados ali (ver SosEvents.restoreFor);
+ *  - a permissão do Acampamento (evento 4) de cada JNPC na sessão longe atual (CampGate): decidida na
+ *    saída para longe, para a previsão do fim e o cálculo de verdade darem o mesmo resultado.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
  *
- * CONEXÕES: lida e mudada pela EventRules (regras comuns) e pela SosEvents (Pedido de Socorro).
+ * CONEXÕES: lida e mudada pela EventRules (regras comuns), pela SosEvents (Pedido de Socorro) e pela
+ * CampEvent (Acampamento).
  */
 package dev.istillhere.data;
 
@@ -63,7 +66,9 @@ public class EventSavedData extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Kit.CODEC).lenientOptionalFieldOf("alert_kits", Map.of())
 					.forGetter(data -> Map.copyOf(data.alertKits)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Restore.CODEC).lenientOptionalFieldOf("returning", Map.of())
-					.forGetter(data -> Map.copyOf(data.returning))
+					.forGetter(data -> Map.copyOf(data.returning)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, CampGate.CODEC).lenientOptionalFieldOf("camps", Map.of())
+					.forGetter(data -> Map.copyOf(data.camps))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -88,6 +93,9 @@ public class EventSavedData extends SavedData {
 	/** Lugar de antes dos JNPCs que apareceram num pedido da situação B, por UUID do jogador. */
 	private final Map<UUID, SosEvent.Restore> returning = new HashMap<>();
 
+	/** Permissão do acampamento (evento 4) da sessão longe de cada JNPC, por UUID do jogador. */
+	private final Map<UUID, CampGate> camps = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -101,15 +109,18 @@ public class EventSavedData extends SavedData {
 	 * @param pendingRewards as recompensas pendentes lidas
 	 * @param alertKits      os kits de aviso lidos
 	 * @param returning      os lugares de antes lidos
+	 * @param camps          as permissões do acampamento lidas
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
-			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning) {
+			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning,
+			Map<UUID, CampGate> camps) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
 		this.pendingRewards.putAll(pendingRewards);
 		this.alertKits.putAll(alertKits);
 		this.returning.putAll(returning);
+		this.camps.putAll(camps);
 	}
 
 	/**
@@ -279,5 +290,37 @@ public class EventSavedData extends SavedData {
 			this.setDirty();
 		}
 		return Optional.ofNullable(removed);
+	}
+
+	/**
+	 * A permissão do acampamento gravada de um JNPC (de qualquer sessão longe; quem lê confere o farSince).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return a permissão, ou vazio
+	 */
+	public Optional<CampGate> camp(UUID jnpc) {
+		return Optional.ofNullable(this.camps.get(jnpc));
+	}
+
+	/**
+	 * Grava a permissão do acampamento de um JNPC (troca a anterior).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @param gate a permissão
+	 */
+	public void putCamp(UUID jnpc, CampGate gate) {
+		this.camps.put(jnpc, gate);
+		this.setDirty();
+	}
+
+	/**
+	 * Apaga a permissão do acampamento de um JNPC (a sessão longe foi aplicada).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 */
+	public void removeCamp(UUID jnpc) {
+		if (this.camps.remove(jnpc) != null) {
+			this.setDirty();
+		}
 	}
 }
