@@ -25,7 +25,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
 | 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
 
-**Para "Atualizações futuras" (decisão de 2026-12-09):** Encontro entre JNPCs (antes, uma análise de desempenho decide se é viável), Presença na base (o JNPC continua como está hoje), Presente de aldeão, Tarde de pesca, Lua cheia, Mercador ambulante e Companheiro (descrições no `DESIGN.md`).
+**Para "Atualizações futuras" (decisão de 2026-12-09):** Encontro entre JNPCs (antes, uma análise de desempenho decide se é viável), Presença na base (o JNPC continua como está hoje), Presente de aldeão, Tarde de pesca, Lua cheia, Mercador ambulante e Companheiro (descrições no `DESIGN.md`). **Em 2026-12-10:** versões no mundo (visíveis) da tempestade, da escavação, da ajuda do golem e do acampamento, também para depois da Fase 6 (`DESIGN.md`, "Versões no mundo dos eventos longe"); nesta fase esses eventos ficam só longe.
 
 ### Regras comuns a todos os eventos (2026-12-09)
 

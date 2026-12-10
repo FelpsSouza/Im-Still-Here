@@ -184,6 +184,7 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 - ⬜ Retorno triunfal: o JNPC chega à base com chifre ou fogos e uma fala.
 - ⬜ Saudação: o JNPC acena e fala com quem passa perto.
 - Para depois: encontro entre JNPCs, presença na base, presente de aldeão, tarde de pesca, lua cheia, mercador ambulante e companheiro.
+- Para depois: versões no mundo (visíveis para quem estiver perto) da tempestade, da escavação, da ajuda do golem e do acampamento.
 
 ### Fase 7 — Cliente
 - ⬜ Tela com botões para o To Do List; itens e blocos com visual próprio.
