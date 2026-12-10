@@ -500,8 +500,38 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 ### Alcance do aviso do Pedido de Socorro
 **Problema:** o evento pede que o jogador ouça o JNPC de longe sem vê-lo, mas o JNPC sai do mundo fora da distância de simulação, e os fogos de artifício do jogo não chegam longe.
 **Causa:** nos fontes da 26.1.2, o foguete só é enviado aos clientes a até 64 blocos (`clientTrackingRange(4)`); o chifre de bode vai a 256 blocos (`Instruments.GOAT_HORN_RANGE_BLOCKS`); e o jogador falso só fica no mundo com um jogador real na distância de simulação (regra da Fase 4).
-**Solução (planejada):** o evento nasce como dados, o mod toca ele mesmo o som de explosão distante dos fogos, e o JNPC e os monstros só são criados quando o jogador chega perto o bastante para vê-los.
+**Solução:** o evento nasce como dados; o mod toca ele mesmo o som de explosão distante dos fogos (com o volume que o cliente usa, 20) para quem está a mais de 64 blocos, o chifre com o alcance do instrumento e um sussurro no chat com a direção; o JNPC e os monstros só são criados quando o jogador chega a 48 blocos.
 **Lição:** antes de prometer "dá para ouvir de longe", confira no código do jogo até onde cada coisa chega ao cliente.
+
+### A emboscada que virava "abandono"
+**Problema:** no primeiro teste, o pedido acabou como "abandonado" com o ajudante ainda lutando ao lado do JNPC.
+**Causa:** o JNPC apareceu longe da área da patrulha e quis voltar para casa. A volta tem um prazo (`patrol.vanish_timeout`): passado o prazo, ele "some e viaja" mesmo com gente perto. O prazo correu durante a luta, e a saída para viajar contou como abandono.
+**Solução:** com uma emboscada em andamento, o pedido de viagem volta para a fila até a luta acabar; e, depois de um pedido longe, a volta para casa virou "voltar a ser dados no lugar de antes".
+**Lição:** um evento novo precisa ser conferido contra todas as saídas do mundo que já existem (distância, viagem, morte, login), não só contra a que ele mesmo criou.
+
+### O JNPC fugindo da emboscada
+**Problema:** no meio da emboscada, o JNPC largava a luta e se afastava.
+**Causa:** três regras antigas do combate valiam também ali: retirada com vida baixa, desistência do inimigo (longe ou 10 s sem acertar) e a fuga dos monstros "de medo". Sem inimigo, a tarefa voltava a mandar nele.
+**Solução:** a pedido do usuário, um modo de luta próprio da emboscada (`JnpcCombat.tickAmbush`): enquanto houver monstro vivo dela, o JNPC tem um deles como alvo, sem retirada, sem desistir e sem fugir.
+**Lição:** regras de preservação da vida são boas no dia a dia, mas um evento com narrativa ("ele luta pela vida") pode precisar desligá-las. Nesse caso, desligue num lugar só e com nome claro.
+
+### Emboscada de dia que nunca acontecia
+**Problema:** a regra "de dia, os monstros que queimam no sol vêm de capacete" nunca era vista: todo pedido de dia ao ar livre era cancelado.
+**Causa:** a lista de monstros vem do perigo da área no horário atual, e de dia, na luz, o jogo não faz nascer quase nenhum monstro: os pesos do dia saíam zerados.
+**Solução:** de dia, sem nenhum monstro de emboscada no peso do dia, valem os pesos da noite do mesmo lugar.
+**Lição:** quando uma regra depende de outra (capacete só existe se houver monstro de dia), teste o caso em que ela deveria aparecer, não só o caso comum.
+
+### Cliente sem os mods do servidor
+**Problema:** o cliente da Alice foi recusado pelo servidor de teste ("Incompatible client").
+**Causa:** o servidor carrega os mods do pacote em `run/mods`; a pasta `run/alice/mods` estava vazia (só o Bob e o Watcher tinham os mods).
+**Solução:** os mods de `run/mods` foram copiados para `run/alice/mods`.
+**Lição:** cada cliente de teste tem a sua pasta; ao pôr um mod novo no servidor, ponha em todas as pastas de cliente.
+
+### Mundo de teste para gravar vídeo
+**Problema:** o primeiro mundo natural de teste nasceu numa montanha nevada, difícil de andar e lenta para o evento começar; o Bob entrou no criativo e não virou JNPC.
+**Causa:** a semente é aleatória, e o ponto de nascimento do mundo cai onde o gerador quiser; o modo de jogo do Bob não seguiu o padrão do `server.properties`.
+**Solução:** o mundo foi apagado e gerado de novo; antes de os clientes entrarem, o spawn foi posto numa planície (`locate biome` e `setworldspawn`, conferindo que não era água). Os jogadores de teste são postos no modo sobrevivência pelo console.
+**Lição:** para gravar, prepare o cenário antes de ligar a câmera: lugar fácil de andar, modo de jogo conferido e o chat sem avisos de comando.
 
 ---
 

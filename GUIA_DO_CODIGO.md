@@ -63,7 +63,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/tags/block/jnpc_food_plants.json` | Quais dessas plantas dão comida: com o JNPC sem comida, elas vêm primeiro na colheita. |
 | `resources/data/i_still_here/tags/item/jnpc_inedible.json` | Comidas que o JNPC nunca come (maçã dourada, carne podre, olho de aranha...). |
 | `resources/data/i_still_here/jnpc_targets/default.json` | Apelidos de minerar/coletar ("carvão" → `#c:ores/coal`, "madeira" → `#minecraft:logs`...). |
-| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
+| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC). O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
+| `resources/data/i_still_here/tags/entity_type/jnpc_ambush_mobs.json` | **Monstros da emboscada** do Pedido de Socorro (Fase 6): zumbis, esqueletos, aranhas, bruxa, esqueleto wither e blaze (sem creeper e sem illagers). Só os que o perigo do lugar permite aparecem. |
+| `resources/data/i_still_here/tags/item/jnpc_ambush_helmets.json` | Capacetes sorteados para os monstros da emboscada que queimam no sol, de dia (padrão: capacete de couro; chance de cair 0%). |
+| `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
 | `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
 | `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
 | `resources/data/i_still_here/tags/item/jnpc_tool_containers.json` | Itens que contam como **cinto de ferramentas**: o JNPC pega emprestadas as ferramentas guardadas neles (padrão: `toolbelt:belt`, opcional). |
@@ -91,7 +94,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | Arquivo | Papel |
 |---|---|
 | `IStillHere.java` | **Classe `@Mod` (entrada do mod).** Registra a config e os attachments e liga todos os eventos. Comece a leitura por aqui. |
-| `config/IStillHereConfig.java` | **A configuração do host** (`config/i_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5), com padrão, limites e comentário. |
+| `config/IStillHereConfig.java` | **A configuração do host** (`config/i_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5) e `events` (Fase 6), com padrão, limites e comentário. |
 | `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos; só OP). Lista completa em `DEBUG_TOOLS.md`. |
 | `command/ConfigCommand.java` | `/istillhere <área> [chave] [valor]`: mostra e muda a configuração, validando e gravando no arquivo. |
 | `network/ModNetwork.java` | Canal de rede obrigatório: é o que impede um cliente sem o mod de entrar. |
@@ -128,6 +131,9 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 
 | Arquivo | Papel |
 |---|---|
+| `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe e o "lugar de antes" de quem apareceu num pedido da situação B. Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
+| `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
+| `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
 | `data/JnpcRecord.java` | A "ficha" de um JNPC: perfil (UUID, nome, skin), aparência, hora de criação, linha atual do livro, a viagem (`TravelInfo`), os relógios do "sem comida" e da bolsa cheia, as árvores 2x2 reservadas, os blocos de uma torre em pé (para desfazê-la depois de um crash), a hora da próxima caça e, na Fase 4, a sessão longe: onde (`farPos`), desde quando (`farSince`), o fim previsto (`farEndsAt`), o perigo (`DangerProfile`) e o rendimento possível (`WorkProfile`). **Armadilha:** o codec já tem 16 campos, o máximo; dado novo entra num record aninhado (como o `TravelInfo`). |
 | `data/TravelInfo.java` | A viagem para casa ou de depósito: hora da chegada, hora da partida, de onde partiu e quantos ticks dura. Campos soltos na ficha (fichas antigas continuam sendo lidas). |
 | `data/DangerProfile.java` | O perigo da área gravado na ficha: cada monstro com a chance de dia, de noite e o tamanho do grupo (ou "desconhecido"). |
@@ -206,6 +212,15 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `client/IStillHereClient.java` | **Entrada do mod só no cliente** (`@Mod(dist = Dist.CLIENT)`): registra a config do cliente, liga a tela de config do NeoForge (Esc > Mods > I Still Here > Config) e esconde o aviso da mochila quando a opção está desligada. |
 | `client/IStillHereClientConfig.java` | **Config do cliente** (`config/i_still_here-client.toml`, no computador de cada jogador): `show_backpack_notice`. |
 | `bag/OwnerNotices.java` | Avisos que o JNPC deixa para o jogador ler no próximo login (no máximo 10), guardados num attachment do `.dat`. |
+
+**`event/`: os eventos da Fase 6**
+
+| Arquivo | Papel |
+|---|---|
+| `event/EventRules.java` | **Regras comuns a todos os eventos**: teto por sessão (`events.max_per_session`), cooldown e contagem de cada evento, registros para o Diário e o bônus de menos dano nas lutas longe (lido pelo `FarClock`). A sessão do JNPC é identificada pela hora de criação da ficha (`JnpcRecord.createdAtMillis`). |
+| `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
+| `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
+| `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
 
 **`mixin/`: enxertos no código do jogo (só onde não há evento)**
 
@@ -533,6 +548,29 @@ dono entra no meio → ExpeditionPlaces.onOwnerLogin → aparece na base
 - **Pillagers:** `RaiderAvoidance` os vê a até 24 blocos e foge (para o alvo seguido ou a base); a área fica evitada por 5 min; perto por 2 s seguidos mesmo fugindo = encurralado → luta por 10 s.
 - **Mau Presságio:** continua no JNPC; o JNPC não entra em vila (`ServerLevel.isVillage`); se a base fica numa vila, espera fora (a viagem também para fora da vila). Rede de segurança: `CombatEvents.onEffectApplicable` recusa o Presságio de Raid.
 
+### Pedido de Socorro (Fase 6, evento 1)
+
+```
+JNPC longe (dados)
+  ├─ situação A: um jogador chega perto → FarSimulation.comeBack → SosEvents.onMeet (20%)
+  └─ situação B: a cada 10 min longe, 5% → SosEvents.startFar
+        escolhe um jogador (mesma dimensão; peso 3 no mesmo bioma) e um ponto a 128-224 blocos dele
+        o kit de aviso (chifre, foguetes) foi anotado na saída para longe (SosEvents.onGoFar)
+  ↓ pedido gravado em EventSavedData (fase WAITING), expira em 10 min
+SosEvents.tick (1 vez por segundo, pelo JnpcManager)
+  ├─ SosAlerts: rajadas de chifre e foguetes; sussurro com a direção a cada 60 s
+  └─ jogador a 48 blocos do ponto → B: FarSimulation.bringBackAt (o tempo longe é aplicado)
+        → startAmbush: monstros do perigo do lugar (tag jnpc_ambush_mobs), fase ACTIVE
+  ↓ a luta (JnpcCombat.tickAmbush: o JNPC luta até o fim; JnpcManager segura a viagem)
+fins:
+  ├─ todos os monstros mortos → succeed: bônus (teto × (1 − vida perdida ÷ vida máxima)),
+  │     recompensa e cooldown de 360 min de cada ajudante, agradecimento
+  ├─ ninguém perto (goFar) → onJnpcLeaving: abandono, monstros pela conta, "salvo por dados"
+  ├─ JNPC morre → onJnpcDeath (JnpcManager.processDeaths): sem recompensa
+  └─ jogador do JNPC entra → metade ou mais morta = sucesso; menos = cancelado
+depois (B): ao sair do mundo, o JNPC volta a ser dados no lugar de antes (EventSavedData "returning")
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -593,6 +631,10 @@ dono entra no meio → ExpeditionPlaces.onOwnerLogin → aparece na base
 | Plantas que a patrulha colhe | datapack: tags `jnpc_crops`, `jnpc_tall_plants`, `jnpc_stem_fruits` (e `jnpc_food_plants` para a prioridade com fome) |
 | Ferramenta das folhas não pedidas (hoje: enxada sem Toque Suave, senão a mão) | `BlockBreaker.isFoliageTool` |
 | Tempo só patrulhando com a bolsa cheia sem baú (padrão 15 min) | config `patrol.full_bag_patrol_time` |
+| Pedido de Socorro: chances, distâncias, quantidade de monstros, bônus, cooldowns, ritmo dos avisos, XP da recompensa | config, área `events` (`/ish events <chave> [valor]`; lista no `PROXIMOS_PASSOS.md`, evento 1) |
+| Monstros da emboscada e capacetes de dia | datapack: tags `entity_type/jnpc_ambush_mobs.json` e `item/jnpc_ambush_helmets.json` |
+| Recompensa do ajudante | datapack: loot table `loot_table/events/sos_reward.json` |
+| Textos do Pedido de Socorro (sussurro, direções, agradecimento, recompensa) | datapack: `jnpc_messages`, motivos `sos_whisper`, `sos_directions`, `sos_thanks`, `sos_reward` |
 | Falas do JNPC (saída por fome, saída com a bolsa cheia, desistência do seguir, saída depois de 24 h) | datapack: `data/<namespace>/jnpc_messages/*.json` (`{nick}` = o nome; `"replace": true` troca as anteriores) |
 | Quantos baús temporários por jogador (padrão 3; 0 = nunca) | config `gather.max_temporary_chests` |
 | Altura máxima da torre de blocos (padrão 8; 0 = nunca) | config `gather.max_pillar_height` |

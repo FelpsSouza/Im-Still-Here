@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-09. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento**, um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (evento 1, Pedido de Socorro, concluído em 2026-12-10; próximo: evento 2, Diário de Expedição), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06**; decisões, plano, etapas e pendências na seção abaixo. **Próxima: Fase 5** (equilíbrio). Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -14,7 +14,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 
 | # | Evento | Id sugerido | Onde acontece | Dificuldade | Status |
 |---|---|---|---|---|---|
-| 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ⬜ |
+| 1 | Pedido de Socorro (com o aviso por chifre e fogos e a base comum dos eventos) | `sos` | Longe → ao vivo, perto de um jogador | Alta | ✅ (2026-12-10) |
 | 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ⬜ |
 | 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ⬜ |
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ⬜ |
@@ -106,7 +106,26 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | XP da recompensa | 3 níveis | `events.sos_reward_levels` |
 | Teto de eventos por sessão | 3 | `events.max_per_session` |
 
-Casos a testar: A com e sem emboscada; B com chifre, só com fogos e sem nenhum dos dois (sussurro com a direção); revelação a 48 blocos com distância de simulação baixa; ninguém chega (expira, nada muda); abandono no meio (salvo por dados, bônus menor); jogador do JNPC entra com 50% ou mais e com menos de 50% dos monstros mortos; reinício no meio (monstros limpos); dois ajudantes; ajudante offline na entrega; ajudante em cooldown; morte do JNPC na luta ao vivo; dia com capacetes; volta aos dados de antes na B.
+#### Fechamento do evento 1 (2026-12-10)
+
+**Feito** (commits do branch `neoforge-fase6`, de `e6e0d65` a `c7dbff8`): base comum dos eventos (área `events`, estado por sessão do JNPC em `EventSavedData`, regras em `EventRules`), pedido como dados, emboscada, situação A, avisos (chifre, fogos, som distante e sussurro com a direção), situação B com a volta ao lugar de antes, fim do evento (recompensa, cooldown de ajudante, bônus, abandono, morte, login do jogador do JNPC) e os comandos de teste `/ish debug sos` e `/ish debug event` (ver `DEBUG_TOOLS.md`).
+
+**Decisões novas durante o desenvolvimento e os testes (levadas ao `DESIGN.md`):**
+- **O JNPC luta até o fim da emboscada** (pedido do usuário no teste, 2026-12-09): sem retirada por vida baixa, sem desistir do inimigo e sem fugir (nem de pillagers e monstros "de medo"); ele sempre tem como alvo um monstro da emboscada (o atual ou o mais perto). Consequência vista no teste: com pouco equipamento ele morre mais (morreu em 10 s com espada e peitoral de ferro contra 8 monstros).
+- **Nada de viagem no meio da emboscada:** o pedido de viagem fica na fila até a luta acabar. Antes, o prazo da volta para casa corria durante a luta e a viagem virava um "abandono" falso.
+- **Depois da situação B, a volta para casa é a volta aos dados no lugar de antes** (não uma viagem), como a saída por distância.
+- **Emboscada de dia:** se o lugar não tem monstro de emboscada no peso do dia (superfície com luz), valem os pesos da noite do mesmo lugar, com capacete nos que queimam no sol (antes, todo pedido de dia ao ar livre era cancelado e a regra 12 nunca acontecia). A frequência de dia é a mesma da noite (uma chave de "mais raro de dia" fica como sugestão).
+- **Escolha do jogador na B:** só o bioma é comparado (peso 3), não a estrutura: o bioma do lugar do JNPC sai do gerador sem carregar o chunk; a estrutura exigiria carregá-lo.
+- **Kit de aviso:** o chifre e os foguetes do JNPC são anotados quando ele sai do mundo; com ele em dados, os foguetes gastos são contados e tirados do inventário quando ele aparece no ponto. Se ninguém chega, nada é gasto.
+- **Fim da emboscada:** os monstros que sobram (abandono, morte, login, reinício) somem com uma nuvem de fumaça, sem soltar nada.
+- **Agradecimento** do JNPC só para os ajudantes online (no formato de chat de jogador); **recompensa entregue depois** (ajudante offline) diz "um explorador" no lugar do nome do JNPC.
+- **Textos novos no `jnpc_messages`:** `sos_whisper` (com `{direction}`), `sos_directions` (lista fixa de 8), `sos_thanks` e `sos_reward` (com `{jnpc}`).
+
+**Testado no jogo (2026-12-09 e 2026-12-10, mundo plano e mundo natural):** situação B do começo ao fim (nascimento perto do jogador, sussurro com a direção certa, aparição a 48 blocos com 6 a 8 monstros, ajudante registrado, sucesso, agradecimento, recompensa, cooldown de 360 min do ajudante, bônus pela fórmula do dano, volta aos dados no lugar de antes); morte do JNPC na luta ao vivo (pedido "died", sem recompensa, lápide); luta até o fim depois da correção.
+
+**Não testados, mandados para "Atualizações futuras" (decisão do usuário, 2026-12-10):** situação A (encontro); abandono no meio da luta; jogador do JNPC entrando com 50% ou mais e com menos de 50% dos monstros mortos; expiração sem ninguém chegar; reinício no meio do pedido; dois ajudantes; ajudante offline na entrega; B só com fogos e sem chifre nem fogos; revelação com distância de simulação baixa; capacetes de dia; e o nascimento dos monstros com mods que os alteram (Apotheosis).
+
+Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fogos e sem nenhum dos dois (sussurro com a direção); revelação a 48 blocos com distância de simulação baixa; ninguém chega (expira, nada muda); abandono no meio (salvo por dados, bônus menor); jogador do JNPC entra com 50% ou mais e com menos de 50% dos monstros mortos; reinício no meio (monstros limpos); dois ajudantes; ajudante offline na entrega; ajudante em cooldown; morte do JNPC na luta ao vivo; dia com capacetes; volta aos dados de antes na B.
 
 ### Evento 2: Diário de Expedição (2026-12-09)
 
