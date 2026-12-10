@@ -28,6 +28,12 @@
  * travel.ticks da sessão são a viagem: gastam a fome de andar (hunger.walk_cost) e não rendem trabalho.
  * Lutas só depois de far.travel_safe_minutes (numa viagem curta, só depois da chegada).
  *
+ * ACAMPAMENTO (Fase 6, evento 4; CampEvent): numa noite de trabalho da expedição, sorteada com a semente
+ * da sessão, o JNPC acampa até o fim da noite: não trabalha (o trabalho da expedição fica parado), não gasta
+ * a fome da atividade, só 1 em cada 4 lutas sorteadas acontece (events.camp_fight_multiplier) e a vida volta
+ * mais rápido e mais barata (events.camp_heal_interval_ticks, events.camp_heal_cost_factor), mesmo com a
+ * fome abaixo de 18 e com a regeneração natural desligada. Como é sorteado aqui dentro, entra na previsão.
+ *
  * O que fica DE FORA de propósito: efeitos de comer (ex.: o veneno do baiacu, o teleporte da fruta do
  * coro). O cálculo só soma fome e saturação, para nada acontecer "no vazio" fora do mundo.
  *
@@ -133,9 +139,11 @@ public final class FarClock {
 	 * @param taskTicks      quanto tempo o JNPC passou fazendo a linha do livro (sem o "sem comida" e o
 	 *                       modo bolsa cheia); o FarWork transforma isso em rendimento (etapa 6)
 	 * @param end            se e como a sessão acabou
+	 * @param camp           o acampamento (Fase 6, evento 4), ou {@code null} se o JNPC não acampou
 	 */
 	public record Result(long simulatedTicks, int food, float saturation, float exhaustion, int tickTimer, float health,
-			double starvingTicks, double fullBagTicks, Map<Integer, Integer> eaten, FarCombat.Summary fights, long taskTicks, End end) {
+			double starvingTicks, double fullBagTicks, Map<Integer, Integer> eaten, FarCombat.Summary fights, long taskTicks, End end,
+			dev.istillhere.event.CampEvent.@org.jetbrains.annotations.Nullable Camp camp) {
 
 		/** @return quantas unidades de comida foram comidas ao todo */
 		public int totalEaten() {
@@ -263,6 +271,13 @@ public final class FarClock {
 		// Fase 5, etapa 5: a sessão acaba de vez em balance.inactivity_hours (contadas desde o logout, com
 		// o servidor ligado). O cálculo não passa desse ponto. t = 0 é o começo desta sessão longe (farSince).
 		long inactivityAt = WorkPace.ticksUntilInactivity(WorkPace.sessionTicks(player, record.farSince()));
+
+		// Fase 6, evento 4: o acampamento. null = nesta sessão longe não pode haver (sem permissão, fora da
+		// expedição no lugar, ou numa dimensão sem dia e noite). Ver CampEvent.
+		dev.istillhere.event.CampEvent.Planner camp = idle ? null
+				: dev.istillhere.event.CampEvent.planner(player, record, clockAtStart, workLimit != Long.MAX_VALUE);
+		double campHealCost = IStillHereConfig.EVENTS_CAMP_HEAL_COST_FACTOR.get();
+		int campHealInterval = IStillHereConfig.EVENTS_CAMP_HEAL_INTERVAL_TICKS.get();
 		long limit = Math.min(ticks, inactivityAt);
 
 		while (!idle && t < limit) {
@@ -283,6 +298,9 @@ public final class FarClock {
 					saturation = Math.max(0.0F, Math.min(saturation + next.saturation, food));
 					next.count--;
 					eaten.merge(next.slot, 1, Integer::sum);
+					if (camp != null && camp.camping(t)) {
+						camp.addEaten(); // comida comida no acampamento (para o Diário)
+					}
 				}
 				// 2. Acabou a comida? (mesma regra do JnpcHunger)
 				if (cheapest(foods) == null && food <= starvingLevel) {
@@ -293,6 +311,11 @@ public final class FarClock {
 			// 3. Hora de uma luta: perde a vida da luta e ganha o cansaço dos golpes. Depois volta ao
 			// começo do laço, para comer se a luta deixou o JNPC ferido e com fome baixa.
 			if (t >= nextFight) {
+				// Fase 6, evento 4: no acampamento, só parte das lutas sorteadas acontece (as outras são puladas).
+				if (camp != null && camp.camping(t) && !camp.keepsFight()) {
+					nextFight = fights.nextFight(t);
+					continue;
+				}
 				FarCombat.Fight fight = fights.fight(t, tally);
 				health -= (float) (fight.damage() * damageFactor);
 				exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + fight.foe().exhaustion());
@@ -350,13 +373,29 @@ public final class FarClock {
 				end = End.EXPEDITION_DONE;
 				break;
 			}
-			double rate = traveling || fullBag ? walkRate : Math.max(0.0, taskRate);
+			// Fase 6, evento 4: o acampamento só começa trabalhando no lugar (fora da viagem e do modo bolsa
+			// cheia). tryStart sorteia a noite quando ela começa; camping diz se este trecho é de descanso.
+			boolean campEligible = camp != null && !traveling && !fullBag;
+			if (campEligible) {
+				camp.tryStart(t, cheapest(foods) != null);
+			}
+			boolean camping = campEligible && camp.camping(t);
+			// Acampado, o JNPC está parado: não gasta a fome da atividade (só a da cura, abaixo).
+			double rate = camping ? 0.0 : traveling || fullBag ? walkRate : Math.max(0.0, taskRate);
 			long dt = traveling ? Math.min(left, travelTicks - t) : left;
 			if (rate > 0.0) {
 				dt = Math.min(dt, (long) Math.ceil(Math.max(0.0F, EXHAUSTION_DROP - exhaustion) / rate) + 1L);
 			}
 			int regenInterval = 0;
-			if (naturalRegen && hurt) {
+			if (camping && hurt) {
+				// Acampamento: a cura vale com qualquer fome acima do piso (a fome de verdade paga a cura) e com a
+				// regeneração natural desligada. Com fome cheia e saturação, a rápida do jogo; senão, a do acampamento.
+				if (saturation > 0.0F && food >= FoodConstants.MAX_FOOD) {
+					regenInterval = FAST_REGEN_TICKS;
+				} else if (food > floor || saturation > 0.0F) {
+					regenInterval = campHealInterval;
+				}
+			} else if (naturalRegen && hurt) {
 				if (saturation > 0.0F && food >= FoodConstants.MAX_FOOD) {
 					regenInterval = FAST_REGEN_TICKS;
 				} else if (food >= FoodConstants.HEAL_LEVEL) {
@@ -370,7 +409,10 @@ public final class FarClock {
 				dt = Math.min(dt, (long) Math.ceil(fullBagEnd - fullBagTicks));
 			}
 			dt = Math.min(dt, nextFight - t);
-			if (!traveling && !fullBag && workLimit != Long.MAX_VALUE) {
+			if (campEligible) {
+				dt = Math.min(dt, camp.untilChange(t)); // não pular o anoitecer nem o fim do acampamento
+			}
+			if (!traveling && !fullBag && !camping && workLimit != Long.MAX_VALUE) {
 				dt = Math.min(dt, workLimit - taskTicks); // para exatamente no fim do trabalho da expedição
 			}
 			dt = Math.max(1L, dt);
@@ -380,6 +422,8 @@ public final class FarClock {
 			tickTimer = regenInterval > 0 ? tickTimer + (int) Math.min(dt, Integer.MAX_VALUE) : 0;
 			if (traveling) {
 				// viagem: só a fome de andar, nada rende
+			} else if (camping) {
+				// acampamento: descanso, nada rende (a expedição termina mais tarde)
 			} else if (fullBag) {
 				fullBagTicks += dt;
 			} else if (rate > 0.0) {
@@ -387,13 +431,19 @@ public final class FarClock {
 			}
 			t += dt;
 			if (regenInterval > 0 && tickTimer >= regenInterval) {
+				// No acampamento, cada ponto de vida custa só uma fração do cansaço do jogo (padrão: metade).
+				float costFactor = camping ? (float) campHealCost : 1.0F;
+				float before = health;
 				if (regenInterval == FAST_REGEN_TICKS) {
 					float spent = Math.min(saturation, 6.0F);
 					health = Math.min(maxHealth, health + spent / 6.0F);
-					exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + spent);
+					exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + spent * costFactor);
 				} else {
 					health = Math.min(maxHealth, health + 1.0F);
-					exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + SLOW_REGEN_EXHAUSTION);
+					exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + SLOW_REGEN_EXHAUSTION * costFactor);
+				}
+				if (camping) {
+					camp.addHealed(health - before);
 				}
 				tickTimer = 0;
 			}
@@ -409,8 +459,9 @@ public final class FarClock {
 			end = End.INACTIVITY;
 			t = Math.max(t, inactivityAt);
 		}
-		return new Result(Math.min(t, ticks), food, saturation, exhaustion, tickTimer, health, starvingTicks, fullBagTicks, eaten,
-				tally.summary(fights), taskTicks, end);
+		long simulated = Math.min(t, ticks);
+		return new Result(simulated, food, saturation, exhaustion, tickTimer, health, starvingTicks, fullBagTicks, eaten,
+				tally.summary(fights), taskTicks, end, camp == null ? null : camp.summary(simulated));
 	}
 
 	/**
@@ -555,6 +606,9 @@ public final class FarClock {
 	 */
 	public static long predictEnd(ServerPlayer player, JnpcRecord record, long start) {
 		Result result = simulate(player, record, MAX_PREDICTION_TICKS, player.level().getOverworldClockTime());
+		// Fase 6, evento 4: grava a permissão do acampamento desta sessão longe (o cálculo de verdade, na volta,
+		// usa a mesma) e a janela prevista (para o radar dizer "acampando" com o JNPC em dados).
+		dev.istillhere.event.CampEvent.rememberPrediction(player.level().getServer(), record, start, result.camp());
 		return result.end() == End.NONE ? 0L : start + result.simulatedTicks();
 	}
 
