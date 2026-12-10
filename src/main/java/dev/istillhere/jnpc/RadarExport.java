@@ -52,6 +52,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
@@ -207,6 +208,8 @@ public final class RadarExport {
 			} else {
 				entry.addProperty("state", "unknown"); // ficha sem JNPC no mundo (não deveria acontecer)
 			}
+			// Fase 6: o evento em que o JNPC está agora (ou "nenhum") e os eventos da sessão contra o teto.
+			describeEvent(server, entry, record, gameTime);
 			// Log de ações (ActivityLog): as últimas linhas, da mais nova para a mais antiga, com a idade em
 			// segundos (a página mostra "há N s"). Vale para todos os estados: longe e viajando, o log
 			// guarda o que aconteceu antes e o resumo da sessão longe.
@@ -272,6 +275,34 @@ public final class RadarExport {
 				entry.addProperty("radius", radius);
 			}
 		}
+	}
+
+	/**
+	 * Escreve o campo de evento do JNPC (pedido do usuário no evento 4, 2026-12-10): "event", em português,
+	 * diz se ele está num evento agora; "eventsThisSession" e "eventsMax" dão a contagem da sessão contra o
+	 * teto (events.max_per_session). Campos novos, opcionais: páginas antigas só os ignoram.
+	 *
+	 * <p>De onde vem cada estado: o Pedido de Socorro em andamento está no events.dat (fase WAITING = só
+	 * dados, esperando alguém chegar; ACTIVE = emboscada no mundo); o Acampamento acontece só na conta longe,
+	 * então, com o JNPC em dados, o radar usa a janela PREVISTA gravada na saída para longe (CampEvent).
+	 *
+	 * @param server   o servidor
+	 * @param entry    o objeto JSON do JNPC
+	 * @param record   a ficha do JNPC
+	 * @param gameTime o relógio do mundo agora
+	 */
+	private static void describeEvent(MinecraftServer server, JsonObject entry, JnpcRecord record, long gameTime) {
+		String event = "nenhum";
+		Optional<dev.istillhere.event.SosEvent> sos = dev.istillhere.data.EventSavedData.get(server).sosOf(record.uuid());
+		if (sos.isPresent()) {
+			event = sos.get().phase() == dev.istillhere.event.SosEvent.Phase.ACTIVE
+					? "Pedido de Socorro (emboscada em andamento)" : "Pedido de Socorro (esperando ajuda)";
+		} else if (record.isFar() && dev.istillhere.event.CampEvent.campingNow(server, record, gameTime)) {
+			event = "acampando (previsto)";
+		}
+		entry.addProperty("event", event);
+		entry.addProperty("eventsThisSession", dev.istillhere.event.EventRules.state(server, record).eventsThisSession());
+		entry.addProperty("eventsMax", IStillHereConfig.EVENTS_MAX_PER_SESSION.get());
 	}
 
 	/**

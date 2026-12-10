@@ -414,6 +414,13 @@ function renderSide() {
         ? `<div class="meta">chega ao destino (${Math.round(j.destination.x)}, ${Math.round(j.destination.z)}) em ${j.arrivesInSeconds} s</div>`
         : `<div class="meta">chega em casa em ${j.arrivesInSeconds} s</div>`;
     }
+    // Evento (Fase 6, evento 4): se o JNPC está num evento agora e quantos teve na sessão (arquivos antigos
+    // não têm o campo). Destacado quando há evento.
+    if (j.event !== undefined) {
+      const busy = j.event !== "nenhum";
+      body += `<div class="meta"${busy ? ' style="color:#f5b942;font-weight:600"' : ""}>evento: ${escapeHtml(j.event)}`
+        + (j.eventsMax !== undefined ? ` · ${j.eventsThisSession}/${j.eventsMax} na sessão` : "") + `</div>`;
+    }
     // Log de ações: as últimas linhas, a mais nova em cima (arquivos antigos não têm "log").
     if (j.log && j.log.length) {
       body += `<ul class="log">` + j.log.slice(0, LOG_LINES).map((l) =>

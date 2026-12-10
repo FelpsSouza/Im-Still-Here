@@ -79,7 +79,7 @@ No **Firefox** a página não consegue reler o arquivo sozinha: use o botão **R
 | Círculo tracejado | O raio da tarefa (patrulha, coleta, caça). |
 | Linha colorida | O rastro: por onde o JNPC passou. |
 
-À direita, um cartão por JNPC: tarefa, o que está fazendo, vida, fome, bolsa, ritmo de trabalho, horas de sessão e quanto falta para ir embora. **Clique no cartão** para a câmera seguir aquele JNPC; clique de novo para soltar.
+À direita, um cartão por JNPC: tarefa, o que está fazendo, vida, fome, bolsa, ritmo de trabalho, horas de sessão e quanto falta para ir embora. A linha **evento** (Fase 6) diz se o JNPC está num evento agora ("nenhum", "Pedido de Socorro (esperando ajuda)", "Pedido de Socorro (emboscada em andamento)" ou "acampando (previsto)", em amarelo quando há evento) e quantos eventos ele teve na sessão contra o teto (ex.: "1/3 na sessão"). O acampamento só existe na conta longe: com o JNPC em dados, o radar mostra a janela prevista na saída para longe. **Clique no cartão** para a câmera seguir aquele JNPC; clique de novo para soltar.
 
 Mouse: **roda** = zoom, **arrastar** = mover, **duplo clique** = enquadrar tudo de novo. O seletor no alto troca a dimensão (Overworld, Nether, End).
 
