@@ -246,7 +246,7 @@ public final class FarWork {
 			List<ItemStack> overflow = new ArrayList<>();
 			for (ItemStack drop : loot.getRandomItems(params)) {
 				int count = drop.getCount();
-				ExpeditionBag.insert(player, drop);
+				ExpeditionBag.insertGathered(player, drop); // e anota no Diário
 				items += count - drop.getCount();
 				if (!drop.isEmpty()) {
 					overflow.add(drop);
@@ -354,6 +354,7 @@ public final class FarWork {
 				break;
 			}
 			budget -= cost;
+			dev.istillhere.journal.JournalRecorder.onBlocksBroken(player, 1); // Diário de Expedição
 			left.set(index, left.get(index) - 1);
 
 			// Drops pela loot table do bloco, como Block.getDrops ao quebrar (com quem quebrou e a ferramenta).
@@ -365,7 +366,7 @@ public final class FarWork {
 						Block.getDrops(state, level, pos, null, player, tool), tool);
 				for (ItemStack drop : result.items()) {
 					int count = drop.getCount();
-					ExpeditionBag.insert(player, drop); // diminui "drop" no que coube
+					ExpeditionBag.insertGathered(player, drop); // diminui "drop" no que coube (e anota no Diário)
 					items += count - drop.getCount();
 					if (!drop.isEmpty()) {
 						overflow.add(drop); // não coube: espera o depósito
@@ -476,6 +477,7 @@ public final class FarWork {
 			ExpeditionBag.addXp(player, foe.xp());
 			xp += Math.max(0, foe.xp());
 			hunted.merge(id, 1, Integer::sum);
+			dev.istillhere.journal.JournalRecorder.onKills(player, id, 1); // Diário de Expedição
 			if (!overflow.isEmpty()) {
 				// Bolsa cheia (etapa 7c): ida ao Baú de Expedição, que adia a próxima caça; sem ela, para
 				// aqui (o que não coube neste animal se perde, como drops no chão longe).

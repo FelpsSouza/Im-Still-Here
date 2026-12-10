@@ -236,6 +236,7 @@ public final class JnpcDeath {
 	public static void punish(ServerPlayer player, String killer, boolean graveFollows) {
 		RandomSource random = player.getRandom();
 		boolean keep = keepsItems(player);
+		ExpeditionBag bagBefore = ExpeditionBag.of(player); // para o Diário: quanto a bolsa tinha antes
 		double wearMin = IStillHereConfig.RISK_DEATH_WEAR_MIN.get();
 		double wearMax = Math.max(wearMin, IStillHereConfig.RISK_DEATH_WEAR_MAX.get());
 		int worn = 0;
@@ -265,6 +266,10 @@ public final class JnpcDeath {
 		ActivityLog.add(player.getUUID(), "death", "morreu (morto por " + killer + "): " + bagText);
 		OwnerNotices.add(player, "Seu JNPC morreu na exploração (morto por " + killer + "). " + capitalize(bagText) + "; "
 				+ worn + " item(ns) perderam durabilidade.");
+		// Diário de Expedição (Fase 6, evento 2): a morte, com o antes e o depois da bolsa.
+		ExpeditionBag bagAfter = ExpeditionBag.of(player);
+		dev.istillhere.journal.JournalRecorder.onDeath(player, killer, player.blockPosition(), keep, graveFollows,
+				bagBefore.totalItems(), bagAfter.totalItems(), bagBefore.xp(), bagAfter.xp());
 	}
 
 	/**

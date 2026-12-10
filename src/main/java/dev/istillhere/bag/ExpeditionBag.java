@@ -31,7 +31,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.istillhere.config.IStillHereConfig;
 import dev.istillhere.data.ModAttachments;
+import dev.istillhere.jnpc.FarEvents;
 import dev.istillhere.jnpc.JnpcPlayer;
+import dev.istillhere.journal.JournalRecorder;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -172,6 +174,22 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 	}
 
 	/**
+	 * Como {@link #insert}, para itens vindos do TRABALHO do JNPC (coleta, caça, lutas, baús): além de
+	 * guardar, anota no registro da sessão do Diário de Expedição o que entrou (Fase 6, evento 2). Itens
+	 * que só VOLTAM para a bolsa (blocos da torre, mudas que sobraram) usam {@link #insert}, para não
+	 * serem contados duas vezes. <b>Muda a pilha recebida</b>, como {@link #insert}.
+	 *
+	 * @param player o jogador da bolsa
+	 * @param stack  a pilha a guardar (diminui conforme entra na bolsa)
+	 */
+	public static void insertGathered(ServerPlayer player, ItemStack stack) {
+		int before = stack.getCount();
+		ItemStack kind = stack.copyWithCount(1); // o tipo, antes de a pilha ficar vazia
+		insert(player, stack);
+		JournalRecorder.onItemsGathered(player, kind, before - stack.getCount());
+	}
+
+	/**
 	 * Tira UM item da bolsa: o primeiro que passa no teste. Usado no replantio da patrulha (DESIGN.md:
 	 * "sementes e mudas usadas saem da bolsa").
 	 *
@@ -206,6 +224,8 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 		if (points > 0) {
 			ExpeditionBag bag = of(player);
 			set(player, new ExpeditionBag(bag.items, bag.xp + points));
+			// Diário de Expedição: todo XP que entra na bolsa vem do trabalho (a punição da morte usa set).
+			JournalRecorder.onXp(player, points);
 		}
 	}
 
@@ -240,6 +260,10 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 				: DropClaims.claimant(event.getLevel(), event.getPos());
 		if (jnpc == null) {
 			return;
+		}
+		// Diário de Expedição: um bloco quebrado. Na conta longe (FarEvents), quem soma é o FarWork.
+		if (!FarEvents.isSimulating()) {
+			JournalRecorder.onBlocksBroken(jnpc, 1);
 		}
 		Iterator<ItemEntity> drops = event.getDrops().iterator();
 		while (drops.hasNext()) {
@@ -277,6 +301,11 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 		}
 		dev.istillhere.jnpc.ActivityLog.add(jnpc.getUUID(), "kill:" + event.getEntity().getType().builtInRegistryHolder().getRegisteredName(),
 				"matou " + event.getEntity().getName().getString());
+		// Diário de Expedição: um mob derrotado. Na conta longe (FarEvents), quem soma é a própria conta
+		// (FarClock e FarWork), com os mobs do resumo das lutas.
+		if (!FarEvents.isSimulating()) {
+			JournalRecorder.onKill(jnpc, event.getEntity().getType());
+		}
 		Iterator<ItemEntity> drops = event.getDrops().iterator();
 		while (drops.hasNext()) {
 			ItemEntity drop = drops.next();
@@ -301,6 +330,7 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 	 * @param entered quantos entraram na bolsa (0 = nada a anotar)
 	 */
 	private static void logCollected(JnpcPlayer jnpc, ItemStack item, int entered) {
+		JournalRecorder.onItemsGathered(jnpc, item, entered); // Diário de Expedição (Fase 6, evento 2)
 		dev.istillhere.jnpc.ActivityLog.add(jnpc.getUUID(), "item:" + item.getItem().builtInRegistryHolder().getRegisteredName(),
 				"coletou %d " + item.getHoverName().getString(), entered);
 	}

@@ -395,6 +395,8 @@ public class JnpcBrain {
 			if (candidate != null) {
 				this.setTaskIndex(i);
 				this.behavior = candidate;
+				// Diário de Expedição (Fase 6): anota a tarefa (uma vez por sessão, ver JournalRecorder).
+				dev.istillhere.journal.JournalRecorder.onTaskStarted(this.jnpc, this.tasks.get(i));
 				IStillHere.LOGGER.info("JNPC of {} started task \"{}\"", this.jnpc.getPlainTextName(), this.tasks.get(i).describe());
 				return;
 			}

@@ -97,6 +97,9 @@ public final class IStillHere {
 		NeoForge.EVENT_BUS.addListener(JnpcManager::onPlayerLoggedIn);
 		// Prioridade ALTA: aplica o tempo passado longe no jogador antes da entrega da bolsa (BagDelivery).
 		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, FarSimulation::onPlayerLoggedIn);
+		// Prioridade BAIXA: o Diário de Expedição encerra a sessão do JNPC depois de todos os outros (a conta
+		// longe e o Pedido de Socorro ainda deixam anotações no login). Ver JournalRecorder.
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, dev.istillhere.journal.JournalRecorder::onPlayerLoggedIn);
 		// Troca de dimensão: o JNPC precisa avisar o jogo de que terminou; o "seguir" usa a do alvo.
 		NeoForge.EVENT_BUS.addListener(JnpcManager::onPlayerChangedDimension);
 		// Dano no JNPC: o golpe que mataria vira viagem para casa; quem bate vira alvo da autodefesa.

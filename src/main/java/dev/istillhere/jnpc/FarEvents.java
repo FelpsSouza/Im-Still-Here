@@ -92,6 +92,25 @@ public final class FarEvents {
 	}
 
 	/**
+	 * Quantos eventos "de mentira" (desta classe) estão sendo disparados agora. Diferente de 0, os
+	 * tratadores do próprio mod sabem que o bloco ou o mob não existe no mundo (Diário de Expedição, Fase 6:
+	 * a conta longe já soma os blocos e os mobs no registro da sessão; o tratador ao vivo não pode somar
+	 * de novo quando a conta longe roda no JNPC). Um contador, não um sim/não, para eventos dentro de
+	 * eventos continuarem certos. O servidor roda numa thread só: não precisa de trava.
+	 */
+	private static int simulating;
+
+	/**
+	 * Diz se um BlockDropsEvent ou LivingDropsEvent em andamento foi disparado por esta classe (conta
+	 * longe), e não por um bloco ou mob de verdade.
+	 *
+	 * @return {@code true} durante os eventos da conta longe
+	 */
+	public static boolean isSimulating() {
+		return simulating > 0;
+	}
+
+	/**
 	 * Roda uma ação com um item do inventário na mão principal e põe tudo de volta no fim.
 	 *
 	 * <p>Como funciona: acha o item no inventário pela IDENTIDADE (o mesmo objeto, não um igual) e
@@ -194,7 +213,12 @@ public final class FarEvents {
 		}
 		// O construtor do evento já calcula o XP do bloco (com os encantamentos), como o jogo.
 		BlockDropsEvent event = new BlockDropsEvent(level, pos, state, null, entities, player, tool);
-		withMainHand(player, tool, () -> NeoForge.EVENT_BUS.post(event));
+		simulating++;
+		try {
+			withMainHand(player, tool, () -> NeoForge.EVENT_BUS.post(event));
+		} finally {
+			simulating--; // volta mesmo se um mod der erro
+		}
 		if (event.isCanceled()) {
 			return new BlockResult(List.of(), 0);
 		}
@@ -219,7 +243,14 @@ public final class FarEvents {
 		for (ItemStack drop : drops) {
 			entities.add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), drop));
 		}
-		if (CommonHooks.onLivingDrops(mob, source, entities, true)) {
+		boolean canceled;
+		simulating++;
+		try {
+			canceled = CommonHooks.onLivingDrops(mob, source, entities, true);
+		} finally {
+			simulating--;
+		}
+		if (canceled) {
 			return List.of(); // cancelado: o jogo também não soltaria nada
 		}
 		return itemsOf(entities);

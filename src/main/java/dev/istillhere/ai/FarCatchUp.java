@@ -434,7 +434,7 @@ public class FarCatchUp {
 				if (isLeaf && drop.is(ItemTags.SAPLINGS)) {
 					this.treeSaplings.merge(drop.getItem(), drop.getCount(), Integer::sum);
 				}
-				ExpeditionBag.insert(jnpc, drop); // diminui "drop" no que coube
+				ExpeditionBag.insertGathered(jnpc, drop); // diminui "drop" no que coube (e anota no Diário)
 				if (!drop.isEmpty()) {
 					Block.popResource(level, pos, drop); // bolsa cheia: cai no chão
 				}
@@ -450,6 +450,7 @@ public class FarCatchUp {
 		jnpc.awardStat(Stats.BLOCK_MINED.get(state.getBlock()));
 		level.removeBlock(pos, false);
 		this.blocks++;
+		dev.istillhere.journal.JournalRecorder.onBlocksBroken(jnpc, 1); // Diário de Expedição (Fase 6)
 	}
 
 	/**

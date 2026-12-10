@@ -643,6 +643,9 @@ public final class JnpcManager {
 			// Fase 5, etapa 4: começo da sessão de trabalho (rendimento decrescente). Só no nascimento
 			// depois do logout; voltando do longe ou de um reinício, o começo gravado no .dat continua.
 			WorkPace.startSessionIfNew(jnpc, server.overworld().getGameTime());
+			// Fase 6, evento 2: o registro da sessão do Diário de Expedição, pela mesma regra (só numa sessão
+			// nova; o número da sessão é o createdAtMillis da ficha, que não muda até o login).
+			dev.istillhere.journal.JournalRecorder.startSessionIfNew(jnpc, record.createdAtMillis());
 
 			// Fase 4: tempo passado longe. ORDEM IMPORTA: depois do load (precisa do inventário e da fome
 			// do .dat) e da posição (um recipiente sem espaço cai aos pés dele), e ANTES do cérebro, que
@@ -1246,6 +1249,10 @@ public final class JnpcManager {
 		} else {
 			IStillHere.LOGGER.info("JNPC of {} is traveling to its expedition chest and back ({} s)", jnpc.getPlainTextName(), millis / 1000L);
 		}
+		// Diário de Expedição (Fase 6, evento 2): a viagem, pelo tipo.
+		dev.istillhere.journal.JournalRecorder.onTrip(jnpc, meetable ? "home"
+				: ExpeditionPlaces.state(jnpc).filter(state -> state.phase() == dev.istillhere.data.ExpeditionState.Phase.GOING).isPresent()
+						? "expedition" : "deposit");
 		// Log do radar (ActivityLog): para onde e quanto tempo.
 		ActivityLog.add(jnpc.getUUID(), "trip:" + departureTick, String.format(java.util.Locale.ROOT, "viajando para %s (%d blocos, %d s)",
 				meetable ? "casa" : ExpeditionPlaces.state(jnpc).filter(state -> state.phase() == dev.istillhere.data.ExpeditionState.Phase.GOING)

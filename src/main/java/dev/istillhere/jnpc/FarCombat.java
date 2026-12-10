@@ -1509,7 +1509,7 @@ public final class FarCombat {
 		for (Identifier id : rule.items()) {
 			BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> {
 				ItemStack stack = new ItemStack(item);
-				ExpeditionBag.insert(player, stack); // deixa na pilha só o que não coube
+				ExpeditionBag.insertGathered(player, stack); // deixa na pilha só o que não coube (e anota no Diário)
 				if (!stack.isEmpty()) {
 					overflow.add(stack);
 				}
@@ -1593,7 +1593,7 @@ public final class FarCombat {
 					.create(LootContextParamSets.ENTITY);
 			for (ItemStack drop : FarEvents.livingDrops(player, mob, source, table.getRandomItems(params))) {
 				int count = drop.getCount();
-				ExpeditionBag.insert(player, drop); // insert deixa na pilha só o que não coube
+				ExpeditionBag.insertGathered(player, drop); // deixa na pilha só o que não coube (e anota no Diário)
 				result[0] += count - drop.getCount();
 				result[1] += drop.getCount();
 				if (overflow != null && !drop.isEmpty()) {

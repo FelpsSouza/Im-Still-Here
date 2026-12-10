@@ -17,7 +17,8 @@
  * FAR_CLOCK_APPLIED, pelo FarClock (simulação longe, Fase 4); TREE_CUT, pelo GatherBehavior (árvore
  * em corte, Fase 5); WORK_SESSION_START, pelo WorkPace (rendimento decrescente, Fase 5); PILLAR_BORROWED,
  * pela PillarClimb (blocos da torre tirados do inventário, Fase 5); EXPEDITION_PLACES e EXPEDITION_STATE,
- * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5).
+ * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5); JOURNAL_SESSION e JOURNAL_HISTORY, pelo
+ * Diário de Expedição (JournalRecorder; Fase 6, evento 2).
  */
 package dev.istillhere.data;
 
@@ -182,6 +183,36 @@ public final class ModAttachments {
 			"expedition_state",
 			() -> AttachmentType.builder(() -> ExpeditionState.NONE)
 					.serialize(ExpeditionState.CODEC.fieldOf("expedition"), state -> state.active())
+					.build());
+
+	/**
+	 * O registro da sessão do JNPC em andamento (Fase 6, evento 2: Diário de Expedição): contadores de
+	 * itens, blocos, mobs, comida, depósitos, viagens e a morte, se houve. Ver JournalSession.
+	 *
+	 * <p>POR QUE NO .dat (e não nos dados do mundo): é o mesmo arquivo do inventário e da bolsa. Depois de
+	 * um crash, os contadores e os itens voltam juntos, e o Diário nunca conta um item que a bolsa não tem.
+	 *
+	 * <p>ARMADILHA: o valor muda no lugar (JournalSession é mutável), então o padrão é um método que cria
+	 * um objeto novo para cada jogador ({@code JournalSession::none}), nunca uma constante compartilhada.
+	 * Sessão inativa não é gravada. {@code copyOnDeath}: com mod de lápide o JNPC morre de verdade, e o
+	 * registro precisa sobreviver até o login do jogador.
+	 */
+	public static final Supplier<AttachmentType<JournalSession>> JOURNAL_SESSION = ATTACHMENT_TYPES.register(
+			"journal_session",
+			() -> AttachmentType.builder(JournalSession::none)
+					.serialize(JournalSession.CODEC.fieldOf("session"), JournalSession::active)
+					.copyOnDeath()
+					.build());
+
+	/**
+	 * O histórico do Diário de Expedição: as últimas sessões encerradas e o número da edição. Ver
+	 * JournalHistory. Vazio não é gravado. {@code copyOnDeath}: morrer não apaga a história.
+	 */
+	public static final Supplier<AttachmentType<JournalHistory>> JOURNAL_HISTORY = ATTACHMENT_TYPES.register(
+			"journal_history",
+			() -> AttachmentType.builder(() -> JournalHistory.EMPTY)
+					.serialize(JournalHistory.CODEC.fieldOf("history"), history -> !history.isEmpty())
+					.copyOnDeath()
 					.build());
 
 	/** Construtor privado: a classe só tem campos e métodos estáticos. */

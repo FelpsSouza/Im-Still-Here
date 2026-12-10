@@ -100,7 +100,7 @@ public final class PlantPicking {
 			return;
 		}
 		ItemStack stack = item.getItem().copy();
-		ExpeditionBag.insert(current.jnpc(), stack); // insert tira da pilha o que coube
+		ExpeditionBag.insertGathered(current.jnpc(), stack); // tira da pilha o que coube e anota no Diário
 		if (stack.isEmpty()) {
 			event.setCanceled(true);
 		} else {

@@ -251,6 +251,7 @@ public class JnpcHunger {
 		IStillHere.LOGGER.info("JNPC of {} ate {} (hunger now {}{})", this.jnpc.getPlainTextName(), name,
 				food.getFoodLevel(), fits ? "" : ", eaten early to heal");
 		dev.istillhere.jnpc.ActivityLog.add(this.jnpc.getUUID(), "eat:" + name, "comeu " + name);
+		dev.istillhere.journal.JournalRecorder.onFoodEaten(this.jnpc, 1); // Diário de Expedição (Fase 6)
 	}
 
 	/**
@@ -279,6 +280,7 @@ public class JnpcHunger {
 		IStillHere.LOGGER.info("JNPC of {} ate {} from a container item in slot {} (hunger now {}{})", this.jnpc.getPlainTextName(),
 				name, entry.inventorySlot(), food.getFoodLevel(), fits ? "" : ", eaten early to heal");
 		dev.istillhere.jnpc.ActivityLog.add(this.jnpc.getUUID(), "eat:" + name, "comeu " + name + " (de dentro de uma mochila)");
+		dev.istillhere.journal.JournalRecorder.onFoodEaten(this.jnpc, 1); // Diário de Expedição (Fase 6)
 	}
 
 	/**

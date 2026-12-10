@@ -120,7 +120,8 @@ public final class FarDeposit {
 			any = true;
 			total += trip;
 			for (ItemStack drop : overflow) {
-				ExpeditionBag.insert(player, drop); // diminui "drop" no que coube
+				// insertGathered: a sobra ainda não tinha entrado na bolsa, então ainda não foi anotada no Diário.
+				ExpeditionBag.insertGathered(player, drop); // diminui "drop" no que coube
 			}
 			overflow.removeIf(ItemStack::isEmpty);
 		}

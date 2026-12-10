@@ -591,6 +591,11 @@ public final class FarClock {
 		// Rendimento da tarefa (etapa 6): valor esperado dos blocos anotados ao sair do mundo.
 		FarWork.Summary work = FarWork.apply(player, farRecord, Math.max(0L, result.taskTicks() - fightTrips));
 		player.setData(ModAttachments.FAR_CLOCK_APPLIED, session);
+		// Diário de Expedição (Fase 6, evento 2): o tempo como "só dados", a comida comida e as lutas. Depois
+		// da marca acima, no mesmo .dat: uma sessão longe aplicada duas vezes seria contada duas vezes, mas a
+		// marca impede a segunda aplicação (o "return" lá em cima).
+		dev.istillhere.journal.JournalRecorder.onFarSession(player, elapsed, result.fights().fights(), result.fights().kills());
+		dev.istillhere.journal.JournalRecorder.onFoodEaten(player, result.totalEaten());
 		IStillHere.LOGGER.info("Far clock of {}: {} min away, ate {} item(s) {}, hunger {}, saturation {}, health {}{}{}",
 				player.getPlainTextName(), elapsed / 1200L, result.totalEaten(), result.eaten(), result.food(),
 				String.format(java.util.Locale.ROOT, "%.1f", result.saturation()),

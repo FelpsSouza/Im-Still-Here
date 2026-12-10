@@ -563,6 +563,10 @@ public final class IStillHereConfig {
 
 	/** events.max_per_session: teto de eventos (todos os tipos) numa sessão do JNPC, além do cooldown de cada um. */
 	public static final ModConfigSpec.IntValue EVENTS_MAX_PER_SESSION;
+	/** events.journal_sessions: quantas sessões o Diário de Expedição guarda e conta (evento 2). */
+	public static final ModConfigSpec.IntValue EVENTS_JOURNAL_SESSIONS;
+	/** events.journal_min_minutes: sessão mais curta que isto (minutos de servidor ligado) não gera Diário novo. */
+	public static final ModConfigSpec.DoubleValue EVENTS_JOURNAL_MIN_MINUTES;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1125,6 +1129,13 @@ public final class IStillHereConfig {
 		EVENTS_MAX_PER_SESSION = register(builder
 				.comment("Teto de eventos (todos os tipos somados) numa sessão do JNPC (do logout ao login), além do cooldown de cada evento. 0 = nenhum evento.")
 				.defineInRange("max_per_session", 3, 0, 100));
+		EVENTS_JOURNAL_SESSIONS = register(builder
+				.comment("Diário de Expedição: quantas sessões do JNPC o livro guarda (a mais nova completa, as anteriores com uma página de resumo cada).",
+						"O livro do jogo aceita no máximo 100 páginas; com valores altos, as sessões antigas que não couberem ficam de fora do livro.")
+				.defineInRange("journal_sessions", 5, 1, 20));
+		EVENTS_JOURNAL_MIN_MINUTES = register(builder
+				.comment("Diário de Expedição: sessão mais curta que isto (minutos com o servidor ligado, do logout ao login) não gera um Diário novo; o livro anterior fica como está.")
+				.defineInRange("journal_min_minutes", 1.0, 0.0, 1440.0));
 		EVENTS_SOS_ENABLED = register(builder
 				.comment("Pedido de Socorro: o JNPC longe é emboscado e um jogador por perto pode ajudar.")
 				.define("sos_enabled", true));

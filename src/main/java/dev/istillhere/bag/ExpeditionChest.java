@@ -416,6 +416,8 @@ public final class ExpeditionChest {
 			transaction.commit();
 		}
 		ExpeditionBag.set(player, new ExpeditionBag(left, bag.xp()));
+		// Diário de Expedição (Fase 6, evento 2): todo depósito passa por aqui (ao vivo e pela conta longe).
+		dev.istillhere.journal.JournalRecorder.onDeposit(player, deposited);
 		int leftCount = left.stream().mapToInt(ItemStack::getCount).sum() - kept;
 		return new Result(null, deposited, leftCount);
 	}
