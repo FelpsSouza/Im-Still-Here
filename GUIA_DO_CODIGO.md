@@ -1,6 +1,6 @@
 # Guia do Código — I Still Here (NeoForge 26.1.2)
 
-Atualizado no **fechamento da Fase 4 em NeoForge** (2026-12-06). Fases 1 a 3: livro To Do List, patrulhar, seguir com portais,
+Atualizado no **fechamento da Fase 4 em NeoForge** (2026-12-06), com as seções da Fase 5 e da Fase 6 (eventos 1 a 4, até 2026-12-10). Fases 1 a 3: livro To Do List, patrulhar, seguir com portais,
 viagem para casa, combate, poções, fuga de pillagers, Mau Presságio, configuração do host, a fome real, a bolsa de
 expedição, quebrar blocos, minerar e coletar, o Baú de Expedição (com baús temporários), colheita e árvores na
 patrulha (com a torre de blocos), a caça e as falas do JNPC em datapack.
@@ -98,7 +98,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 |---|---|
 | `IStillHere.java` | **Classe `@Mod` (entrada do mod).** Registra a config e os attachments e liga todos os eventos. Comece a leitura por aqui. |
 | `config/IStillHereConfig.java` | **A configuração do host** (`config/i_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5) e `events` (Fase 6), com padrão, limites e comentário. |
-| `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos; só OP). Lista completa em `DEBUG_TOOLS.md`. |
+| `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos, event, journal, status e allList; só OP). Lista completa em `DEBUG_TOOLS.md`. |
 | `command/ConfigCommand.java` | `/istillhere <área> [chave] [valor]`: mostra e muda a configuração, validando e gravando no arquivo. |
 | `network/ModNetwork.java` | Canal de rede obrigatório: é o que impede um cliente sem o mod de entrar. |
 

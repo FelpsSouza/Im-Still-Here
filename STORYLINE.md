@@ -337,7 +337,8 @@ Tudo que já existe mas ainda não foi testado em jogo, agrupado pelo tipo de se
 - [ ] Emboscada do Pedido de Socorro com monstros alterados por mods (elites do Apotheosis). *(Fase 6)*
 
 ### Sessão H — Eventos (Fase 6)
-- [ ] **Mapa do tesouro (fechamento do evento 3):** mapa dos baús apontando para perto do lugar; tesouro repetido descartado; o complemento de 15% com aviso, Diário e radar; limites de 1 por sessão e 6 h; `/ish debug event 3` com o JNPC no mundo e longe.
+- [ ] Mapa do tesouro: expedição a uma ruína do oceano; o mapa visto no cliente (desenho e X); o trecho "achado" lido no Diário; o limite de 1 por sessão sozinho. *(evento 3)*
+- [ ] Acampamento: luta durante o acampamento; expedição no Nether ou no Fim; ciclo do dia desligado; previsão comparada com o fim de verdade numa expedição inteira. *(evento 4)*
 - [ ] Pedido de Socorro, situação A (encontro), com e sem emboscada.
 - [ ] Pedido de Socorro: abandono no meio da luta; jogador do JNPC entrando com 50% ou mais e com menos de 50% dos monstros mortos.
 - [ ] Pedido de Socorro: expiração sem ninguém chegar; reinício no meio.
