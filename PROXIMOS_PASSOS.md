@@ -222,6 +222,35 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 - O JNPC comeu uma batata venenosa trazida do baú de suprimentos do naufrágio ("ate Poisonous Potato"): a escolha da comida não evita comida que faz mal.
 - Sem nenhum jogador online, o servidor se pausa (`pause-when-empty-seconds=60` no `server.properties`) e a viagem do JNPC para; nos testes, o Watcher (espectador) mantém o servidor rodando.
 
+### Evento 4: Acampamento (decisões do usuário, 2026-12-10)
+
+**A ideia:** longe, numa noite da expedição, o JNPC acampa: descansa, luta menos e recupera vida com pouca comida. Pedido do usuário: deve parecer um **evento bom**, não um contratempo da expedição.
+
+- **Onde:** só na **tarefa expedição, no lugar** (inclui as terras desconhecidas); nunca na viagem de ida ou de volta. Outras tarefas longe ficam para "Atualizações futuras".
+- **Quando:** sorteado uma vez por **noite** (relógio do dia de 13 000 a 23 000, a mesma noite do `FarCombat`), com a semente fixa da sessão longe; se a expedição começa de noite, vale a noite em curso. Só em **dimensões com dia e noite** (não no Nether nem no Fim). Com o ciclo do dia desligado: um sorteio só, no começo da sessão longe, se a hora parada for de noite.
+- **Chance e limites:** **20% por noite**; **1 por sessão**; cooldown de **6 h** de servidor ligado por JNPC; conta para o teto de eventos da sessão.
+- **Comida:** só acampa com comida (fora do "sem comida").
+- **Duração:** **o resto da noite** (no máximo 10 000 ticks, ~8 min). Esse tempo não conta como trabalho: a expedição termina mais tarde (entra na previsão do fim).
+- **Lutas:** a frequência das lutas longe é multiplicada por **0,25** durante o acampamento; um ataque no acampamento é contado no Diário.
+- **Cura com bônus (pedido do usuário):** no acampamento, cada ponto de vida custa **metade do cansaço** da regra do jogo (a mesma comida cura o dobro de vida) e a vida volta mais rápido (1 ponto a cada **40 ticks**, em vez de 80; a regeneração rápida do jogo, com fome cheia e saturação, continua, pela metade do custo). Vale com a fome abaixo de 18 (o JNPC come para pagar a cura, da comida que enche menos para a que enche mais) e com a regeneração natural desligada. **Sem teto de vida:** os limites são a noite e a comida.
+- **Previsão igual ao cálculo:** a permissão do acampamento (ligado, teto, 1 por sessão, cooldown) é decidida quando o JNPC sai para longe e fica gravada para aquela sessão longe; um Pedido de Socorro no meio não muda a conta.
+- **Diário:** registro `camp` (minutos, vida recuperada, comida comida, lutas no acampamento) e trechos `event.camp` no `jnpc_journal`, com e sem ataque. **Sem aviso no chat.**
+- **Config (área `events`):** `camp_enabled`, `camp_chance` (0.20), `camp_cooldown_hours` (6), `camp_fight_multiplier` (0.25), `camp_heal_cost_factor` (0.5), `camp_heal_interval_ticks` (40).
+- **Debug:** `/ish debug event 4 <jogador>` força o acampamento na próxima noite da conta longe (pula chance, cooldown e teto).
+- **Radar (pedido do usuário):** um campo no cartão de cada JNPC dizendo se ele está num evento ou não (ex.: Pedido de Socorro em andamento, "acampando"), com os eventos da sessão contra o teto. Longe, a previsão grava a janela do acampamento, e o radar mostra "acampando" quando a hora cai dentro dela.
+
+**Para "Atualizações futuras":** acampamento em outras tarefas longe (para análise); encontro ao vivo de um jogador com o JNPC acampado, com avisos parecidos com os do Pedido de Socorro.
+
+#### Plano do evento 4 (um commit por etapa; confirmado em 2026-12-10)
+
+1. Registro das decisões (este texto).
+2. Config `events.camp_*`, permissão gravada por sessão longe e sorteio por noite com a semente.
+3. O acampamento na conta longe (`FarClock.simulate`): janela, menos lutas, trabalho parado, cura com bônus; previsão do fim e janela prevista gravada.
+4. Aplicação na volta: teto e cooldown, registro para o Diário, log do radar, trechos `event.camp`.
+5. `/ish debug event 4 <jogador>`.
+6. Campo de evento no cartão do radar.
+7. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
