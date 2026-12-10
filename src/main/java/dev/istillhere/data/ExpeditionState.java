@@ -25,12 +25,14 @@ import net.minecraft.core.GlobalPos;
  * @param worked      ticks de trabalho no lugar já contados (somados a cada sessão longe aplicada)
  * @param unknown     {@code true} numa expedição às terras desconhecidas: o lugar veio do catálogo do
  *                    mundo (ExpeditionCatalog), não da lista do dono; mais risco e mais recompensa
+ * @param mapRolled   {@code true} quando o Mapa do tesouro desta expedição já foi resolvido (Fase 6,
+ *                    evento 3: um baú deu mapa novo ou o complemento já foi sorteado)
  */
 public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optional<GlobalPos> destination, Phase phase, long worked,
-		boolean unknown) {
+		boolean unknown, boolean mapRolled) {
 
 	/** Nenhuma expedição em curso. */
-	public static final ExpeditionState NONE = new ExpeditionState(-1, Optional.empty(), Optional.empty(), Phase.GOING, 0L, false);
+	public static final ExpeditionState NONE = new ExpeditionState(-1, Optional.empty(), Optional.empty(), Phase.GOING, 0L, false, false);
 
 	/** As fases de uma expedição. */
 	public enum Phase {
@@ -50,7 +52,9 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 			Codec.STRING.xmap(Phase::valueOf, Phase::name).optionalFieldOf("phase", Phase.GOING).forGetter(ExpeditionState::phase),
 			Codec.LONG.optionalFieldOf("worked", 0L).forGetter(ExpeditionState::worked),
 			// Opcional: andamentos gravados antes deste campo existir abrem como "não desconhecida".
-			Codec.BOOL.optionalFieldOf("unknown", false).forGetter(ExpeditionState::unknown)
+			Codec.BOOL.optionalFieldOf("unknown", false).forGetter(ExpeditionState::unknown),
+			// Fase 6, evento 3: opcional, andamentos antigos abrem como "mapa ainda não sorteado".
+			Codec.BOOL.optionalFieldOf("map_rolled", false).forGetter(ExpeditionState::mapRolled)
 	).apply(instance, ExpeditionState::new));
 
 	/** @return {@code true} se há uma expedição em curso */
@@ -65,7 +69,7 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 	 * @return a cópia
 	 */
 	public ExpeditionState withPhase(Phase next) {
-		return new ExpeditionState(this.line, this.place, this.destination, next, this.worked, this.unknown);
+		return new ExpeditionState(this.line, this.place, this.destination, next, this.worked, this.unknown, this.mapRolled);
 	}
 
 	/**
@@ -75,6 +79,17 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 	 * @return a cópia
 	 */
 	public ExpeditionState withWorked(long ticks) {
-		return new ExpeditionState(this.line, this.place, this.destination, this.phase, ticks, this.unknown);
+		return new ExpeditionState(this.line, this.place, this.destination, this.phase, ticks, this.unknown, this.mapRolled);
+	}
+
+	/**
+	 * A mesma expedição marcada como "mapa do tesouro já resolvido" (Fase 6, evento 3): os baús deram um
+	 * mapa novo ou o complemento já foi sorteado. Assim o sorteio acontece uma vez por expedição, mesmo
+	 * que ela tenha várias sessões longe.
+	 *
+	 * @return a cópia
+	 */
+	public ExpeditionState withMapRolled() {
+		return new ExpeditionState(this.line, this.place, this.destination, this.phase, this.worked, this.unknown, true);
 	}
 }

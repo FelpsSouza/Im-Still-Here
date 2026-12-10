@@ -19,7 +19,7 @@
  * pela PillarClimb (blocos da torre tirados do inventário, Fase 5); EXPEDITION_PLACES e EXPEDITION_STATE,
  * pela expedição (ExpeditionPlaces, ExpeditionBehavior; Fase 5); JOURNAL_SESSION, JOURNAL_HISTORY e
  * JOURNAL_EXPEDITION, pelo Diário de Expedição (JournalRecorder; Fase 6, evento 2); JOURNAL_PENDING, pela
- * entrega do Diário (JournalBook).
+ * entrega do Diário (JournalBook); TREASURE_MAPS, pelo Mapa do tesouro (event/TreasureMaps; Fase 6, evento 3).
  */
 package dev.istillhere.data;
 
@@ -184,6 +184,19 @@ public final class ModAttachments {
 			"expedition_state",
 			() -> AttachmentType.builder(() -> ExpeditionState.NONE)
 					.serialize(ExpeditionState.CODEC.fieldOf("expedition"), state -> state.active())
+					.build());
+
+	/**
+	 * A memória dos mapas do tesouro do jogador (Fase 6, evento 3): os tesouros já mapeados (para não
+	 * repetir) e o tesouro mais perto de cada lugar de expedição já procurado (para não buscar de novo).
+	 * Ver TreasureMapMemory e event/TreasureMaps. {@code copyOnDeath}: a morte do JNPC não apaga o que já
+	 * foi mapeado. Vazia não é gravada.
+	 */
+	public static final Supplier<AttachmentType<TreasureMapMemory>> TREASURE_MAPS = ATTACHMENT_TYPES.register(
+			"treasure_maps",
+			() -> AttachmentType.builder(() -> TreasureMapMemory.NONE)
+					.serialize(TreasureMapMemory.CODEC.fieldOf("treasure_maps"), memory -> !memory.isEmpty())
+					.copyOnDeath()
 					.build());
 
 	/**

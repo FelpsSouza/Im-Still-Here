@@ -225,6 +225,15 @@ public final class FarWork {
 	 * <p>Os parâmetros são os do jogo ao abrir um baú de estrutura (RandomizableContainer.unpackLootTable):
 	 * o lugar e quem abriu, com a sorte dele.
 	 *
+	 * <p>A ORIGEM É O LUGAR DA EXPEDIÇÃO (Fase 6, evento 3): funções como a do mapa do tesouro
+	 * (minecraft:exploration_map) procuram a estrutura mais perto da origem do sorteio. Antes, a origem era
+	 * a posição de quem recebe na hora da conta (ex.: a base, no login do jogador), e o mapa de um
+	 * naufrágio apontava para um tesouro perto da base. Agora o sorteio usa o mundo (dimensão) e o ponto
+	 * do lugar; sem lugar gravado, vale a posição de quem recebe, como antes.
+	 *
+	 * <p>MAPAS DO TESOURO: cada item sorteado passa por TreasureMaps.keepChestMap, que descarta o mapa
+	 * de um tesouro já mapeado para este jogador (o item nunca chegou ao inventário: não é perda).
+	 *
 	 * @param player quem recebe
 	 * @param record a ficha (depósito)
 	 * @param table  o ID da loot table
@@ -232,7 +241,11 @@ public final class FarWork {
 	 * @return quantos itens entraram na bolsa (ou no baú)
 	 */
 	private static int rollChest(ServerPlayer player, JnpcRecord record, Identifier table, int rolls) {
-		ServerLevel level = player.level();
+		java.util.Optional<net.minecraft.core.GlobalPos> place = dev.istillhere.event.TreasureMaps.expeditionPlace(player);
+		ServerLevel placeLevel = place.map(pos -> player.level().getServer().getLevel(pos.dimension())).orElse(null);
+		// Sem lugar gravado (ou dimensão de um mod removido): o mundo e a posição de quem recebe, como antes.
+		ServerLevel level = placeLevel != null ? placeLevel : player.level();
+		net.minecraft.world.phys.Vec3 origin = placeLevel != null ? net.minecraft.world.phys.Vec3.atCenterOf(place.get().pos()) : player.position();
 		LootTable loot = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
 		if (loot == LootTable.EMPTY) {
 			return 0; // loot table de um mod removido
@@ -240,12 +253,15 @@ public final class FarWork {
 		int items = 0;
 		for (int i = 0; i < rolls; i++) {
 			LootParams params = new LootParams.Builder(level)
-					.withParameter(LootContextParams.ORIGIN, player.position())
+					.withParameter(LootContextParams.ORIGIN, origin)
 					.withParameter(LootContextParams.THIS_ENTITY, player)
 					.withLuck(player.getLuck())
 					.create(LootContextParamSets.CHEST);
 			List<ItemStack> overflow = new ArrayList<>();
 			for (ItemStack drop : loot.getRandomItems(params)) {
+				if (placeLevel != null && !dev.istillhere.event.TreasureMaps.keepChestMap(player, place.get(), drop)) {
+					continue; // mapa de um tesouro já mapeado: descartado no sorteio
+				}
 				int count = drop.getCount();
 				ExpeditionBag.insertGathered(player, drop); // e anota no Diário
 				items += count - drop.getCount();

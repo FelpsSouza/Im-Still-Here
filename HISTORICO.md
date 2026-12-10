@@ -557,6 +557,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** esperar uns 20 s antes de abrir o cliente de novo. A regra ficou como está (foi decisão do usuário).
 **Lição:** quando uma regra tem um mínimo de tempo, o roteiro de teste precisa respeitá-lo; senão o teste prova a regra do mínimo, não a funcionalidade.
 
+### O mapa do naufrágio que apontava para perto da base
+**Problema:** antes do evento 3, uma expedição a um naufrágio já podia trazer um mapa do tesouro (o baú do mapa do jogo sempre tem um), mas o X ficava perto da base, não do naufrágio; expedições seguidas traziam mapas do mesmo tesouro.
+**Causa:** a função do mapa (`minecraft:exploration_map`) procura o tesouro mais perto da **origem do sorteio**, e o `FarWork.rollChest` usava como origem a posição de quem recebe na hora da conta longe (no login, o jogador na base). E o tesouro mais perto de um lugar é sempre o mesmo.
+**Solução:** o sorteio dos baús usa o mundo e o ponto do lugar da expedição; o mod lê o X gravado no mapa (`map_decorations`, chave "+") e guarda os tesouros já mapeados de cada jogador (`TreasureMapMemory`), descartando o mapa repetido no sorteio.
+**Lição:** loot tables podem depender de onde são sorteadas (mapas, condições de bioma). Ao sortear "de longe", passe a origem do lugar que a loot table imagina, não a de quem recebe.
+
+### A busca do tesouro trava o servidor
+**Problema:** medida no mundo natural (2026-12-10), a busca do tesouro leva de 0,4 a 1,4 s, com o servidor parado.
+**Causa:** `findNearestMapStructure` olha chunk a chunk até 50 chunks, no fio principal, calculando onde as estruturas nasceriam.
+**Solução:** o tesouro mais perto de cada lugar fica guardado depois da primeira busca; o complemento do evento não busca de novo um lugar já conhecido. A busca dos baús do jogo continua (é a mesma que o jogo faz quando um jogador abre o baú), no máximo uma vez a cada 24 h por lugar.
+**Lição:** "pode ser lento" vira número antes do código: um comando de teste que mede o tempo resolveu a dúvida em minutos.
+
 ---
 
 ## Lições gerais

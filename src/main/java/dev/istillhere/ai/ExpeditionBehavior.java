@@ -114,7 +114,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			place = ExpeditionPlaces.pickUnknown(jnpc);
 		}
 		GlobalPos destination = place.map(ExpeditionPlace::pos).orElseGet(() -> ExpeditionPlaces.unknownDestination(jnpc));
-		ExpeditionState going = new ExpeditionState(index, place, Optional.of(destination), ExpeditionState.Phase.GOING, 0L, unknown);
+		ExpeditionState going = new ExpeditionState(index, place, Optional.of(destination), ExpeditionState.Phase.GOING, 0L, unknown, false);
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, going);
 		// Diário de Expedição (Fase 6): começa o log desta expedição, com a distância do destino até a base.
 		JournalRecorder.onExpeditionStarted(jnpc, going, destination, ExpeditionPlaces.distanceFromHome(jnpc, destination));
