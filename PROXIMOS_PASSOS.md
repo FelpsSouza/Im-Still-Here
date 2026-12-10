@@ -181,6 +181,27 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 
 **Achado no teste (fora do Diário):** o Bob, jogador real, entrou sem armadura (os itens tinham ido para a lápide) e foi morto por um Crimson Knight logo depois; ficou na tela de morte, e não há comando de console para renascer. No mundo natural de teste, o Bob precisa clicar em "Renascer" no próximo uso.
 
+### Evento 3: Mapa do tesouro (decisões do usuário, 2026-12-10)
+
+**Achado antes das decisões (fontes da 26.1.2):** as loot tables dos baús de naufrágio (`chests/shipwreck_map`: mapa garantido) e das ruínas do oceano (`underwater_ruin_big` e `_small`: cerca de 42% por baú) já trazem um mapa vazio com a função `minecraft:exploration_map` (tesouro enterrado mais perto, tag `#minecraft:on_treasure_maps`, raio de 50 chunks, sem pular os chunks já gerados). A expedição já sorteia esses baús (`FarWork.rollChest`), então o mapa já vinha, mas: a busca partia de quem recebe na hora da conta (ex.: a base no login), não do lugar; expedições seguidas davam mapas do mesmo tesouro; e nada avisava.
+
+**Caminho B (escolhido pelo usuário):**
+- **Parte 1, mapas dos baús da expedição:** a busca parte do lugar da expedição, na dimensão dele. O mod lê no mapa as coordenadas do tesouro e guarda a lista dos tesouros já mapeados de cada jogador (no `.dat`, até 50; o mais antigo sai). Mapa repetido é descartado no sorteio (nunca chegou ao inventário). Mapa novo: aviso no chat e trecho no Diário. Não conta para o teto de eventos nem tem cooldown (é regra do jogo).
+- **Parte 2, o complemento (o evento):** só na expedição a uma estrutura da tag `i_still_here:jnpc_treasure_map_places` (padrão: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`; vale também quando as terras desconhecidas sorteiam um desses lugares), e só se os baús não deram mapa novo nessa expedição. Chance de 15% por expedição, com a semente fixa da sessão (não muda o tempo longe, não entra na previsão do fim). 1 por sessão, cooldown de 6 h de servidor ligado por JNPC, conta para o teto de 3 eventos. O mapa sai da loot table `i_still_here:events/treasure_map` (datapack; padrão igual ao mapa do jogo) e vai para a bolsa. Busca sem resultado ou tesouro repetido: sem mapa, e o evento não gasta o limite nem o cooldown.
+- **Config (área `events`):** `treasure_map_enabled`, `treasure_map_chance` (0.15), `treasure_map_cooldown_hours` (6), `treasure_map_search_chunks` (50).
+- **Debug:** `/ish debug event 3 <jogador>` (JNPC longe numa expedição válida): faz o mapa na hora a partir do lugar, põe na bolsa, grava registro e aviso, pula chance, cooldown e teto e mostra no chat o lugar, o tesouro, o tempo da busca e se era repetido. Sem nome: o mapa sai de onde está quem digitou, vai para o inventário dele e não grava nada (para medir a busca).
+- **Fora do escopo:** o JNPC não cava o tesouro.
+
+#### Plano do evento 3 (um commit por etapa; confirmado em 2026-12-10)
+
+1. Registro das decisões (este texto).
+2. Medição primeiro: `/ish debug event 3` sem nome, com o tempo da busca no chat; parar e mostrar os números ao usuário.
+3. Baús da expedição: origem certa, leitura do tesouro no mapa, lista de tesouros mapeados, descarte do repetido.
+4. O complemento: tag, loot table, config, sorteio com a semente, limites, bolsa.
+5. Aviso do chat, registro e trechos no `jnpc_journal`.
+6. `/ish debug event 3 <jogador>` completo.
+7. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
