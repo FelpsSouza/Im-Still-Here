@@ -545,6 +545,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 5. Equilíbrio | Não testados no jogo: bloqueio dos Phantoms (jogador com 3 dias sem dormir); ME Chest do AE2 com célula; desgaste longe da arma, do arco e da armadura; jogador entrando com a bolsa cheia de drops; bolsa cheia no meio da árvore longe; correção do livro ao editar a expedição; login no meio da expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Decisões aceitas com observação: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe | Revisão | Atualizações futuras |
 | 6. Eventos | Avisar no Diário de Expedição a árvore grande que ficou pela metade; log gravado da expedição para o Diário | Espera a fase | Fase 6 (TODO(fase6)) |
+| 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
