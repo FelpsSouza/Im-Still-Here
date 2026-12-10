@@ -146,7 +146,7 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 
 ---
 
-## Fase 5 — Equilíbrio (em andamento)
+## Fase 5 — Equilíbrio (concluída em 2026-12-08)
 
 ### Animais longe "sumindo" da conta
 **Problema (teste):** a caça longe anotava 0 ou 1 animal, com vacas perto do JNPC.

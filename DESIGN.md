@@ -489,7 +489,7 @@ Estrutura de cada evento
 Lista de eventos
 
 | Evento | Resumo | Chance | Status |
-| Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Decidido (Fase 6, evento 1) |
+| Pedido de Socorro | JNPC longe emboscado; jogador perto pode ajudar | 1 por exploração; 5 a 12 h entre pedidos do mesmo JNPC | Feito (Fase 6, evento 1, 2026-12-10) |
 | Diário de Expedição | Livro com o relato ao logar; só o JNPC escreve | Sempre | Feito (Fase 6, evento 2, 2026-12-10) |
 | Mapa do tesouro | Na expedição a naufrágios e ruínas do oceano, os mapas dos baús do jogo apontam para perto do lugar, sem repetir tesouro; se os baús não dão mapa novo, o JNPC ainda pode achar um | 15% por expedição (só sem mapa novo dos baús); 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 3, 2026-12-10) |
 | Acampamento | Longe, numa noite da expedição, o JNPC acampa até o fim da noite: luta menos e recupera vida mais rápido, com metade da comida | 20% por noite de expedição; 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 4, 2026-12-10) |
