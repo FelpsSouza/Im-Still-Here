@@ -65,6 +65,7 @@ import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -379,14 +380,20 @@ public final class ExpeditionPlaces {
 						continue;
 					}
 					BlockEntity blockEntity = chunk.getBlockEntity(blockPos);
+					// ORDEM IMPORTA: o bloco suspeito é olhado ANTES do baú. O Lootr troca também os blocos
+					// suspeitos pelos dele, e o bloco dele responde ao mesmo método do Lootr que os baús
+					// (getDataLootTable): olhado como baú, ele entraria na lista de baús (achado no teste do
+					// evento 7, 2026-12-11, nas ruínas de trilha com o Lootr instalado).
+					if (isBrushable(blockEntity)) {
+						ResourceKey<LootTable> brushable = brushableTableOf(level, blockEntity);
+						if (brushable != null) {
+							brushables.merge(brushable.identifier(), 1, Integer::sum);
+						}
+						continue;
+					}
 					ResourceKey<LootTable> table = lootTableOf(blockEntity);
 					if (table != null) {
 						counts.merge(table.identifier(), 1, Integer::sum);
-						continue;
-					}
-					ResourceKey<LootTable> brushable = brushableTableOf(level, blockEntity);
-					if (brushable != null) {
-						brushables.merge(brushable.identifier(), 1, Integer::sum);
 					}
 				}
 			}
@@ -434,14 +441,36 @@ public final class ExpeditionPlaces {
 	 * @return a chave da loot table, ou null se não é um bloco suspeito natural ainda não escavado
 	 */
 	private static @Nullable ResourceKey<LootTable> brushableTableOf(ServerLevel level, @Nullable BlockEntity blockEntity) {
-		if (!(blockEntity instanceof BrushableBlockEntity) || blockEntity.getPersistentData().getBooleanOr(PLACED_MARK, false)) {
+		if (!isBrushable(blockEntity) || blockEntity.getPersistentData().getBooleanOr(PLACED_MARK, false)) {
 			return null;
+		}
+		if (!(blockEntity instanceof BrushableBlockEntity)) {
+			// Bloco suspeito de outro mod (o do Lootr): a tabela vem do mesmo método lido nos baús do Lootr.
+			// No Lootr, cada jogador escava o próprio item, então a tabela continua no bloco depois que
+			// alguém o escava: para o JNPC, o bloco segue disponível (como o baú do Lootr segue cheio).
+			return lootTableOf(blockEntity);
 		}
 		CompoundTag tag = blockEntity.saveCustomOnly(level.registryAccess());
 		return tag.getString(BRUSHABLE_LOOT_TABLE_FIELD)
 				.map(Identifier::tryParse)
 				.map(id -> ResourceKey.create(Registries.LOOT_TABLE, id))
 				.orElse(null);
+	}
+
+	/**
+	 * Diz se um bloco com dados é um bloco suspeito (areia ou cascalho suspeitos, do jogo ou de mods).
+	 *
+	 * <p>Vale o bloco com dados do jogo (BrushableBlockEntity) ou um bloco cuja classe estende o bloco
+	 * suspeito do jogo (BrushableBlock). O segundo caso pega o Lootr, que troca os blocos suspeitos das
+	 * estruturas por um bloco dele (estende BrushableBlock) com um bloco com dados próprio (que NÃO estende
+	 * BrushableBlockEntity), sem citar o Lootr no código.
+	 *
+	 * @param blockEntity o bloco com dados (pode ser null)
+	 * @return true se é um bloco suspeito
+	 */
+	private static boolean isBrushable(@Nullable BlockEntity blockEntity) {
+		return blockEntity instanceof BrushableBlockEntity
+				|| (blockEntity != null && blockEntity.getBlockState().getBlock() instanceof BrushableBlock);
 	}
 
 	/** Nome do campo do NBT do bloco suspeito com a loot table (BrushableBlockEntity, fontes da 26.1.2). */
@@ -465,7 +494,7 @@ public final class ExpeditionPlaces {
 			return;
 		}
 		BlockEntity blockEntity = event.getLevel().getBlockEntity(event.getPos());
-		if (blockEntity instanceof BrushableBlockEntity) {
+		if (isBrushable(blockEntity)) {
 			blockEntity.getPersistentData().putBoolean(PLACED_MARK, true);
 			blockEntity.setChanged(); // avisa o jogo que o chunk precisa ser salvo com a marca
 		}
