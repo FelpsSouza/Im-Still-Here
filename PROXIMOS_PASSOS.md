@@ -272,6 +272,44 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 
 **Achado no teste (fora do evento):** na 26.1.2 o jogador fica invulnerável até o cliente avisar que carregou o mundo; o cliente de teste em segundo plano não avisou, e o `/damage` não fez efeito (ver `HISTORICO.md`).
 
+### Evento 5: Contratempos (decisões do usuário, 2026-12-10)
+
+Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do usuário: "mais condizente com o que aconteceria no mundo real").
+
+**Tempestade (`mishap_storm`):**
+- **Onde:** só na tarefa expedição, trabalhando no lugar (inclui as terras desconhecidas). Outras tarefas longe ficam para "Atualizações futuras" (análise).
+- **Clima real (decisão do usuário):** a tempestade segue a trovoada de verdade do mundo. Quando ela começa (ou se já está acontecendo quando o JNPC sai para longe, com o tempo que falta), há **30%** de chance de pegar o JNPC. A duração é a que o jogo sorteou para aquela trovoada (o menor dos tempos que faltam da chuva e do trovão; o jogo sorteia de 3 a 13 min), com teto de **13 min**.
+- **"Time Skip do jogador":** uma vez começada, a tempestade fica **definitiva** no cálculo. A janela é medida no relógio do servidor ligado (`getGameTime`), que dormir não pula: dormir (que limpa o clima, `resetWeatherCycle`) e `/weather clear` não encurtam a tempestade do JNPC.
+- **Previsão:** na saída para longe ninguém sabe quando vem a próxima trovoada (o jogo sorteia a espera na hora); gravar uma tempestade **refaz a previsão do fim** com a janela nova. A previsão e o cálculo de verdade leem a mesma janela gravada.
+- **Condições do lugar:** sem tempestade em bioma seco (sem chuva: deserto, savana, terras áridas), no Nether ou no Fim; em bioma com neve, o Diário fala em "nevasca". A trovoada que começa com o JNPC ainda na viagem de ida vale só na parte depois da chegada.
+- **Efeito:** sem trabalho (a expedição termina mais tarde), sem a fome da atividade, vida pela regra normal do jogo, lutas **× 0,5** (abrigado). Nunca junto com o Acampamento: o acampamento espera a tempestade acabar.
+
+**Se perder (`mishap_lost`):**
+- **Onde:** nas viagens da expedição (ida e volta) e na volta para casa comum. A viagem de depósito fica de fora (vai e volta ao próprio lugar, não é encontrável).
+- **Chance:** **5%** por viagem, **× 3** nas terras desconhecidas (15%). Sorteada na partida, com a semente da viagem.
+- **Efeito:** a viagem fica de **25% a 75%** mais longa, de **2 a 30 min** a mais (mais fome de andar e mais chance de luta, pelas regras que já existem). O tempo a mais entra na previsão do fim (a duração da viagem fica na ficha). O ponto onde um jogador pode encontrar o JNPC continua na linha reta; ele só anda mais devagar.
+
+**Limites (os dois tipos):** 1 por sessão e cooldown de **4 h** de servidor ligado, **cada tipo com o seu**; os dois contam para o teto de eventos da sessão.
+
+**Diário e radar:** um registro por tipo (minutos, lutas, tempo a mais) e trechos `event.mishap.storm`, `.snow` e `.lost` no `jnpc_journal`; **sem aviso no chat**; o radar mostra "tempestade" ou "perdido no caminho".
+
+**Config (área `events`):** `mishap_storm_enabled`, `mishap_storm_chance` (0.30), `mishap_storm_max_minutes` (13), `mishap_storm_cooldown_hours` (4), `mishap_storm_fight_multiplier` (0.5), `mishap_lost_enabled`, `mishap_lost_chance` (0.05), `mishap_lost_unknown_multiplier` (3), `mishap_lost_extra_min` (0.25), `mishap_lost_extra_max` (0.75), `mishap_lost_min_minutes` (2), `mishap_lost_max_minutes` (30), `mishap_lost_cooldown_hours` (4).
+
+**Debug:** `/ish debug event 5 <jogador> <tempestade|perder>` força o contratempo na próxima chance (pula chance, cooldown e teto), com o registro do Diário.
+
+**Para "Atualizações futuras":** tempestade nas outras tarefas longe (análise); **limite compartilhado** entre os dois tipos (opção A: 1 contratempo por sessão e um cooldown só), anotado pelo usuário para reavaliar.
+
+#### Plano do evento 5 (um commit por etapa; confirmado em 2026-12-10)
+
+1. Registro das decisões (este texto).
+2. Config `events.mishap_*`.
+3. Se perder: sorteio na partida (`startTrip`), viagem mais longa, limite e cooldown, registro e log do radar.
+4. Tempestade, parte 1: observar a trovoada real, conferir se pega o JNPC, gravar a janela no `events.dat` e refazer a previsão.
+5. Tempestade, parte 2: a janela no `FarClock.simulate` (pausa, fome, lutas, Acampamento) e a aplicação na volta.
+6. Trechos do Diário e campo do radar.
+7. `/ish debug event 5 <jogador> <tempestade|perder>`.
+8. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
