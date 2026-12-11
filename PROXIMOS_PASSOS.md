@@ -432,6 +432,33 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Achado fora do evento (já conhecido do evento 3):** quando a sessão longe termina pelo fim previsto, o log "Far work of ...: N block(s) -> 0 item(s)" e a linha do radar "0 item(ns) na bolsa" contam zero, mas os itens chegam na bolsa (só a contagem). Também apareceu um erro de um mod de terceiros dentro do `BreakSpeed` no trabalho longe (o jogador falso sem conexão), já capturado pelo mod.
 
+### Evento 8: Ajuda do golem (decisões do usuário, 2026-12-11)
+
+**A ideia:** longe, perto de uma vila, um golem de ferro entra numa luta do JNPC e ele toma menos dano nela. O mod não vê golems de verdade longe: supõe que a vila tem golem (mesmo uma vila destruída).
+
+- **Perto de vila:** uma estrutura conhecida (catálogo do mundo ou lista do jogador, como nos eventos 6 e 7) da tag nova `i_still_here:jnpc_golem_villages` (padrão `#minecraft:village`; vilas de mods entram pelo datapack), a até **96 blocos** do ponto de trabalho; a vila da própria expedição conta. **Também a vila de verdade** (resposta A): nas tarefas na base (fora da expedição), o teste do jogo `ServerLevel.isVillage` (camas, sino, locais de trabalho) no ponto de trabalho, checado na saída para longe (com a área ainda carregada); pega bases com aldeões ou farm de golem.
+- **Onde:** em qualquer luta longe no ponto de trabalho (coletar/minerar, caçar, patrulhar, expedição; também no acampamento e na tempestade). **Nunca na viagem** nem na ida ao Baú de Expedição. **Nunca contra dragões**; elites e invasores do Apotheosis valem.
+- **Chance:** **10% por luta** perto de vila, com semente própria (derivada da semente da sessão longe, sal próprio), para as outras lutas da sessão continuarem as mesmas.
+- **Efeito (resposta B, opção 1):** o golem ajuda em **uma luta**, que tira **metade do dano** (× 0,5, multiplicado pelo bônus do Pedido de Socorro). Muda a vida e a comida, então entra na previsão do fim (o sorteio fica dentro do `FarClock.simulate`).
+- **Drops e XP (resposta C):** normais (o JNPC dá o golpe final).
+- **Morte na luta com o golem:** vale a morte normal; o evento não fica registrado e não gasta o limite.
+- **Limites:** 1 por sessão, cooldown de **4 h** de servidor ligado por JNPC, conta para o teto de eventos. A permissão (ligado, teto, 1 por sessão, cooldown) e a vila escolhida são decididas na saída para longe e gravadas para aquela sessão longe (como o acampamento), para a previsão e o cálculo de verdade darem o mesmo resultado.
+- **Diário e radar:** sem aviso no chat; registro `golem_help` (vila, monstro, dano evitado em corações), trechos `event.golem_help.*` no `jnpc_journal` e uma linha no log do radar.
+- **Config (área `events`):** `golem_help_enabled`, `golem_help_chance` (0.10), `golem_help_cooldown_hours` (4), `golem_help_radius` (96), `golem_help_damage_multiplier` (0.5).
+- **Debug:** `/ish debug event 8 <jogador>` força a ajuda na próxima luta perto de vila da próxima conta longe (pula chance, cooldown e teto), com o registro do Diário; usado de novo, mostra o último resultado (ou o motivo de não haver ajuda).
+
+**Para "Atualizações futuras":** golem de verdade conferido pela foto da vila (contar golems e aldeões ao desbloquear); a versão visível já está no `DESIGN.md`.
+
+#### Plano do evento 8 (um commit por etapa; confirmado em 2026-12-11)
+
+1. Registro das decisões (este texto).
+2. Config `events.golem_help_*` e a tag `jnpc_golem_villages`.
+3. Permissão e vila gravadas na saída para longe (`GolemGate`, no `events.dat`): vila conhecida da tag no raio e, nas tarefas na base, `isVillage`.
+4. A ajuda na conta longe (`event/GolemHelpEvent.java`, no `FarClock.simulate`): sorteio por luta com semente própria, metade do dano, sem dragões e sem viagem; previsão do fim.
+5. Aplicação na volta: teto e cooldown, registro `golem_help`, trechos `event.golem_help.*` e linha do radar.
+6. `/ish debug event 8 <jogador>` e `DEBUG_TOOLS.md`.
+7. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
