@@ -9,6 +9,9 @@
  *  - os blocos de interesse (tag i_still_here:jnpc_expedition_blocks: troncos e minérios por padrão);
  *  - os animais caçáveis;
  *  - nas estruturas, os baús ainda fechados e as loot tables deles.
+ *  - nas estruturas, os blocos suspeitos (areia e cascalho de arqueologia) ainda não escavados e as
+ *    loot tables deles (Fase 6, evento 7). Esta parte é a única refeita depois: a cada visita de um
+ *    jogador real, no máximo a cada expedition.photo_refresh_minutes.
  * A expedição usa essa foto para calcular o rendimento por valor esperado (FarWork), sem carregar o
  * lugar de novo.
  *
@@ -35,9 +38,15 @@ import net.minecraft.resources.Identifier;
  * @param animals     os animais caçáveis achados em volta
  * @param chests      os baús fechados da estrutura (vazio nos biomas)
  * @param lootReadyAt relógio do mundo a partir do qual os baús rendem de novo (expedition.loot_cooldown_hours)
+ * @param brushables  os blocos suspeitos (areia e cascalho de arqueologia) ainda não escavados dentro da
+ *                    estrutura, por loot table (Fase 6, evento 7: Escavação); vazio nos biomas
+ * @param brushablesScannedAt relógio do mundo (ticks do Overworld) da última contagem dos blocos suspeitos;
+ *                    0 = nunca contados (foto tirada antes do evento 7: completada na próxima visita de um
+ *                    jogador real, ver ExpeditionPlaces.refreshBrushables)
  */
 public record ExpeditionPlace(String kind, Identifier id, GlobalPos pos, long unlockedAt, DangerProfile danger,
-		List<WorkProfile.BlockCount> blocks, List<WorkProfile.AnimalCount> animals, List<WorkProfile.LootCount> chests, long lootReadyAt) {
+		List<WorkProfile.BlockCount> blocks, List<WorkProfile.AnimalCount> animals, List<WorkProfile.LootCount> chests, long lootReadyAt,
+		List<WorkProfile.LootCount> brushables, long brushablesScannedAt) {
 
 	/** Tipo "bioma". */
 	public static final String BIOME = "biome";
@@ -55,7 +64,11 @@ public record ExpeditionPlace(String kind, Identifier id, GlobalPos pos, long un
 			WorkProfile.BlockCount.CODEC.listOf().lenientOptionalFieldOf("blocks", List.of()).forGetter(ExpeditionPlace::blocks),
 			WorkProfile.AnimalCount.CODEC.listOf().lenientOptionalFieldOf("animals", List.of()).forGetter(ExpeditionPlace::animals),
 			WorkProfile.LootCount.CODEC.listOf().lenientOptionalFieldOf("chests", List.of()).forGetter(ExpeditionPlace::chests),
-			Codec.LONG.optionalFieldOf("loot_ready_at", 0L).forGetter(ExpeditionPlace::lootReadyAt)
+			Codec.LONG.optionalFieldOf("loot_ready_at", 0L).forGetter(ExpeditionPlace::lootReadyAt),
+			// Campos do evento 7 (2026-12-11). "optional" com padrão: fotos gravadas antes deles continuam
+			// legíveis, com a lista vazia e a hora 0 ("nunca contados").
+			WorkProfile.LootCount.CODEC.listOf().lenientOptionalFieldOf("brushables", List.of()).forGetter(ExpeditionPlace::brushables),
+			Codec.LONG.optionalFieldOf("brushables_scanned_at", 0L).forGetter(ExpeditionPlace::brushablesScannedAt)
 	).apply(instance, ExpeditionPlace::new));
 
 	/**
@@ -65,7 +78,21 @@ public record ExpeditionPlace(String kind, Identifier id, GlobalPos pos, long un
 	 * @return a cópia
 	 */
 	public ExpeditionPlace withLootReadyAt(long readyAt) {
-		return new ExpeditionPlace(this.kind, this.id, this.pos, this.unlockedAt, this.danger, this.blocks, this.animals, this.chests, readyAt);
+		return new ExpeditionPlace(this.kind, this.id, this.pos, this.unlockedAt, this.danger, this.blocks, this.animals, this.chests, readyAt,
+				this.brushables, this.brushablesScannedAt);
+	}
+
+	/**
+	 * O mesmo lugar com uma contagem nova dos blocos suspeitos (Fase 6, evento 7). Usado quando um jogador
+	 * real visita de novo a estrutura (ExpeditionPlaces.refreshBrushables).
+	 *
+	 * @param list      os blocos suspeitos ainda não escavados, por loot table
+	 * @param scannedAt relógio do mundo da contagem (nunca 0, que quer dizer "nunca contados")
+	 * @return a cópia
+	 */
+	public ExpeditionPlace withBrushables(List<WorkProfile.LootCount> list, long scannedAt) {
+		return new ExpeditionPlace(this.kind, this.id, this.pos, this.unlockedAt, this.danger, this.blocks, this.animals, this.chests,
+				this.lootReadyAt, List.copyOf(list), scannedAt);
 	}
 
 	/** @return {@code true} se o lugar é uma estrutura */

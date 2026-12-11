@@ -51,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -65,12 +66,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -174,6 +177,9 @@ public final class ExpeditionPlaces {
 			Holder<Structure> holder = registry.wrapAsHolder(start.getStructure());
 			Identifier id = registry.getKey(start.getStructure());
 			if (id != null && !holder.is(IGNORED_STRUCTURES)) {
+				// Primeiro a contagem dos blocos suspeitos das fotos já conhecidas (evento 7); depois o
+				// desbloqueio, que tira uma foto inteira só se o lugar é novo (e já com a contagem).
+				refreshBrushables(player, id, box);
 				unlock(player, ExpeditionPlace.STRUCTURE, id, box);
 			}
 		}
@@ -281,9 +287,9 @@ public final class ExpeditionPlaces {
 			updated.removeFirst();
 		}
 		player.setData(ModAttachments.EXPEDITION_PLACES, List.copyOf(updated));
-		IStillHere.LOGGER.info("{} unlocked expedition {} {} at {} ({}; {} block type(s), {} animal type(s), {} chest table(s))",
+		IStillHere.LOGGER.info("{} unlocked expedition {} {} at {} ({}; {} block type(s), {} animal type(s), {} chest table(s), {} suspicious block table(s))",
 				player.getPlainTextName(), kind, id, here.pos().toShortString(), place.danger().summary(), place.blocks().size(),
-				place.animals().size(), place.chests().size());
+				place.animals().size(), place.chests().size(), place.brushables().size());
 		if (!known) {
 			// Só a primeira vez de cada região: um segundo lugar do mesmo bioma não precisa de aviso.
 			Component name = kind.equals(ExpeditionPlace.BIOME)
@@ -315,28 +321,46 @@ public final class ExpeditionPlaces {
 		DangerProfile danger = DangerScanner.scan(new DangerScanner.Area(level, pos, radius, surface, "expedição " + id), seed);
 		List<WorkProfile.BlockCount> blocks = WorkScanner.scanBlocks(player, level, pos, radius, EXPEDITION_BLOCKS, false);
 		List<WorkProfile.AnimalCount> animals = WorkScanner.scanAnimals(level, pos, HuntTarget.ANY, radius);
-		List<WorkProfile.LootCount> chests = box == null ? List.of() : chestsIn(level, box);
+		StructureLoot loot = box == null ? StructureLoot.NONE : lootIn(level, box);
 		long now = level.getServer().overworld().getGameTime();
-		return new ExpeditionPlace(kind, id, GlobalPos.of(level.dimension(), pos), now, danger, blocks, animals, chests, 0L);
+		// brushablesScannedAt: num bioma não há o que contar, mas a hora fica marcada mesmo assim (diferente
+		// de 0), para o lugar não parecer uma foto antiga que precisa ser completada.
+		return new ExpeditionPlace(kind, id, GlobalPos.of(level.dimension(), pos), now, danger, blocks, animals, loot.chests(), 0L,
+				loot.brushables(), Math.max(1L, now));
 	}
 
 	/**
-	 * Os baús ainda fechados dentro da caixa de uma estrutura, por loot table.
+	 * O que a busca dentro da caixa de uma estrutura achou: os baús fechados e os blocos suspeitos ainda
+	 * não escavados, cada lista com um item por loot table.
+	 *
+	 * @param chests     os baús fechados (RandomizableContainer ou Lootr)
+	 * @param brushables os blocos suspeitos (Fase 6, evento 7)
+	 */
+	private record StructureLoot(List<WorkProfile.LootCount> chests, List<WorkProfile.LootCount> brushables) {
+		/** Nada achado (num bioma, sem caixa de estrutura). */
+		static final StructureLoot NONE = new StructureLoot(List.of(), List.of());
+	}
+
+	/**
+	 * Os baús ainda fechados e os blocos suspeitos ainda não escavados dentro da caixa de uma estrutura,
+	 * por loot table (as duas contagens saem da mesma passada pelos blocos com dados, para não ler os
+	 * chunks duas vezes).
 	 *
 	 * <p>"Fechado": um baú de estrutura guarda o nome da loot table até ser aberto pela primeira vez
 	 * (RandomizableContainer.getLootTable); aí o conteúdo é sorteado e o nome some. Vale para baús,
 	 * barris, distribuidores, os de mods que usam o mesmo mecanismo do jogo e os baús do Lootr
-	 * (ver {@link #lootTableOf}).
+	 * (ver {@link #lootTableOf}). Os blocos suspeitos seguem a mesma ideia: ver {@link #brushableTableOf}.
 	 *
 	 * @param level o mundo
 	 * @param structureBox a caixa da estrutura (a busca desce CHEST_SEARCH_MARGIN_BELOW blocos além dela)
-	 * @return um item por loot table
+	 * @return os baús e os blocos suspeitos, um item por loot table em cada lista
 	 */
-	private static List<WorkProfile.LootCount> chestsIn(ServerLevel level, BoundingBox structureBox) {
+	private static StructureLoot lootIn(ServerLevel level, BoundingBox structureBox) {
 		// A caixa de busca: a da estrutura, esticada para baixo (ver CHEST_SEARCH_MARGIN_BELOW).
 		BoundingBox box = new BoundingBox(structureBox.minX(), structureBox.minY() - CHEST_SEARCH_MARGIN_BELOW,
 				structureBox.minZ(), structureBox.maxX(), structureBox.maxY(), structureBox.maxZ());
 		Map<Identifier, Integer> counts = new HashMap<>();
+		Map<Identifier, Integer> brushables = new HashMap<>();
 		int chunks = 0;
 		for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
 			for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
@@ -354,17 +378,141 @@ public final class ExpeditionPlaces {
 					if (!box.isInside(blockPos)) {
 						continue;
 					}
-					ResourceKey<LootTable> table = lootTableOf(chunk.getBlockEntity(blockPos));
+					BlockEntity blockEntity = chunk.getBlockEntity(blockPos);
+					ResourceKey<LootTable> table = lootTableOf(blockEntity);
 					if (table != null) {
 						counts.merge(table.identifier(), 1, Integer::sum);
+						continue;
+					}
+					ResourceKey<LootTable> brushable = brushableTableOf(level, blockEntity);
+					if (brushable != null) {
+						brushables.merge(brushable.identifier(), 1, Integer::sum);
 					}
 				}
 			}
 		}
+		return new StructureLoot(sortedCounts(counts), sortedCounts(brushables));
+	}
+
+	/**
+	 * Transforma uma contagem "loot table → quantos" numa lista em ordem alfabética (ordem fixa: os sorteios
+	 * com semente fixa dependem da ordem da lista).
+	 *
+	 * @param counts a contagem
+	 * @return a lista ordenada
+	 */
+	private static List<WorkProfile.LootCount> sortedCounts(Map<Identifier, Integer> counts) {
 		List<WorkProfile.LootCount> result = new ArrayList<>();
 		counts.forEach((table, count) -> result.add(new WorkProfile.LootCount(table, count)));
 		result.sort(Comparator.comparing(entry -> entry.table().toString()));
 		return result;
+	}
+
+	/**
+	 * Chave, nos "dados persistentes" de um bloco suspeito, da marca de "colocado por alguém" (Fase 6,
+	 * evento 7). Os dados persistentes (getPersistentData) são um espaço que o NeoForge oferece em todo
+	 * bloco com dados, salvo junto com ele, onde qualquer mod pode guardar o que quiser; o nome com o id
+	 * do mod na frente evita colidir com o de outro mod.
+	 */
+	public static final String PLACED_MARK = IStillHere.MOD_ID + ":placed";
+
+	/**
+	 * A loot table de arqueologia ainda não sorteada de um bloco suspeito (areia ou cascalho), ou null.
+	 *
+	 * <p>O bloco suspeito (BrushableBlockEntity) guarda o nome da loot table até ser escavado, como o baú;
+	 * ao ser escavado, o item é sorteado e o nome some. Ele NÃO tem um método público que devolva esse nome
+	 * (conferido nos fontes da 26.1.2), por isso o nome é lido do NBT que o próprio bloco gravaria
+	 * (saveCustomOnly, campo "LootTable"). Blocos suspeitos de mods que estendem o do jogo também entram.
+	 *
+	 * <p>BLOCOS COLOCADOS À MÃO (pedido do usuário, 2026-12-11): no sobrevivência o bloco suspeito não se
+	 * obtém (ele não solta nada, nem com Toque de Seda), mas no criativo o "pegar bloco com dados" copia a
+	 * loot table. Todo bloco suspeito colocado por alguém ganha a marca {@link #PLACED_MARK}
+	 * ({@link #onBlockPlaced}) e não conta. Um bloco colocado sem dados não tem loot table e também não conta.
+	 *
+	 * @param level       o mundo (os registros, para ler o NBT)
+	 * @param blockEntity o bloco com dados (pode ser null)
+	 * @return a chave da loot table, ou null se não é um bloco suspeito natural ainda não escavado
+	 */
+	private static @Nullable ResourceKey<LootTable> brushableTableOf(ServerLevel level, @Nullable BlockEntity blockEntity) {
+		if (!(blockEntity instanceof BrushableBlockEntity) || blockEntity.getPersistentData().getBooleanOr(PLACED_MARK, false)) {
+			return null;
+		}
+		CompoundTag tag = blockEntity.saveCustomOnly(level.registryAccess());
+		return tag.getString(BRUSHABLE_LOOT_TABLE_FIELD)
+				.map(Identifier::tryParse)
+				.map(id -> ResourceKey.create(Registries.LOOT_TABLE, id))
+				.orElse(null);
+	}
+
+	/** Nome do campo do NBT do bloco suspeito com a loot table (BrushableBlockEntity, fontes da 26.1.2). */
+	private static final String BRUSHABLE_LOOT_TABLE_FIELD = "LootTable";
+
+	/**
+	 * Evento de bloco colocado (NeoForge.EVENT_BUS, BlockEvent.EntityPlaceEvent, disparado depois que o
+	 * item foi usado e os dados do bloco já foram copiados do item): se o bloco é suspeito, grava nele a
+	 * marca {@link #PLACED_MARK}, para a foto não contar um bloco que não nasceu com a estrutura.
+	 *
+	 * <p>Prioridade mais baixa: roda depois dos mods de proteção, que podem cancelar a colocação; com o
+	 * evento cancelado, nada é marcado (o jogo desfaz a colocação).
+	 *
+	 * <p>LIMITE: /setblock, /fill e mods de edição de mundo não disparam este evento (ferramentas de
+	 * operador, aceito pelo usuário).
+	 *
+	 * @param event o evento
+	 */
+	public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
+		if (event.getLevel().isClientSide()) {
+			return;
+		}
+		BlockEntity blockEntity = event.getLevel().getBlockEntity(event.getPos());
+		if (blockEntity instanceof BrushableBlockEntity) {
+			blockEntity.getPersistentData().putBoolean(PLACED_MARK, true);
+			blockEntity.setChanged(); // avisa o jogo que o chunk precisa ser salvo com a marca
+		}
+	}
+
+	/**
+	 * Completa ou atualiza a contagem dos blocos suspeitos de uma estrutura já conhecida, quando um jogador
+	 * real está dentro dela (Fase 6, evento 7; resposta A do usuário, 2026-12-11).
+	 *
+	 * <p>Vale para os lugares da lista do jogador e do catálogo do mundo com o mesmo id, na mesma dimensão
+	 * e a menos de expedition.min_place_distance blocos daqui (o mesmo critério do "já conhecido" do
+	 * desbloqueio), cuja contagem tem mais de expedition.photo_refresh_minutes (ou nunca foi feita: foto
+	 * tirada antes do evento 7). A busca nos chunks só roda se algum lugar precisa: na maioria das
+	 * conferências nada é lido.
+	 *
+	 * @param player o jogador real dentro da estrutura
+	 * @param id     o id da estrutura
+	 * @param box    a caixa atual da estrutura
+	 */
+	private static void refreshBrushables(ServerPlayer player, Identifier id, BoundingBox box) {
+		ServerLevel level = player.level();
+		GlobalPos here = GlobalPos.of(level.dimension(), player.blockPosition());
+		long now = level.getServer().overworld().getGameTime();
+		long interval = (long) (IStillHereConfig.EXPEDITION_PHOTO_REFRESH_MINUTES.get() * 60.0 * 20.0);
+		double minDistance = IStillHereConfig.EXPEDITION_MIN_PLACE_DISTANCE.get();
+		java.util.function.Predicate<ExpeditionPlace> stale = place -> place.isStructure() && place.id().equals(id)
+				&& place.pos().dimension().equals(here.dimension()) && place.pos().pos().closerThan(here.pos(), minDistance)
+				&& (place.brushablesScannedAt() <= 0L || now - place.brushablesScannedAt() >= interval);
+		List<ExpeditionPlace> mine = player.getData(ModAttachments.EXPEDITION_PLACES);
+		ExpeditionCatalog catalog = ExpeditionCatalog.get(level.getServer());
+		List<ExpeditionPlace> catalogStale = catalog.places().stream().filter(stale).toList();
+		if (mine.stream().noneMatch(stale) && catalogStale.isEmpty()) {
+			return;
+		}
+		List<WorkProfile.LootCount> brushables = lootIn(level, box).brushables();
+		long scannedAt = Math.max(1L, now);
+		List<ExpeditionPlace> updated = new ArrayList<>(mine.size());
+		for (ExpeditionPlace place : mine) {
+			updated.add(stale.test(place) ? place.withBrushables(brushables, scannedAt) : place);
+		}
+		player.setData(ModAttachments.EXPEDITION_PLACES, List.copyOf(updated));
+		for (ExpeditionPlace place : catalogStale) {
+			catalog.updateBrushables(place, brushables, scannedAt);
+		}
+		IStillHere.LOGGER.info("{} refreshed the suspicious blocks of {} at {}: {}", player.getPlainTextName(), id,
+				here.pos().toShortString(), brushables.isEmpty() ? "none" : brushables.stream()
+						.map(entry -> entry.count() + "x " + entry.table()).collect(java.util.stream.Collectors.joining(", ")));
 	}
 
 	/**

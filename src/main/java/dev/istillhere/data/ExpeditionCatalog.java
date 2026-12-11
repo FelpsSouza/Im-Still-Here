@@ -170,6 +170,23 @@ public class ExpeditionCatalog extends SavedData {
 	}
 
 	/**
+	 * Troca a contagem dos blocos suspeitos de um lugar (Fase 6, evento 7), depois de uma nova visita de um
+	 * jogador real (ExpeditionPlaces.refreshBrushables). O resto da foto não muda.
+	 *
+	 * @param place     o lugar (comparado por tipo, id e posição)
+	 * @param list      a contagem nova
+	 * @param scannedAt relógio do mundo da contagem
+	 */
+	public void updateBrushables(ExpeditionPlace place, List<WorkProfile.LootCount> list, long scannedAt) {
+		for (int i = 0; i < this.places.size(); i++) {
+			if (samePlace(this.places.get(i), place)) {
+				this.places.set(i, this.places.get(i).withBrushables(list, scannedAt));
+				this.setDirty();
+			}
+		}
+	}
+
+	/**
 	 * Todos os lugares do catálogo, só para leitura (Achado de exploração, Fase 6, evento 6: procura as
 	 * estruturas perto do trabalho longe).
 	 *

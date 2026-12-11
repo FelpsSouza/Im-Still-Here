@@ -1602,9 +1602,11 @@ public final class IStillHereCommand {
 		java.util.List<dev.istillhere.data.ExpeditionPlace> places = dev.istillhere.jnpc.ExpeditionPlaces.all(player);
 		source.sendSuccess(() -> Component.literal(name + ": " + places.size() + " lugar(es) desbloqueado(s) para expedições"), false);
 		for (dev.istillhere.data.ExpeditionPlace place : places) {
-			source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "  %s %s em %s: %s; %d tipo(s) de bloco, %d tipo(s) de animal, baús %s",
+			source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT, "  %s %s em %s: %s; %d tipo(s) de bloco, %d tipo(s) de animal, baús %s, blocos suspeitos %s",
 					place.kind(), dev.istillhere.jnpc.ExpeditionPlaces.describe(player, place), place.pos().pos().toShortString(),
-					place.danger().summary(), place.blocks().size(), place.animals().size(), place.chests())), false);
+					place.danger().summary(), place.blocks().size(), place.animals().size(), place.chests(),
+					// blocos suspeitos (evento 7): "não contados" = foto antiga, completada na próxima visita
+					place.brushablesScannedAt() <= 0L ? "não contados" : place.brushables())), false);
 		}
 		dev.istillhere.jnpc.ExpeditionPlaces.state(player).ifPresentOrElse(
 				state -> source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,

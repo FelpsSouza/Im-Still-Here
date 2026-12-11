@@ -131,6 +131,9 @@ public final class IStillHere {
 		NeoForge.EVENT_BUS.addListener(BackpackNotice::onPlayerLoggedOut);
 		// Expedição (Fase 5): biomas e estruturas são desbloqueados quando o jogador real pisa neles.
 		NeoForge.EVENT_BUS.addListener(dev.istillhere.jnpc.ExpeditionPlaces::onPlayerTick);
+		// Escavação (Fase 6, evento 7): bloco suspeito colocado por alguém ganha uma marca e não entra na foto.
+		// LOWEST: depois dos mods de proteção, que podem cancelar a colocação (cancelado = nada é marcado).
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, dev.istillhere.jnpc.ExpeditionPlaces::onBlockPlaced);
 		NeoForge.EVENT_BUS.addListener(OverflowChests::onRightClickBlock);
 		NeoForge.EVENT_BUS.addListener(OverflowChests::onBreakBlock);
 		NeoForge.EVENT_BUS.addListener(OverflowChests::onServerTick);

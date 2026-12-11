@@ -549,6 +549,8 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.DoubleValue EXPEDITION_LOOT_COOLDOWN_HOURS;
 	/** expedition.check_seconds: de quantos em quantos segundos o lugar do jogador real é conferido. */
 	public static final ModConfigSpec.DoubleValue EXPEDITION_CHECK_SECONDS;
+	/** expedition.photo_refresh_minutes: intervalo mínimo entre duas contagens dos blocos suspeitos de uma estrutura conhecida (evento 7). */
+	public static final ModConfigSpec.DoubleValue EXPEDITION_PHOTO_REFRESH_MINUTES;
 	/** expedition.catalog_max_places: limite de lugares no catálogo do mundo (terras desconhecidas). */
 	public static final ModConfigSpec.IntValue EXPEDITION_CATALOG_MAX_PLACES;
 	/** expedition.unknown_difficulty_multiplier: quanto as terras desconhecidas multiplicam a dificuldade do lugar sorteado. */
@@ -1175,6 +1177,9 @@ public final class IStillHereConfig {
 		EXPEDITION_CHECK_SECONDS = register(builder
 				.comment("De quantos em quantos segundos o lugar de cada jogador real é conferido para desbloquear biomas e estruturas.")
 				.defineInRange("check_seconds", 2.0, 0.5, 60.0));
+		EXPEDITION_PHOTO_REFRESH_MINUTES = register(builder
+				.comment("Foto das estruturas: a parte dos blocos suspeitos (areia e cascalho de arqueologia, usados pela Escavação, evento 7) é contada de novo quando um jogador real pisa numa estrutura já conhecida, no máximo uma vez a cada tantos minutos (com o servidor ligado) por lugar. O resto da foto não muda.")
+				.defineInRange("photo_refresh_minutes", 30.0, 1.0, 100000.0));
 		EXPEDITION_CATALOG_MAX_PLACES = register(builder
 				.comment("Terras desconhecidas: limite de lugares no catálogo do mundo (todos os lugares desbloqueados por qualquer jogador).",
 						"\"expedição desconhecida\" sorteia um lugar deste catálogo, mesmo que o dono do JNPC nunca tenha pisado nele. Ao passar do limite, o mais antigo sai.")
