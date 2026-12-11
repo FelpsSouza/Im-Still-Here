@@ -1176,7 +1176,7 @@ public final class JnpcManager {
 					HomePoint destination = new HomePoint(destinationLevel, Vec3.atBottomCenterOf(expedition.pos()), jnpc.getYRot());
 					double speed = IStillHereConfig.PATROL_TRAVEL_SPEED.get(); // blocos por segundo
 					long millis = Math.max(MIN_TRAVEL_MILLIS, (long) (travelDistance(jnpc, destination) / speed * 1000.0));
-					startTrip(server, data, jnpc, record.get(), destination, millis, false);
+					startTrip(server, data, jnpc, record.get(), destination, millis, false, dev.istillhere.event.MishapEvents.Trip.EXPEDITION_GOING);
 					continue;
 				}
 				// Dimensão do lugar removida (mod tirado): a expedição vira uma volta para casa comum.
@@ -1184,7 +1184,7 @@ public final class JnpcManager {
 			if (depositMillis != null) {
 				// Viagem de depósito (etapa 7c): destino = o próprio lugar; sem partida (não é encontrável).
 				startTrip(server, data, jnpc, record.get(), new HomePoint(jnpc.level(), jnpc.position(), jnpc.getYRot()),
-						Math.max(MIN_TRAVEL_MILLIS, depositMillis), false);
+						Math.max(MIN_TRAVEL_MILLIS, depositMillis), false, null);
 				continue;
 			}
 			HomePoint home = HomePoint.of(jnpc);
@@ -1199,7 +1199,7 @@ public final class JnpcManager {
 			double distance = travelDistance(jnpc, home);
 			double speed = IStillHereConfig.PATROL_TRAVEL_SPEED.get(); // blocos por segundo
 			long millis = Math.max(MIN_TRAVEL_MILLIS, (long) (distance / speed * 1000.0));
-			startTrip(server, data, jnpc, record.get(), home, millis, true);
+			startTrip(server, data, jnpc, record.get(), home, millis, true, dev.istillhere.event.MishapEvents.Trip.HOME);
 		}
 	}
 
@@ -1215,9 +1215,11 @@ public final class JnpcManager {
 	 * @param millis    duração, em milissegundos
 	 * @param meetable  {@code true} = guarda o ponto de partida, e o JNPC pode ser encontrado no
 	 *                  caminho (etapa 7b); {@code false} na viagem de depósito
+	 * @param mishapTrip o tipo de viagem para o "se perder" dos Contratempos (Fase 6, evento 5), ou
+	 *                   {@code null} se esta viagem não pode ter o contratempo (a viagem de depósito)
 	 */
 	private static void startTrip(MinecraftServer server, JnpcSavedData data, JnpcPlayer jnpc, JnpcRecord record, HomePoint home,
-			long millis, boolean meetable) {
+			long millis, boolean meetable, dev.istillhere.event.MishapEvents.@Nullable Trip mishapTrip) {
 		// Fase 6, evento 1 (situação B): o JNPC que ia voltar a ser dados no lugar de antes vai para casa
 		// pela viagem; o lugar de antes deixa de valer.
 		dev.istillhere.event.SosEvents.forgetReturn(server, jnpc.getUUID());
@@ -1229,6 +1231,13 @@ public final class JnpcManager {
 		// A sessão longe começa agora, na partida (etapa 7): a viagem gasta fome (FarClock). 50 ms = 1 tick.
 		long now = System.currentTimeMillis();
 		long departureTick = server.overworld().getGameTime();
+		// Fase 6, evento 5 (se perder): sorteado ANTES de gravar a viagem, para a duração gravada na ficha (e a
+		// previsão do fim logo abaixo) já ter o tempo a mais. O FarClock cobra a fome de andar e sorteia as lutas
+		// da viagem nesse tempo, sem nada novo. O ponto do caminho (FarSimulation.travelPoint) continua na linha
+		// reta: o JNPC perdido só anda mais devagar por ela.
+		if (mishapTrip != null) {
+			millis += dev.istillhere.event.MishapEvents.rollLost(server, jnpc, record, mishapTrip, millis, departureTick);
+		}
 		TravelInfo travel = new TravelInfo(now + millis, now,
 				meetable ? Optional.of(GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition())) : Optional.empty(), millis / 50L);
 		// Perigo da área (etapa 3) e rendimento possível (etapa 6): a área da tarefa fica em volta da
