@@ -611,6 +611,14 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_MAX_MINUTES;
 	/** events.mishap_lost_cooldown_hours: horas de servidor ligado entre duas vezes que o mesmo JNPC se perde. */
 	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_COOLDOWN_HOURS;
+	/** events.exploration_find_enabled: liga ou desliga o Achado de exploração (evento 6). */
+	public static final ModConfigSpec.BooleanValue EVENTS_EXPLORATION_FIND_ENABLED;
+	/** events.exploration_find_chance: chance do Achado de exploração por hora de trabalho longe (evento 6). */
+	public static final ModConfigSpec.DoubleValue EVENTS_EXPLORATION_FIND_CHANCE;
+	/** events.exploration_find_cooldown_hours: horas de servidor ligado entre dois achados do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_EXPLORATION_FIND_COOLDOWN_HOURS;
+	/** events.exploration_find_radius: distância máxima, em blocos, entre o trabalho longe e a estrutura do achado. */
+	public static final ModConfigSpec.IntValue EVENTS_EXPLORATION_FIND_RADIUS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1335,6 +1343,18 @@ public final class IStillHereConfig {
 		EVENTS_MISHAP_LOST_COOLDOWN_HOURS = register(builder
 				.comment("Se perder: horas (com o servidor ligado) entre duas vezes que o mesmo JNPC se perde.")
 				.defineInRange("mishap_lost_cooldown_hours", 4.0, 0.0, 10000.0));
+		EVENTS_EXPLORATION_FIND_ENABLED = register(builder
+				.comment("Achado de exploração (evento 6): longe, trabalhando perto de uma estrutura já desbloqueada por algum jogador, o JNPC acha uma pilha de itens sorteada da loot table real de um baú dela (nenhum baú do mundo é tocado).")
+				.define("exploration_find_enabled", true));
+		EVENTS_EXPLORATION_FIND_CHANCE = register(builder
+				.comment("Achado de exploração: chance por hora de trabalho longe. Numa sessão longe com H horas de trabalho, a chance é 1 - (1 - chance)^H (ex.: 0.06 → 6% em 1 h, ~27% em 5 h).")
+				.defineInRange("exploration_find_chance", 0.06, 0.0, 1.0));
+		EVENTS_EXPLORATION_FIND_COOLDOWN_HOURS = register(builder
+				.comment("Achado de exploração: horas (com o servidor ligado) entre dois achados do mesmo JNPC.")
+				.defineInRange("exploration_find_cooldown_hours", 6.0, 0.0, 10000.0));
+		EVENTS_EXPLORATION_FIND_RADIUS = register(builder
+				.comment("Achado de exploração: distância máxima, em blocos, entre o ponto de trabalho longe e a estrutura (mesma dimensão).")
+				.defineInRange("exploration_find_radius", 128, 16, 1024));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");
