@@ -40,11 +40,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.saveddata.WeatherData;
 import org.jetbrains.annotations.Nullable;
 
@@ -81,6 +85,15 @@ public final class MishapEvents {
 	 * (12 000 ticks) entre elas, então a folga nunca junta duas.
 	 */
 	private static final long SAME_STORM_SLACK_TICKS = 40L;
+
+	/**
+	 * Estruturas subterrâneas onde a tempestade não pega o JNPC (decisão do usuário, 2026-12-10): embaixo da
+	 * terra a chuva não incomoda. TAG (lembrete): uma lista de ids num arquivo JSON do datapack
+	 * (data/i_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json), que o dono do servidor pode editar
+	 * sem recompilar o mod. Padrão: minas abandonadas, cidades ancestrais, fortalezas e câmaras de desafio.
+	 */
+	public static final TagKey<Structure> STORM_SHELTERED = TagKey.create(Registries.STRUCTURE,
+			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_storm_sheltered"));
 
 	/** Ticks num minuto (o relógio do mundo anda 20 ticks por segundo). */
 	private static final long TICKS_PER_MINUTE = 20L * 60L;
@@ -190,7 +203,8 @@ public final class MishapEvents {
 	 *
 	 * <p>Só na expedição em andamento (fase GOING, com lugar), com a sessão longe no lugar ou a caminho dele;
 	 * só se a dimensão do lugar tem clima (não no Nether nem no Fim) e o bioma do lugar tem chuva ou neve (sem
-	 * tempestade em deserto, savana e terras áridas). Fora disso, apaga a anotação.
+	 * tempestade em deserto, savana e terras áridas) e se o lugar não é uma estrutura subterrânea da tag
+	 * jnpc_storm_sheltered. Fora disso, apaga a anotação.
 	 *
 	 * <p>CONTINUIDADE: se a mesma sessão do JNPC já tinha uma anotação (ex.: um jogador passou perto do lugar no
 	 * meio da tempestade e o JNPC voltou a ser dados), a trovoada já sorteada e o resto da janela continuam: uma
@@ -216,6 +230,12 @@ public final class MishapEvents {
 		}
 		ServerLevel level = server.getLevel(place.get().pos().dimension());
 		if (level == null || !level.canHaveWeather()) {
+			data.removeStorm(record.uuid());
+			return;
+		}
+		// Lugar subterrâneo (estrutura da tag jnpc_storm_sheltered): a tempestade não pega o JNPC.
+		if (place.get().isStructure() && level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(place.get().id())
+				.map(holder -> holder.is(STORM_SHELTERED)).orElse(false)) {
 			data.removeStorm(record.uuid());
 			return;
 		}
