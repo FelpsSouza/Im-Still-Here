@@ -619,6 +619,16 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.DoubleValue EVENTS_EXPLORATION_FIND_COOLDOWN_HOURS;
 	/** events.exploration_find_radius: distância máxima, em blocos, entre o trabalho longe e a estrutura do achado. */
 	public static final ModConfigSpec.IntValue EVENTS_EXPLORATION_FIND_RADIUS;
+	/** events.excavation_enabled: liga ou desliga a Escavação (evento 7). */
+	public static final ModConfigSpec.BooleanValue EVENTS_EXCAVATION_ENABLED;
+	/** events.excavation_chance: chance da Escavação por hora de trabalho longe (evento 7). */
+	public static final ModConfigSpec.DoubleValue EVENTS_EXCAVATION_CHANCE;
+	/** events.excavation_cooldown_hours: horas de servidor ligado entre duas escavações do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_EXCAVATION_COOLDOWN_HOURS;
+	/** events.excavation_radius: distância máxima, em blocos, entre o trabalho longe e a estrutura escavada. */
+	public static final ModConfigSpec.IntValue EVENTS_EXCAVATION_RADIUS;
+	/** events.excavation_max_blocks: máximo de blocos suspeitos escavados numa escavação. */
+	public static final ModConfigSpec.IntValue EVENTS_EXCAVATION_MAX_BLOCKS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1355,6 +1365,21 @@ public final class IStillHereConfig {
 		EVENTS_EXPLORATION_FIND_RADIUS = register(builder
 				.comment("Achado de exploração: distância máxima, em blocos, entre o ponto de trabalho longe e a estrutura (mesma dimensão).")
 				.defineInRange("exploration_find_radius", 128, 16, 1024));
+		EVENTS_EXCAVATION_ENABLED = register(builder
+				.comment("Escavação (evento 7): longe, com um pincel no inventário (tag i_still_here:jnpc_brushes) e perto de uma estrutura conhecida com blocos suspeitos (areia ou cascalho), o JNPC escava alguns deles: cada bloco é um sorteio da loot table de arqueologia real gravada na foto da estrutura. Nenhum bloco do mundo é tocado; o pincel se gasta de verdade.")
+				.define("excavation_enabled", true));
+		EVENTS_EXCAVATION_CHANCE = register(builder
+				.comment("Escavação: chance por hora de trabalho longe. Numa sessão longe com H horas de trabalho, a chance é 1 - (1 - chance)^H (ex.: 0.10 → 10% em 1 h, ~41% em 5 h).")
+				.defineInRange("excavation_chance", 0.10, 0.0, 1.0));
+		EVENTS_EXCAVATION_COOLDOWN_HOURS = register(builder
+				.comment("Escavação: horas (com o servidor ligado) entre duas escavações do mesmo JNPC.")
+				.defineInRange("excavation_cooldown_hours", 6.0, 0.0, 10000.0));
+		EVENTS_EXCAVATION_RADIUS = register(builder
+				.comment("Escavação: distância máxima, em blocos, entre o ponto de trabalho longe e a estrutura (mesma dimensão). A estrutura da própria expedição também vale.")
+				.defineInRange("excavation_radius", 128, 16, 1024));
+		EVENTS_EXCAVATION_MAX_BLOCKS = register(builder
+				.comment("Escavação: máximo de blocos escavados de uma vez (o número é sorteado de 1 até este valor, sem passar dos blocos da foto nem do que o pincel aguenta; 1 ponto de durabilidade por bloco, como no jogo).")
+				.defineInRange("excavation_max_blocks", 3, 1, 64));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");
