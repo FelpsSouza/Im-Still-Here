@@ -515,6 +515,14 @@ public final class IStillHereCommand {
 			}
 			return debugCamp(source, jnpcName);
 		}
+		if (number == 6) {
+			// Achado de exploração: força na próxima conta longe (precisa do nome; vale também no console).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 6 <jogador> (o JNPC que vai achar o baú)."));
+				return 0;
+			}
+			return debugExplorationFind(source, jnpcName);
+		}
 		if (number == 5) {
 			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
 			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
@@ -629,6 +637,37 @@ public final class IStillHereCommand {
 			return 0;
 		}
 		source.sendSuccess(() -> Component.literal("Tempestade forçada para o JNPC de " + jnpcName + " (resultado na volta, no log e no radar)."), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 6 &lt;jogador&gt;: força o Achado de exploração na próxima conta longe do JNPC (volta
+	 * ao mundo ou login do jogador), pulando o tempo de trabalho, a chance, o cooldown e o teto (não conta para
+	 * eles), mas com o registro do Diário. Continuam valendo as condições do lugar: uma estrutura conhecida com
+	 * baú na foto no raio do trabalho longe. Vale também com o jogador online (ainda sem JNPC): a marca espera a
+	 * primeira conta longe dele.
+	 *
+	 * <p>O resultado sai no log ("Exploration find of ... (forced)") e, se houve achado, no log do radar e no
+	 * Diário. Como ele só chega depois, a resposta mostra também o resultado do último achado forçado deste
+	 * JNPC, se houver (usar o comando de novo depois da conta longe mostra o que aconteceu e marca de novo).
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC nem jogador com esse nome
+	 */
+	private static int debugExplorationFind(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+		java.util.UUID uuid = record.map(JnpcRecord::uuid).orElse(online == null || online instanceof JnpcPlayer ? null : online.getUUID());
+		if (uuid == null) {
+			source.sendFailure(Component.literal("Nenhum JNPC nem jogador online chamado " + jnpcName + "."));
+			return 0;
+		}
+		Optional<String> last = dev.istillhere.event.ExplorationFind.lastForcedResult(uuid);
+		dev.istillhere.event.ExplorationFind.forceNextFarRoll(uuid);
+		source.sendSuccess(() -> Component.literal("Achado de exploração forçado para o JNPC de " + jnpcName
+				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
+				+ last.map(text -> " Último achado forçado: " + text + ".").orElse("")), false);
 		return 1;
 	}
 
