@@ -428,6 +428,10 @@ public final class JournalBook {
 	 * <p>Escavação (evento 7): {items} (a lista dos itens, ver {@link #itemList}) e {blocks} vêm do detalhe;
 	 * com 1 bloco escavado, vale a versão ".one".
 	 *
+	 * <p>Ajuda do golem (evento 8): {mob} (o nome traduzível do monstro) e {hearts} (dano evitado) vêm do
+	 * detalhe; com 0 corações evitados, vale a versão "_full" (o trecho não fala em corações), como no
+	 * Acampamento. O desfecho "helped" tem a vila conhecida em {place}; "base" é a vila de verdade da base.
+	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
 	 * @param random o sorteio da sessão
@@ -446,6 +450,9 @@ public final class JournalBook {
 		detail(record.detail(), "z").ifPresent(z -> values.put("z", Component.literal(z)));
 		// Acampamento (evento 4): "minutes=8 hearts=4 food=2 fights=0 place_kind=... place_id=...".
 		detail(record.detail(), "minutes").ifPresent(minutes -> values.put("minutes", Component.literal(minutes)));
+		// Ajuda do golem (evento 8): "mob=minecraft:zombie hearts=3 ...": o nome traduzível do monstro.
+		detail(record.detail(), "mob").ifPresent(mob -> values.put("mob",
+				entityType(mob).<Component>map(EntityType::getDescription).orElse(Component.literal(mob))));
 		Optional<String> hearts = detail(record.detail(), "hearts");
 		hearts.ifPresent(count -> values.put("hearts", Component.literal(count)));
 		if (hearts.isPresent() && "0".equals(hearts.get()) && pages.addPiece(key + "_full", random, values)) {

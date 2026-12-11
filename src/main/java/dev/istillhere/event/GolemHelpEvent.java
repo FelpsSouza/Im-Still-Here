@@ -41,6 +41,7 @@ import dev.istillhere.data.ExpeditionState;
 import dev.istillhere.data.GolemGate;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.ModAttachments;
+import dev.istillhere.jnpc.ActivityLog;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -209,6 +210,60 @@ public final class GolemHelpEvent {
 	 */
 	static String villageName(GolemGate gate) {
 		return gate.village().map(Identifier::toString).orElse(gate.realVillage() ? "real village" : "none");
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Aplicação na volta
+	// ------------------------------------------------------------------------------------------
+
+	/**
+	 * A conta longe foi aplicada de verdade (FarClock.catchUp): se um golem ajudou, conta o evento (teto e
+	 * cooldown), deixa o registro para o Diário e uma linha no log do radar. Em todo caso, apaga a permissão
+	 * desta sessão longe (a próxima saída para longe decide de novo).
+	 *
+	 * <p>ORDEM: chamada depois do cálculo e antes de o login apagar a ficha do JNPC (o registro usa o número
+	 * da sessão, createdAtMillis da ficha).
+	 *
+	 * <p>A ajuda forçada pelo comando de teste não conta para o teto nem para o cooldown (como nos eventos 3 a
+	 * 7), mas deixa o registro, para o Diário poder ser conferido.
+	 *
+	 * <p>REGISTRO: o desfecho é "helped" (vila conhecida, com o lugar no detalhe) ou "base" (a vila de verdade
+	 * da base, sem nome); o detalhe leva o monstro ("mob=") e o dano evitado em corações ("hearts=", 2 de vida
+	 * = 1 coração, arredondado para baixo).
+	 *
+	 * @param player    quem recebeu a conta (o JNPC que voltou ou o jogador que entrou)
+	 * @param farRecord a ficha da sessão longe aplicada
+	 * @param help      a ajuda calculada, ou {@code null}
+	 */
+	public static void onApplied(ServerPlayer player, JnpcRecord farRecord, @Nullable Help help) {
+		MinecraftServer server = player.level().getServer();
+		if (server == null) {
+			return;
+		}
+		EventSavedData data = EventSavedData.get(server);
+		// Só a permissão DESTA sessão longe: um "forçado" esperando a próxima (PENDING) fica.
+		if (data.golem(farRecord.uuid()).filter(gate -> gate.farSince() == farRecord.farSince()).isPresent()) {
+			data.removeGolem(farRecord.uuid());
+		}
+		if (help == null) {
+			return;
+		}
+		if (!help.forced()) {
+			long cooldown = (long) (IStillHereConfig.EVENTS_GOLEM_HELP_COOLDOWN_HOURS.get() * EventRules.TICKS_PER_HOUR);
+			EventRules.markStarted(server, farRecord, EVENT_ID, farRecord.farSince() + help.at() + cooldown);
+		}
+		int hearts = (int) Math.floor(help.avoided() / 2.0F);
+		String detail = "mob=" + help.foe() + " hearts=" + hearts
+				+ help.village().map(id -> " place_kind=" + ExpeditionPlace.STRUCTURE + " place_id=" + id).orElse("");
+		String outcome = help.village().isPresent() ? "helped" : "base";
+		EventRules.addRecord(server, farRecord.uuid(), farRecord.createdAtMillis(), EVENT_ID, outcome, detail);
+		String village = help.village().map(Identifier::getPath).orElse("vila da base");
+		// Log do radar: uma linha (a chave leva a sessão longe, para não juntar com outra).
+		ActivityLog.add(farRecord.uuid(), "golem:" + farRecord.farSince(), String.format(java.util.Locale.ROOT,
+				"um golem de ferro ajudou numa luta contra %s (%s): -%d coração(ões) de dano", help.foe().getPath(), village, hearts));
+		IStillHere.LOGGER.info("Golem help for the JNPC of {}: fight against {} near {}, avoided {} damage{}", farRecord.name(),
+				help.foe(), help.village().map(Identifier::toString).orElse("a real village"),
+				String.format(java.util.Locale.ROOT, "%.1f", help.avoided()), help.forced() ? " (forced)" : "");
 	}
 
 	// ------------------------------------------------------------------------------------------

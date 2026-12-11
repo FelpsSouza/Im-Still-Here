@@ -720,6 +720,8 @@ public final class FarClock {
 		dev.istillhere.event.CampEvent.onApplied(player, farRecord, result.camp());
 		// Fase 6, evento 5: a tempestade (se o JNPC ficou abrigado) vira registro do Diário e linha do radar.
 		dev.istillhere.event.MishapEvents.onStormApplied(player, farRecord, result.storm());
+		// Fase 6, evento 8: a Ajuda do golem (se houve) vira evento contado, registro do Diário e linha do radar.
+		dev.istillhere.event.GolemHelpEvent.onApplied(player, farRecord, result.golem());
 		// Diário de Expedição (Fase 6, evento 2): o tempo como "só dados", a comida comida e as lutas. Depois
 		// da marca acima, no mesmo .dat: uma sessão longe aplicada duas vezes seria contada duas vezes, mas a
 		// marca impede a segunda aplicação (o "return" lá em cima).
