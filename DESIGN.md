@@ -494,7 +494,7 @@ Lista de eventos
 | Mapa do tesouro | Na expedição a naufrágios e ruínas do oceano, os mapas dos baús do jogo apontam para perto do lugar, sem repetir tesouro; se os baús não dão mapa novo, o JNPC ainda pode achar um | 15% por expedição (só sem mapa novo dos baús); 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 3, 2026-12-10) |
 | Acampamento | Longe, numa noite da expedição, o JNPC acampa até o fim da noite: luta menos e recupera vida mais rápido, com metade da comida | 20% por noite de expedição; 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 4, 2026-12-10) |
 | Contratempos | Tempestade (na trovoada real, o JNPC se abriga e pausa) e se perder (a viagem demora mais, sobretudo nas terras desconhecidas) | Tempestade 30% por trovoada; se perder 5% por viagem (× 3 nas terras desconhecidas); cada tipo 1 por sessão e 4 h entre um e outro | Feito (Fase 6, evento 5, 2026-12-11) |
-| Achado de exploração | JNPC encontra baú de estrutura e traz um item (loot table real do baú) | 6% por hora de trabalho longe, máx. 1 por sessão | Decidido (Fase 6, evento 6) |
+| Achado de exploração | Longe, perto de uma estrutura conhecida, o JNPC acha um baú esquecido e traz uma pilha (loot table real do baú, com a sorte dele) | 6% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 6, 2026-12-11) |
 | Escavação | Com pincel, escava areia e cascalho suspeitos em ruínas e pirâmides (loot tables de arqueologia) | A definir | Decidido (Fase 6, evento 7) |
 | Ajuda do golem | Perto de vila, um golem de ferro entra numa luta e o JNPC toma menos dano | A definir | Decidido (Fase 6, evento 8) |
 | Retorno triunfal | O JNPC chega à base depois de boa exploração, toca o chifre ou solta um fogo e fala | A definir | Decidido (Fase 6, evento 9) |
@@ -558,6 +558,17 @@ Contratempos
 | Aviso e Diário | Sem aviso no chat; trechos `event.mishap_storm.*` (e `_snow`) e `event.mishap_lost.*` | |
 | Radar | "tempestade", "nevasca" ou "perdido no caminho" | Ferramenta de debug |
 
+Achado de exploração
+
+| Campo | Valor | Notas |
+| Onde | Em todo trabalho longe com tempo de trabalho (coletar ou minerar, caçar, patrulhar, expedição); nunca na viagem, no "sem comida" ou com a bolsa cheia | |
+| Estrutura | Uma estrutura desbloqueada (catálogo do mundo ou lista do jogador), com baú na foto, na mesma dimensão, a até 128 blocos do trabalho longe; na expedição a uma estrutura, ela mesma fica de fora | `events.exploration_find_radius`; sem tag: a foto do lugar já guarda as loot tables dos baús (inclusive do Lootr) |
+| Chance | 6% por hora de trabalho: uma conta por sessão longe, 1 − 0,94^(horas), com a semente fixa da sessão longe; não muda o tempo longe | `events.exploration_find_chance` |
+| O que vem | Um sorteio da loot table de um baú da foto (peso pela quantidade de baús), com a sorte do JNPC e a origem na estrutura; uma pilha inteira ao acaso vai para a bolsa; até 3 sorteios se nada servir; mapa de um tesouro já mapeado não serve | Nenhum baú do mundo é tocado; o cooldown de saque do lugar não vale nem é marcado |
+| Limites | 1 por sessão, 6 h (servidor ligado) entre um e outro, conta para o teto de eventos; só conta se algum item entrou | `events.exploration_find_cooldown_hours` |
+| Aviso e Diário | Sem aviso no chat; registro com item, quantidade e estrutura; trechos `event.exploration_find.found` (e `.one`) | |
+| Radar | Linha no log de ações | Ferramenta de debug |
+
 Recompensas e loot tables
 
 As recompensas dos eventos são loot tables em JSON que já usam o atributo de sorte e podem apontar para loot tables de outros mods.
@@ -579,7 +590,7 @@ O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só d
 | 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
 | 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
 | 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e o 5 em 2026-12-11, próximo: Achado de exploração) |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e o 5 e o 6 em 2026-12-11, próximo: Escavação) |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -610,6 +621,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Acampamento, testes não feitos no fechamento do evento 4 (2026-12-10): luta durante o acampamento (o teste foi nas planícies sem nenhuma luta sorteada; o trecho "com ataque" do Diário não foi visto); expedição no Nether ou no Fim (sem acampamento); ciclo do dia desligado; previsão comparada com o fim de verdade numa expedição inteira (o `farclock` não move a hora do dia, então muda a noite da conta). O acampamento forçado com o JNPC já longe não aparece no radar (a previsão não sabia dele) | Antes do release |
 | 6. Eventos | Contratempos, testes não feitos no fechamento do evento 5 (2026-12-11): luta durante a tempestade; nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade; cooldown e limite numa segunda sessão; se perder nas terras desconhecidas e na volta para casa comum; tempestade e acampamento na mesma noite | Teste | Atualizações futuras |
 | 6. Eventos | Contratempos: tempestade nas outras tarefas longe (análise); limite compartilhado entre os dois tipos (opção A: 1 contratempo por sessão e um cooldown só), para reavaliar | Melhoria | Atualizações futuras |
+| 6. Eventos | Achado de exploração, testes não feitos no fechamento do evento 6 (2026-12-11): estrutura de mod e baú do Lootr; mapa do tesouro saindo no achado; bolsa cheia sem Baú de Expedição; outras tarefas longe (coletar, caçar, patrulhar); teto de eventos já cheio; linha no radar; trecho `.one` no livro | Teste | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras

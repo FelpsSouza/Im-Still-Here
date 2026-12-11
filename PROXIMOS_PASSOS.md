@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; evento 5, Contratempos, concluído em 2026-12-11; próximo: evento 6, Achado de exploração), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; evento 5, Contratempos, e evento 6, Achado de exploração, concluídos em 2026-12-11; próximo: evento 7, Escavação), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -19,7 +19,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ✅ (2026-12-10) |
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ✅ (2026-12-10) |
 | 5 | Contratempos (tempestade e se perder) | `mishap_storm`, `mishap_lost` | Longe e na viagem | Média-baixa | ✅ (2026-12-11) |
-| 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ⬜ |
+| 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ✅ (2026-12-11) |
 | 7 | Escavação | `excavation` | Longe | Baixa | ⬜ |
 | 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ⬜ |
 | 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
@@ -357,6 +357,25 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 4. Registro `exploration_find`, trechos `event.exploration_find.*` (com `.one`) e linha do radar.
 5. `/ish debug event 6 <jogador>` e `DEBUG_TOOLS.md`.
 6. Testes e fechamento.
+
+#### Fechamento do evento 6 (2026-12-11)
+
+**Feito** (commits do branch `neoforge-fase6`, de `0449d09` a este fechamento): config `events.exploration_find_*`; o achado na conta longe (`event/ExplorationFind.java`, chamado pelo `FarClock.catchUp` logo depois do `FarWork.apply`; `ExpeditionCatalog.places` para a busca); registro `exploration_find` com item, quantidade e estrutura, trechos `event.exploration_find.found` e `.found.one` no `jnpc_journal` (lacunas `{item}`, nome traduzível, e `{count}`) e linha no log do radar; `/ish debug event 6 <jogador>`.
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Lista do jogador também vale:** além do catálogo do mundo, a busca olha os lugares desbloqueados do próprio jogador (o catálogo tem limite por região; a lista do jogador não), sem repetir.
+- **O comando mostra o último resultado:** como o achado forçado só sai na próxima conta longe, usar `/ish debug event 6` de novo mostra o último achado forçado daquele JNPC (ou o motivo de não haver achado) e marca de novo. Vale também com o jogador online, ainda sem JNPC.
+- **Quantidade no registro:** o `count` do registro é o que entrou de fato na bolsa (ou no Baú de Expedição).
+- **Sem log quando as regras comuns barram** (teto, 1 por sessão, cooldown): o achado só escreve no log depois de passar por elas (chance, sem estrutura, achado).
+
+**Testado no jogo (2026-12-11, mundo natural):**
+- **Forçado sem estrutura no raio** (expedição às planícies da base): "none (no known structure with chests within 128 blocks of -797, 87, -106)".
+- **Forçado com estrutura no raio** (expedição ao oceano, naufrágio 20 blocos abaixo): 8 cenouras do `shipwreck_supply` na bolsa, entregues no login; Diário com o trecho ("No shipwreck tinha um baú que ninguém abriu. Agora tem 8 Cenoura a menos nele...") e 1 evento na sessão sem contar para o teto; a resposta do comando seguinte mostrou o resultado.
+- **Pela chance** (`exploration_find_chance` em 1): 8 papéis do `shipwreck_map`, contados na sessão.
+- **Cooldown de 6 h:** na sessão seguinte, com a chance em 1, nenhum achado (0 eventos).
+- **Expedição à própria estrutura** (naufrágio), forçado: o naufrágio fica de fora, sem achado.
+
+**Não testados:** estrutura de mod e baú do Lootr na foto; mapa do tesouro saindo no achado (filtro do repetido); bolsa cheia sem Baú de Expedição (item perdido, evento não contado); achado em outras tarefas longe (coletar, caçar, patrulhar); teto de eventos da sessão já cheio; o log do radar visto na página (o radar estava aberto, mas a linha não foi conferida); o texto `.one` (com 1 item) no livro.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

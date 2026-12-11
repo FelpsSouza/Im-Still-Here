@@ -232,6 +232,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
 | `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
 | `event/CampEvent.java` | **O Acampamento** (evento 4): a permissão da sessão longe (`gate`, `rememberPrediction`), o planejador usado dentro do `FarClock.simulate` (`Planner`: sorteio por noite com a semente da sessão, janela até o fim da noite, lutas filtradas por `events.camp_fight_multiplier`, contagem de vida e comida), a aplicação na volta (`onApplied`: teto, cooldown, registro `camp` para o Diário, linha do radar), o modo forçado do `/ish debug event 4` (`force`) e o "acampando agora?" do radar (`campingNow`). |
+| `event/ExplorationFind.java` | **O Achado de exploração** (evento 6): `tryFind`, chamado pelo `FarClock.catchUp` depois do `FarWork.apply`: regras comuns, chance pelas horas de trabalho com a semente da sessão longe, estruturas com baú no raio (`nearbyStructures`: catálogo e lista do jogador, sem a da própria expedição), baú da foto com peso, até 3 sorteios da loot table, uma pilha para a bolsa (`FarWork.putInBag`), memória dos mapas do tesouro, registro e linha do radar (`announce`). Também o modo forçado do `/ish debug event 6` (`forceNextFarRoll`, `lastForcedResult`). |
 | `event/MishapEvents.java` | **Os Contratempos** (evento 5): **se perder** (`rollLost`, chamado na partida da viagem por `JnpcManager.startTrip`: chance, × 3 nas terras desconhecidas, tempo a mais) e **tempestade** (`rememberStormPlace` na previsão; `tick` observa a trovoada real a cada tick do servidor e grava a janela; `stormPlan` dá ao `FarClock.simulate` a janela; `onStormApplied` registra na volta). Também o campo do radar (`radarState`) e os comandos de teste (`forceLost`, `forceStorm`). |
 | `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
@@ -670,6 +671,22 @@ volta ao mundo ou login → catchUp → MishapEvents.onStormApplied (Diário uma
 dormir ou /weather clear → a janela gravada não muda ("Time Skip do jogador")
 ```
 
+### Achado de exploração (Fase 6, evento 6)
+
+```
+volta ao mundo ou login → FarClock.catchUp → FarWork.apply (rendimento) → ExplorationFind.tryFind
+  ├─ tempo de trabalho > 0 + EventRules.canStart (ligado, teto, 1 por sessão, cooldown)
+  ├─ chance = 1 - (1 - exploration_find_chance)^horas, semente da sessão longe (sal próprio)
+  ├─ ponto de trabalho: lugar da expedição em curso, senão farPos
+  ├─ nearbyStructures: ExpeditionCatalog.places + EXPEDITION_PLACES do jogador → estruturas com
+  │    baú na foto, mesma dimensão, até exploration_find_radius blocos, sem a da própria expedição
+  ├─ sorteia a estrutura e o baú (peso pela quantidade) → loot table real, sorte do JNPC, origem
+  │    na estrutura, até 3 sorteios; pilha ao acaso (sem mapa de tesouro já mapeado)
+  └─ FarWork.putInBag (bolsa → Baú de Expedição) → só com item entregue: markStarted (cooldown)
+       + addRecord("exploration_find": item, count, lugar) + ActivityLog
+Diário: JournalBook.writeEvent → {item} traduzível e {count}; com 1 item, "event.exploration_find.found.one"
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -738,6 +755,8 @@ dormir ou /weather clear → a janela gravada não muda ("Time Skip do jogador")
 | Acampamento: o que a noite é | `CampEvent.NIGHT_START` e `NIGHT_END` (13 000 a 23 000, os mesmos do `FarCombat`) |
 | Tempestade: chance, duração máxima, cooldown, lutas, ligar/desligar | config `events.mishap_storm_chance` (0.3), `events.mishap_storm_max_minutes` (13), `events.mishap_storm_cooldown_hours` (4), `events.mishap_storm_fight_multiplier` (0.5), `events.mishap_storm_enabled` |
 | Tempestade: lugares subterrâneos sem ela | datapack: tag de estrutura `jnpc_storm_sheltered` |
+| Achado de exploração: chance por hora, cooldown, raio, ligar/desligar | config `events.exploration_find_chance` (0.06), `events.exploration_find_cooldown_hours` (6), `events.exploration_find_radius` (128), `events.exploration_find_enabled` |
+| Achado de exploração: textos do Diário | datapack: `jnpc_journal`, chaves `event.exploration_find.found` e `.found.one` |
 | Se perder: chance, terras desconhecidas, tempo a mais, cooldown, ligar/desligar | config `events.mishap_lost_chance` (0.05), `events.mishap_lost_unknown_multiplier` (3), `events.mishap_lost_extra_min`/`_max` (0.25/0.75), `events.mishap_lost_min_minutes`/`_max_minutes` (2/30), `events.mishap_lost_cooldown_hours` (4), `events.mishap_lost_enabled` |
 | Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |
 | Mapa do tesouro: raio da busca, destino do X | datapack: loot table `loot_table/events/treasure_map.json` (`search_radius`, `destination`) |

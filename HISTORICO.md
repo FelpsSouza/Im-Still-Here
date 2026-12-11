@@ -611,6 +611,17 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** quando a trovoada pega o JNPC, a janela (começo e fim) é calculada com o tempo que o jogo sorteou para ela e gravada no `events.dat` (`StormGate`), no relógio do servidor ligado, que dormir não pula; a previsão e o cálculo de verdade leem a mesma janela.
 **Lição:** quando um efeito depende de algo que o jogador pode mudar na hora, grave o efeito no momento em que ele começa, em vez de reler a causa depois.
 
+### A tag que a foto já resolvia (evento 6)
+**Problema:** a proposta do Achado de exploração previa uma tag de datapack para ligar cada estrutura à loot table do baú dela, o que daria trabalho a quem monta o servidor (uma linha por estrutura, de cada mod).
+**Causa:** a proposta foi escrita antes de olhar o que os dados do mod já guardavam.
+**Solução:** a "foto" de cada estrutura desbloqueada (`ExpeditionPlace.chests`, da Fase 5) já guarda as loot tables reais dos baús fechados, inclusive as do Lootr. O achado sorteia direto dessas tabelas, sem tag, e vale para estruturas de qualquer mod.
+**Lição:** antes de criar um dado novo (tag, config, arquivo), confira se o próprio mod ou o jogo já o tem guardado.
+
+### O comando de teste que responde depois (evento 6)
+**Problema:** o achado forçado só acontece na próxima conta longe, então a resposta do `/ish debug event 6` não podia dizer o que veio.
+**Solução:** o resultado fica guardado na memória e a próxima chamada do comando o mostra ("Último achado forçado: 8x Carrot de minecraft:shipwreck"), além do log.
+**Lição:** quando o efeito de um comando acontece mais tarde, guarde o resultado para mostrá-lo na próxima consulta, em vez de mandar o usuário procurar no log.
+
 ---
 
 ## Lições gerais
