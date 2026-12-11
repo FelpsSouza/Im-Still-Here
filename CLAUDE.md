@@ -69,14 +69,14 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 
 ## Fases
 
-As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`). A Fase 6 está em andamento (branch `neoforge-fase6`): eventos 1 a 4 (Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento) concluídos em 2026-12-10 e os eventos 5 (Contratempos) e 6 (Achado de exploração) em 2026-12-11; próximo, o evento 7 (Escavação).
+As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`). A Fase 6 está em andamento (branch `neoforge-fase6`): eventos 1 a 4 (Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento) concluídos em 2026-12-10 e os eventos 5 (Contratempos), 6 (Achado de exploração) e 7 (Escavação) em 2026-12-11; próximo, o evento 8 (Ajuda do golem).
 
 1. MVP: JNPC aparece no logout e some no login (**concluída em NeoForge em 2026-12-05**, branch `neoforge`)
 2. Livro To Do List: tarefas por texto, patrulhar (modos pacífico e ativo) e seguir (defesa do alvo e poções), fuga de pillagers (**concluída em NeoForge em 2026-12-05**, branch `neoforge-fase2`)
 3. Coleta: minerar e coletar por tag, Baú de Expedição, fome, colheita, replantio e caça na patrulha ativa, tarefa caçar (**concluída em NeoForge em 2026-12-06**, branch `neoforge-fase3`)
 4. Longe: simulação preguiçosa, risco, combate esperado, morte, rendimento por valor esperado, viagem e baú longe, arco e besta (**concluída em NeoForge em 2026-12-06**, branch `neoforge-fase4`; pendências em `PROXIMOS_PASSOS.md`)
 5. Equilíbrio: anti-farm, configuração completa por área e compatibilidade com outros mods, inclusive mochilas (com foco nos mods do All The Mods), combate refinado e tarefa expedição (**concluída em NeoForge em 2026-12-08**, branch `neoforge-fase5`)
-6. Eventos: 10 eventos, do mais complexo ao mais simples (Pedido de Socorro com aviso por fogos e chifre, Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal, Saudação) (**em andamento**, branch `neoforge-fase6`; eventos 1 a 4 concluídos em 2026-12-10, eventos 5 e 6 em 2026-12-11)
+6. Eventos: 10 eventos, do mais complexo ao mais simples (Pedido de Socorro com aviso por fogos e chifre, Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal, Saudação) (**em andamento**, branch `neoforge-fase6`; eventos 1 a 4 concluídos em 2026-12-10, eventos 5 a 7 em 2026-12-11)
 7. Cliente: GUIs e materiais personalizados
 
 ## Ambiente de desenvolvimento (Windows)

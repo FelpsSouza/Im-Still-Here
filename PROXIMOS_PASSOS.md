@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; evento 5, Contratempos, e evento 6, Achado de exploração, concluídos em 2026-12-11; próximo: evento 7, Escavação), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, e 7, Escavação, concluídos em 2026-12-11; próximo: evento 8, Ajuda do golem), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -20,7 +20,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ✅ (2026-12-10) |
 | 5 | Contratempos (tempestade e se perder) | `mishap_storm`, `mishap_lost` | Longe e na viagem | Média-baixa | ✅ (2026-12-11) |
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ✅ (2026-12-11) |
-| 7 | Escavação | `excavation` | Longe | Baixa | ⬜ |
+| 7 | Escavação | `excavation` | Longe | Baixa | ✅ (2026-12-11) |
 | 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ⬜ |
 | 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
 | 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
@@ -408,6 +408,29 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 6. Registro `excavation`, trechos `event.excavation.*` e linha do radar.
 7. `/ish debug event 7 <jogador>` e `DEBUG_TOOLS.md`.
 8. Testes e fechamento.
+
+#### Fechamento do evento 7 (2026-12-11)
+
+**Feito** (commits do branch `neoforge-fase6`, de `507342f` a este fechamento): config `events.excavation_*` e `expedition.photo_refresh_minutes`; tag `i_still_here:jnpc_brushes`; na foto das estruturas, os blocos suspeitos ainda não escavados por loot table (`ExpeditionPlace.brushables`), com a marca nos colocados à mão (`ExpeditionPlaces.onBlockPlaced`) e a atualização ao pisar de novo (`ExpeditionPlaces.refreshBrushables`); o pincel (`event/ExcavationBrush.java`); a escavação na conta longe (`event/ExcavationEvent.java`, chamada pelo `FarClock.catchUp` logo depois do Achado de exploração; `ExplorationFind.knownStructures` para a busca); registro `excavation`, trechos `event.excavation.found` e `.found.one` (lacuna `{items}`, a lista traduzível "Carvão, Vela vermelha e Vela verde") e linha no log do radar; `/ish debug event 7 <jogador>`.
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Intervalo da atualização da foto na config:** os 30 min viraram a chave `expedition.photo_refresh_minutes` (todo limite é configurável pelo host).
+- **Lootr e blocos suspeitos (achado no teste):** o Lootr troca também os blocos suspeitos das estruturas pelos dele (`lootr:brushable_block`), e a foto os contava como baús (o bloco dele responde ao mesmo método dos baús do Lootr): as tabelas de arqueologia entravam na lista de baús, usada pelos eventos 3 e 6. Corrigido: a foto olha primeiro se o bloco é suspeito (a classe do bloco estende o `BrushableBlock` do jogo) e só depois se é baú. Fotos antigas com o erro só se corrigem com um desbloqueio novo (a lista de baús não é refeita na visita).
+- **Lootr: blocos que não se esgotam:** no Lootr, cada jogador escava o próprio item, e o bloco guarda a loot table mesmo depois de escavado; para o JNPC, os blocos da foto continuam lá (como os baús do Lootr continuam cheios). O freio é o cooldown de 6 h e o limite de 1 por sessão.
+- **Blocos colocados à mão com o Lootr:** o Lootr também troca o bloco colocado pela versão dele, sem a loot table; a marca do mod fica gravada no bloco dele. Os dois caminhos deixam o bloco fora da conta.
+
+**Testado no jogo (2026-12-11, mundo natural, ruínas de trilha, com o Lootr):**
+- **Foto:** 66 blocos `trail_ruins_common` e 24 `trail_ruins_rare`, nenhum baú (depois da correção do Lootr); a contagem refeita ao voltar às ruínas (`refreshed the suspicious blocks`).
+- **Blocos colocados à mão** pelo usuário no criativo (cascalho suspeito com a loot table copiada): todos com a marca `i_still_here:placed`, e a contagem continuou 66 + 24.
+- **Forçado:** 3 blocos (Carvão, Vela vermelha, Vela verde) na bolsa, entregues no login; pincel real com dano 3; Diário com a lista ("...3 blocos suspeitos depois, voltei com Carvão, Vela vermelha e Vela verde e um pincel bem mais gasto").
+- **Pela chance** (`excavation_chance` em 1), com o JNPC voltando ao mundo ao ver o Watcher: 3 blocos e a linha "escavou 3 bloco(s) em trail ruins: ..." no radar.
+- **Cooldown de 6 h:** na sessão seguinte, com a chance em 1, nenhuma escavação (0 eventos).
+- **Sem pincel** e **pincel exatamente no piso** (dano 54 de 64, piso 10): "none (no brush ... with durability for one block)", sem gastar nada.
+- **Pincel perto do piso** (dano 51): 1 bloco, pincel com dano 52, e o trecho `.one` no livro ("Escavei um bloco suspeito no trail ruins com o pincel...").
+
+**Não testados:** pirâmide do deserto e ruínas do oceano; mundo sem o Lootr (bloco suspeito do jogo, leitura pelo NBT); o corte do número de blocos pelo pincel com mais de 1 bloco pedido; bolsa cheia sem Baú de Expedição; escavação em outras tarefas longe (coletar, caçar, patrulhar); teto de eventos já cheio; pincel de mod pela tag `c:tools/brush`; pincel na mão secundária.
+
+**Achado fora do evento (já conhecido do evento 3):** quando a sessão longe termina pelo fim previsto, o log "Far work of ...: N block(s) -> 0 item(s)" e a linha do radar "0 item(ns) na bolsa" contam zero, mas os itens chegam na bolsa (só a contagem). Também apareceu um erro de um mod de terceiros dentro do `BreakSpeed` no trabalho longe (o jogador falso sem conexão), já capturado pelo mod.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

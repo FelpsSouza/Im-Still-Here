@@ -622,6 +622,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o resultado fica guardado na memória e a próxima chamada do comando o mostra ("Último achado forçado: 8x Carrot de minecraft:shipwreck"), além do log.
 **Lição:** quando o efeito de um comando acontece mais tarde, guarde o resultado para mostrá-lo na próxima consulta, em vez de mandar o usuário procurar no log.
 
+### O bloco suspeito que o Lootr disfarçava de baú (evento 7)
+**Problema:** no teste, as ruínas de trilha apareceram com zero blocos suspeitos e com duas "tabelas de baú": as de arqueologia (66 comuns e 24 raras).
+**Causa:** o Lootr troca também os blocos suspeitos das estruturas pelos dele (`lootr:brushable_block`). O bloco dele responde ao mesmo método do Lootr que a foto já usava para reconhecer os baús do Lootr (`getDataLootTable`), e a foto perguntava "é baú?" antes de "é bloco suspeito?". O bloco suspeito do jogo era lido certo, mas no modpack ele quase não existe.
+**Solução:** a foto pergunta primeiro se o bloco é suspeito, pela classe do bloco do jogo que o do Lootr estende (`BrushableBlock`), sem citar o Lootr no código; a loot table vem do NBT (bloco do jogo) ou do método do Lootr (bloco dele). A correção também tirou as tabelas de arqueologia da lista de baús, que os eventos 3 e 6 usam.
+**Lição:** teste com os mods do modpack alvo. Um mod que "toma conta" de um tipo de bloco (o Lootr com baús) pode tomar conta de outros parecidos, e uma detecção pelo nome de um método pega mais coisas do que se espera. Quando dois testes podem dar certo para o mesmo bloco, a ordem deles é uma decisão, e merece um comentário.
+
+### O bloco colocado à mão que não aparecia (evento 7)
+**Problema:** depois que o usuário colocou cascalho suspeito nas ruínas, a busca por `minecraft:suspicious_gravel` em volta não achou nenhum bloco.
+**Causa:** o Lootr troca o bloco colocado pela versão dele, sem a loot table. A marca do mod (dados persistentes do NeoForge) foi gravada no bloco do Lootr e continuou lá.
+**Solução:** nenhuma mudança: a busca por blocos com `NeoForgeData` mostrou a marca nos blocos do Lootr, e a contagem da foto continuou a mesma (66 + 24).
+**Lição:** para conferir uma marca, procure pela marca, não pelo nome do bloco. Outro mod pode ter trocado o bloco no caminho.
+
 ---
 
 ## Lições gerais

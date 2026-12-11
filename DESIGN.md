@@ -495,7 +495,7 @@ Lista de eventos
 | Acampamento | Longe, numa noite da expedição, o JNPC acampa até o fim da noite: luta menos e recupera vida mais rápido, com metade da comida | 20% por noite de expedição; 1 por sessão; 6 h entre um e outro | Feito (Fase 6, evento 4, 2026-12-10) |
 | Contratempos | Tempestade (na trovoada real, o JNPC se abriga e pausa) e se perder (a viagem demora mais, sobretudo nas terras desconhecidas) | Tempestade 30% por trovoada; se perder 5% por viagem (× 3 nas terras desconhecidas); cada tipo 1 por sessão e 4 h entre um e outro | Feito (Fase 6, evento 5, 2026-12-11) |
 | Achado de exploração | Longe, perto de uma estrutura conhecida, o JNPC acha um baú esquecido e traz uma pilha (loot table real do baú, com a sorte dele) | 6% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 6, 2026-12-11) |
-| Escavação | Com pincel, escava areia e cascalho suspeitos em ruínas e pirâmides (loot tables de arqueologia) | A definir | Decidido (Fase 6, evento 7) |
+| Escavação | Longe, perto de uma estrutura conhecida com blocos suspeitos, o JNPC escava de 1 a 3 com o pincel (loot tables de arqueologia reais, com a sorte dele); o pincel se gasta | 10% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 7, 2026-12-11) |
 | Ajuda do golem | Perto de vila, um golem de ferro entra numa luta e o JNPC toma menos dano | A definir | Decidido (Fase 6, evento 8) |
 | Retorno triunfal | O JNPC chega à base depois de boa exploração, toca o chifre ou solta um fogo e fala | A definir | Decidido (Fase 6, evento 9) |
 | Saudação | Jogador passa perto: o JNPC acena, olha e diz uma fala | Cooldown por jogador | Decidido (Fase 6, evento 10) |
@@ -569,6 +569,20 @@ Achado de exploração
 | Aviso e Diário | Sem aviso no chat; registro com item, quantidade e estrutura; trechos `event.exploration_find.found` (e `.one`) | |
 | Radar | Linha no log de ações | Ferramenta de debug |
 
+Escavação
+
+| Campo | Valor | Notas |
+| Onde | Em todo trabalho longe com tempo de trabalho, como o Achado; nunca na viagem | |
+| Estrutura | Uma estrutura desbloqueada (catálogo do mundo ou lista do jogador) com blocos suspeitos ainda não escavados na foto, na mesma dimensão, a até 128 blocos do trabalho longe; a própria estrutura da expedição conta | `events.excavation_radius` |
+| Foto | A foto da estrutura conta os blocos suspeitos por loot table (também os do Lootr); a contagem é refeita quando um jogador real pisa de novo no lugar, no máximo a cada 30 min; blocos suspeitos colocados por alguém ganham uma marca e não contam (`/setblock` e `/fill` não marcam) | `expedition.photo_refresh_minutes` |
+| Pincel | No inventário principal ou na mão secundária, pela tag `jnpc_brushes` (inclui `c:tools/brush`); o de mais durabilidade livre | Cintos e mochilas: "Atualizações futuras" |
+| Chance | 10% por hora de trabalho: uma conta por sessão longe, 1 − 0,90^(horas), com a semente fixa da sessão longe; não muda o tempo longe | `events.excavation_chance` |
+| O que vem | De 1 a 3 blocos (nunca mais que os da foto nem do que o pincel aguenta); cada bloco é um sorteio da loot table de arqueologia (peso pela quantidade de blocos), com a sorte do JNPC e o pincel como ferramenta | `events.excavation_max_blocks`; nenhum bloco do mundo é tocado |
+| Desgaste | 1 ponto por bloco mais o extra de 15%, no pincel de verdade, só pelos blocos cujo item entrou na bolsa; nunca abaixo do piso `gather.min_tool_durability` (nunca quebra) | |
+| Limites | 1 por sessão, 6 h (servidor ligado) entre um e outro, conta para o teto de eventos; só conta se algum item entrou | `events.excavation_cooldown_hours` |
+| Aviso e Diário | Sem aviso no chat; registro com os itens, os blocos e a estrutura; trechos `event.excavation.found` (e `.one`) | |
+| Radar | Linha no log de ações | Ferramenta de debug |
+
 Recompensas e loot tables
 
 As recompensas dos eventos são loot tables em JSON que já usam o atributo de sorte e podem apontar para loot tables de outros mods.
@@ -590,7 +604,7 @@ O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só d
 | 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
 | 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
 | 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e o 5 e o 6 em 2026-12-11, próximo: Escavação) |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e o 5, o 6 e o 7 em 2026-12-11, próximo: Ajuda do golem) |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -617,11 +631,13 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Pedido de Socorro: comemoração e uma pequena espera depois do sucesso, antes de o JNPC ir embora e voltar às tarefas (ex.: fala, aceno, chifre ou fogo) (pedido do usuário, 2026-12-10) | Melhoria | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
 | 6. Eventos | Mapa do tesouro, testes não feitos no fechamento do evento 3 (2026-12-10): ruína do oceano (a do mundo de teste não tinha peças montadas); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido); dois mapas na mesma sessão bloqueados pelo limite de 1 por sessão (o cooldown de 6 h foi visto bloqueando) | Teste | A decidir com o usuário |
-| 6. Eventos | Achados no teste do evento 3 (2026-12-10), fora do evento: o log "Far work of ...: N block(s) -> 0 item(s)" conta 0 itens para os minérios longe, mas eles chegam na bolsa (só a contagem do log); o JNPC come comida que faz mal (batata venenosa do baú de suprimentos) | Revisão | Atualizações futuras |
+| 6. Eventos | Achados no teste do evento 3 (2026-12-10), fora do evento: o log "Far work of ...: N block(s) -> 0 item(s)" conta 0 itens para os minérios longe, mas eles chegam na bolsa (só a contagem do log); o JNPC come comida que faz mal (batata venenosa do baú de suprimentos). Visto de novo no evento 7 com troncos, quando a sessão longe termina pelo fim previsto; a linha do radar também mostra "0 item(ns) na bolsa" | Revisão | Atualizações futuras |
 | 6. Eventos | Acampamento, testes não feitos no fechamento do evento 4 (2026-12-10): luta durante o acampamento (o teste foi nas planícies sem nenhuma luta sorteada; o trecho "com ataque" do Diário não foi visto); expedição no Nether ou no Fim (sem acampamento); ciclo do dia desligado; previsão comparada com o fim de verdade numa expedição inteira (o `farclock` não move a hora do dia, então muda a noite da conta). O acampamento forçado com o JNPC já longe não aparece no radar (a previsão não sabia dele) | Antes do release |
 | 6. Eventos | Contratempos, testes não feitos no fechamento do evento 5 (2026-12-11): luta durante a tempestade; nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade; cooldown e limite numa segunda sessão; se perder nas terras desconhecidas e na volta para casa comum; tempestade e acampamento na mesma noite | Teste | Atualizações futuras |
 | 6. Eventos | Contratempos: tempestade nas outras tarefas longe (análise); limite compartilhado entre os dois tipos (opção A: 1 contratempo por sessão e um cooldown só), para reavaliar | Melhoria | Atualizações futuras |
 | 6. Eventos | Achado de exploração, testes não feitos no fechamento do evento 6 (2026-12-11): estrutura de mod e baú do Lootr; mapa do tesouro saindo no achado; bolsa cheia sem Baú de Expedição; outras tarefas longe (coletar, caçar, patrulhar); teto de eventos já cheio; linha no radar; trecho `.one` no livro | Teste | Atualizações futuras |
+| 6. Eventos | Escavação, testes não feitos no fechamento do evento 7 (2026-12-11): pirâmide do deserto e ruínas do oceano; mundo sem o Lootr; corte do número de blocos pelo pincel com mais de 1 bloco pedido; bolsa cheia sem Baú de Expedição; outras tarefas longe; teto de eventos já cheio; pincel de mod e pincel na mão secundária | Teste | Atualizações futuras |
+| 6. Eventos | Fotos antigas com as tabelas de arqueologia na lista de baús (erro do Lootr corrigido no evento 7) só se corrigem com um desbloqueio novo; avaliar refazer também a lista de baús na visita | Revisão | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
@@ -695,5 +711,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Versões no mundo dos eventos longe | Na Fase 6, seis dos dez eventos acontecem só longe e ninguém os vê (só o Diário e os itens contam). Quando o JNPC estiver no mundo (alguém perto), alguns ganham uma versão visível: **tempestade** (corre para um abrigo de verdade), **escavação** (usa o pincel de verdade na areia ou no cascalho suspeitos do mundo), **ajuda do golem** (luta perto do golem de ferro da vila, que já ataca monstros sozinho) e **acampamento** (parado perto de uma fogueira à noite; a decidir se coloca o bloco, tirado da bolsa, ou se é só visual). Mapa do tesouro e Achado ficam só longe (abrir baú real esbarra no Lootr e no "nunca duplicar") | Pedido em 2026-12-10, para depois da Fase 6 |
 | Acampamento em outras tarefas longe | Na Fase 6 o acampamento só acontece na expedição, no lugar; analisar se minerar, coletar, caçar e patrulhar longe também acampam | Pedido em 2026-12-10 (evento 4) |
 | Encontro com o JNPC acampado | Um jogador que chega perto do JNPC acampado vê o acampamento ao vivo, com avisos parecidos com os do Pedido de Socorro | Pedido em 2026-12-10 (evento 4); liga com "Versões no mundo dos eventos longe" |
+| Pincel em cintos e mochilas | A Escavação só acha o pincel no inventário principal e na mão secundária; procurar também dentro de cintos de ferramentas e mochilas (como as ferramentas e a comida já fazem) | Pedido na Fase 6 (evento 7, 2026-12-11) |
+| Fotos pré-determinadas dos lugares | O jogador desbloqueia o lugar pisando nele, como hoje, mas a expedição usa uma foto pronta do lugar, com loot table baseada na original, em vez da foto tirada do mundo | Pedido na Fase 6 (evento 7, 2026-12-11) |
 | Modo Desespero (nome a definir) | Em poucos casos (1 a cada 3 lutas entre um JNPC e um jogador real), o JNPC toma uma poção suspeita (só visual) e entra num modo de sobrevivência em que espera menos depois que a barra de ataque enche | Anotação do usuário na STORYLINE (2026-12-10) |
 | Aceitar dano para sobreviver | Jogadores reais aceitam levar uma parte do dano se isso os faz sobreviver a uma luta perigosa; analisar o risco de sobrevivência do JNPC na fuga e na espera depois dela | Anotação do usuário na STORYLINE (2026-12-10) |
