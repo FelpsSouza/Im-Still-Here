@@ -71,6 +71,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
 | `resources/data/i_still_here/tags/item/jnpc_brushes.json` | **Pincéis da Escavação** (evento 7): o pincel do jogo e a tag comum `c:tools/brush` (pincéis de mods). |
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json` | **Lugares subterrâneos sem tempestade** (evento 5): minas abandonadas, cidade antiga, fortaleza e câmaras de provação. |
+| `resources/data/i_still_here/tags/worldgen/structure/jnpc_golem_villages.json` | **Vilas com golem** (evento 8): estruturas que contam como vila para a Ajuda do golem; padrão `#minecraft:village` (some vilas de mods aqui). |
 | `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
 | `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
 | `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
@@ -140,6 +141,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
 | `data/CampGate.java` | **Permissão do Acampamento** (Fase 6, evento 4) de uma sessão longe: se as regras comuns deixaram acampar (decidido na saída para longe, para a previsão e o cálculo de verdade darem o mesmo resultado), se o comando de teste forçou, e a janela prevista (começo e fim no relógio do mundo, para o radar). Gravada no `events.dat` (`camps`); `PENDING` = forçado esperando a próxima sessão longe. |
 | `data/StormGate.java` | **A tempestade de uma sessão longe** (Fase 6, evento 5), no `events.dat`: de qual sessão e sessão longe é, a hora da chegada ao lugar, se é neve, até quando a trovoada atual já foi sorteada e a janela gravada (começo e fim, no relógio do servidor ligado), se foi forçada e se o Diário já registrou. |
+| `data/GolemGate.java` | **Permissão da Ajuda do golem** (Fase 6, evento 8) de uma sessão longe, no `events.dat`: se as regras comuns deixaram, se o comando de teste forçou, a vila conhecida perto do trabalho ou se a base é vila de verdade. Decidida na saída para longe, para a previsão do fim e a conta de verdade darem o mesmo resultado. |
 | `data/TreasureMapMemory.java` | **Memória dos mapas do tesouro** do jogador (attachment `treasure_maps`): os tesouros já mapeados (até 50, contra mapas repetidos) e o tesouro mais perto de cada lugar já procurado (até 50, para não repetir a busca, que trava o servidor de 0,4 a 1,4 s). |
 | `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
 | `data/JournalSession.java` | O **registro de uma sessão** do JNPC para o Diário (attachment `journal_session` no `.dat`): número da sessão, semente do sorteio, dia Minecraft, duração, totais (blocos, comida, XP, lutas longe, depósitos), contadores por tipo (tarefas, itens, mobs, viagens), morte, eventos, avisos e árvores pela metade. **Armadilha:** o codec tem 15 campos (máximo 16); dado novo entra num record aninhado, como o `Totals`. |
@@ -236,6 +238,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/ExplorationFind.java` | **O Achado de exploração** (evento 6): `tryFind`, chamado pelo `FarClock.catchUp` depois do `FarWork.apply`: regras comuns, chance pelas horas de trabalho com a semente da sessão longe, estruturas com baú no raio (`nearbyStructures`, sobre `knownStructures`, também usado pela Escavação: catálogo e lista do jogador, sem a da própria expedição), baú da foto com peso, até 3 sorteios da loot table, uma pilha para a bolsa (`FarWork.putInBag`), memória dos mapas do tesouro, registro e linha do radar (`announce`). Também o modo forçado do `/ish debug event 6` (`forceNextFarRoll`, `lastForcedResult`). |
 | `event/ExcavationEvent.java` | **A Escavação** (evento 7): `tryExcavate`, chamado pelo `FarClock.catchUp` logo depois do Achado: regras comuns, chance pelas horas de trabalho com a semente da sessão longe, pincel, estruturas com blocos suspeitos no raio (`ExplorationFind.knownStructures`, a da própria expedição inclusive), de 1 a 3 blocos cortados pelo que o pincel aguenta, um sorteio de arqueologia por bloco (`rollBlock`, com os mesmos dados do jogo), cada item para a bolsa (`FarWork.putInBag`), desgaste só pelos itens entregues, registro e linha do radar (`announce`). Também o modo forçado do `/ish debug event 7`. |
 | `event/ExcavationBrush.java` | **O pincel da Escavação**: acha o de mais durabilidade livre no inventário principal ou na mão secundária (`find`, tag `jnpc_brushes`), diz quantos blocos ele aguenta sem passar do piso `gather.min_tool_durability` (`maxBlocks`) e gasta o pincel real (`wear`, 1 ponto por bloco mais o extra de 15% pelo `ExtraWear`), sem nunca quebrá-lo. |
+| `event/GolemHelpEvent.java` | **A Ajuda do golem** (evento 8): `rememberGate` (chamado pelo `FarClock.predictEnd`, antes da conta: permissão e vila, com `isVillage` nas tarefas na base); o `Planner` usado dentro do `FarClock.simulate` (10% por luta no ponto de trabalho, fora da viagem e de dragões; na primeira, dano × 0,5; morte na luta desfaz); `onApplied` (cooldown, registro `golem_help`, linha do radar); `force` do `/ish debug event 8`. |
 | `event/MishapEvents.java` | **Os Contratempos** (evento 5): **se perder** (`rollLost`, chamado na partida da viagem por `JnpcManager.startTrip`: chance, × 3 nas terras desconhecidas, tempo a mais) e **tempestade** (`rememberStormPlace` na previsão; `tick` observa a trovoada real a cada tick do servidor e grava a janela; `stormPlan` dá ao `FarClock.simulate` a janela; `onStormApplied` registra na volta). Também o campo do radar (`radarState`) e os comandos de teste (`forceLost`, `forceStorm`). |
 | `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
@@ -711,6 +714,25 @@ volta ao mundo ou login → FarClock.catchUp → ExplorationFind.tryFind → Exc
 Diário: JournalBook.writeEvent → {items} ("Carvão e 2 Esmeralda") e {blocks}; 1 bloco: ".one"
 ```
 
+### Ajuda do golem (Fase 6, evento 8)
+
+```
+JNPC sai para longe → FarClock.predictEnd → GolemHelpEvent.rememberGate (ANTES da conta)
+  ├─ EventRules.canStart (ligado, teto, 1 por sessão, cooldown) com o relógio de farSince
+  ├─ ponto de trabalho: lugar da expedição (fase GOING) ou farPos (base, ou a casa na volta)
+  ├─ vila conhecida: knownStructures da tag jnpc_golem_villages, até golem_help_radius, a mais perto
+  ├─ sem ela, fora da expedição: ServerLevel.isVillage(farPos) com a área carregada
+  └─ GolemGate (permissão, forçado, vila) no events.dat
+FarClock.simulate (previsão e volta) → GolemHelpEvent.planner (null sem permissão ou sem vila)
+  └─ cada luta depois da viagem e sem dragão → Planner.onFight: sorteio (semente da sessão
+       longe + sal) < golem_help_chance → dano × golem_help_damage_multiplier (só a primeira);
+       morte nessa luta → onDeath desfaz
+volta ao mundo ou login → FarClock.catchUp → GolemHelpEvent.onApplied
+  └─ apaga o GolemGate; com ajuda: markStarted (cooldown) + addRecord("golem_help": mob, hearts,
+       lugar; desfecho "helped" ou "base") + ActivityLog
+Diário: JournalBook.writeEvent → {mob} traduzível e {hearts}; 0 corações: versão "_full"
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -784,6 +806,9 @@ Diário: JournalBook.writeEvent → {items} ("Carvão e 2 Esmeralda") e {blocks}
 | Escavação: chance por hora, cooldown, raio, máximo de blocos, ligar/desligar | config `events.excavation_chance` (0.10), `events.excavation_cooldown_hours` (6), `events.excavation_radius` (128), `events.excavation_max_blocks` (3), `events.excavation_enabled` |
 | Escavação: quais itens contam como pincel | datapack: tag de item `i_still_here:jnpc_brushes` |
 | Escavação: textos do Diário | datapack: `jnpc_journal`, chaves `event.excavation.found` e `.found.one` (lacunas `{place}`, `{blocks}`, `{items}`) |
+| Ajuda do golem: chance por luta, cooldown, raio da vila, quanto do dano fica, ligar/desligar | config `events.golem_help_chance` (0.10), `events.golem_help_cooldown_hours` (4), `events.golem_help_radius` (96), `events.golem_help_damage_multiplier` (0.5), `events.golem_help_enabled` |
+| Ajuda do golem: quais estruturas são vila | datapack: tag de estrutura `i_still_here:jnpc_golem_villages` |
+| Ajuda do golem: textos do Diário | datapack: `jnpc_journal`, chaves `event.golem_help.helped`, `.base` e as versões `_full` (lacunas `{place}`, `{mob}`, `{hearts}`) |
 | De quanto em quanto tempo a contagem dos blocos suspeitos é refeita ao pisar no lugar | config `expedition.photo_refresh_minutes` (30) |
 | Se perder: chance, terras desconhecidas, tempo a mais, cooldown, ligar/desligar | config `events.mishap_lost_chance` (0.05), `events.mishap_lost_unknown_multiplier` (3), `events.mishap_lost_extra_min`/`_max` (0.25/0.75), `events.mishap_lost_min_minutes`/`_max_minutes` (2/30), `events.mishap_lost_cooldown_hours` (4), `events.mishap_lost_enabled` |
 | Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |

@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, e 7, Escavação, concluídos em 2026-12-11; próximo: evento 8, Ajuda do golem), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, e 8, Ajuda do golem, concluídos em 2026-12-11; próximo: evento 9, Retorno triunfal), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -21,7 +21,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 5 | Contratempos (tempestade e se perder) | `mishap_storm`, `mishap_lost` | Longe e na viagem | Média-baixa | ✅ (2026-12-11) |
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ✅ (2026-12-11) |
 | 7 | Escavação | `excavation` | Longe | Baixa | ✅ (2026-12-11) |
-| 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ⬜ |
+| 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ✅ (2026-12-11) |
 | 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
 | 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
 
@@ -458,6 +458,30 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 5. Aplicação na volta: teto e cooldown, registro `golem_help`, trechos `event.golem_help.*` e linha do radar.
 6. `/ish debug event 8 <jogador>` e `DEBUG_TOOLS.md`.
 7. Testes e fechamento.
+
+#### Fechamento do evento 8 (2026-12-11)
+
+**Feito** (commits do branch `neoforge-fase6`, de `15e2f3b` a este fechamento): config `events.golem_help_*` e a tag de estrutura `i_still_here:jnpc_golem_villages`; a permissão e a vila decididas na saída para longe (`GolemGate` no `events.dat`, `GolemHelpEvent.rememberGate`, chamado pelo `FarClock.predictEnd` antes da conta); a ajuda dentro do `FarClock.simulate` (`GolemHelpEvent.Planner`, com `FarCombat.Plan.lastFightWasDragon` para deixar os dragões de fora); a aplicação na volta (`onApplied`: cooldown, registro `golem_help`, linha do radar); lacuna `{mob}` no `JournalBook` e trechos `event.golem_help.helped`, `.base` e as versões `_full`; `/ish debug event 8 <jogador>`.
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Desfechos do registro:** `helped` (vila conhecida, com `{place}`) e `base` (vila de verdade da base, sem nome). Com menos de 1 coração poupado, vale a versão `_full` do trecho (sem falar em corações), como no Acampamento.
+- **A vila mais perto**, não uma sorteada: é de onde o golem viria.
+- **Ponto de trabalho:** o lugar da expedição só enquanto ela vai ou trabalha (fase GOING); na volta para casa, a ficha longe já está na base.
+- **A vila é procurada mesmo sem permissão**, para o comando de teste poder forçar a ajuda depois, com o JNPC já longe e a área da base descarregada.
+- **Marca "forçado" do comando** (correção achada no teste): vale para a próxima sessão longe com conta, mesmo que antes venha uma sessão sem conta (a viagem de ida); toda conta aplicada apaga a permissão gravada, de qualquer sessão.
+- **Radar:** o dano evitado aparece com uma casa (ex.: "1.8 de dano evitado"); o Diário arredonda para corações.
+- **Teste da vila de verdade:** o jogo exige um ponto de aldeão ocupado (`isVillage`); uma composteira com um aldeão sem profissão resolve em segundos (as camas não foram ocupadas em 5 min).
+
+**Testado no jogo (2026-12-11, mundo natural, vila de taiga a ~340 blocos da base, com `risk.encounters_per_hour` em 1000 para haver lutas):**
+- **Pela chance** (10%, de primeira): "fight against minecraft:spider near minecraft:village_taiga, avoided 1.8 damage"; 1 evento na sessão; Diário com o trecho `helped_full` ("Perto do village taiga, um Aranha veio para cima de mim e o golem de ferro da vila entrou na briga..."); linha no radar.
+- **Cooldown de 4 h:** na expedição seguinte, com a chance em 1 e 18 lutas, nenhuma ajuda.
+- **Sem vila:** forçado na sessão em casa: "none (forced; village: none)", e o comando seguinte mostrou o motivo.
+- **Forçado na vila** com o cooldown correndo (depois da correção): "fight against minecraft:skeleton ... avoided 1.7 damage (forced)".
+- **Vila de verdade na base** (camas, sino e composteira com um fazendeiro, fora de qualquer vila conhecida), patrulha ativa, forçado: "fight against minecraft:zombie near a real village, avoided 2.6 damage (forced)"; Diário com o trecho `base` ("...me poupou 1 ♥").
+
+**Não testados:** morte do JNPC na própria luta com o golem; teto de eventos já cheio; vila de mod pela tag; elite ou invasor do Apotheosis na luta; o trecho `helped` com corações; previsão do fim comparada com a volta numa sessão em que o golem mudou a comida.
+
+**Achado no teste (fora do evento):** os trechos do Diário com o nome do monstro depois de "um" ou "o" saem com o gênero errado quando o nome é feminino ("um Aranha"); acontece também nos outros trechos com nomes do jogo.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

@@ -496,7 +496,7 @@ Lista de eventos
 | Contratempos | Tempestade (na trovoada real, o JNPC se abriga e pausa) e se perder (a viagem demora mais, sobretudo nas terras desconhecidas) | Tempestade 30% por trovoada; se perder 5% por viagem (× 3 nas terras desconhecidas); cada tipo 1 por sessão e 4 h entre um e outro | Feito (Fase 6, evento 5, 2026-12-11) |
 | Achado de exploração | Longe, perto de uma estrutura conhecida, o JNPC acha um baú esquecido e traz uma pilha (loot table real do baú, com a sorte dele) | 6% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 6, 2026-12-11) |
 | Escavação | Longe, perto de uma estrutura conhecida com blocos suspeitos, o JNPC escava de 1 a 3 com o pincel (loot tables de arqueologia reais, com a sorte dele); o pincel se gasta | 10% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 7, 2026-12-11) |
-| Ajuda do golem | Perto de vila, um golem de ferro entra numa luta e o JNPC toma menos dano | A definir | Decidido (Fase 6, evento 8) |
+| Ajuda do golem | Longe, perto de uma vila (conhecida, ou a vila de verdade da base), um golem de ferro entra numa luta e o JNPC toma metade do dano nela | 10% por luta perto de vila; 1 por sessão e 4 h entre uma e outra | Feito (Fase 6, evento 8, 2026-12-11) |
 | Retorno triunfal | O JNPC chega à base depois de boa exploração, toca o chifre ou solta um fogo e fala | A definir | Decidido (Fase 6, evento 9) |
 | Saudação | Jogador passa perto: o JNPC acena, olha e diz uma fala | Cooldown por jogador | Decidido (Fase 6, evento 10) |
 | Encontro entre JNPCs | Dois JNPCs se cruzam e dividem comida ou conversam | 15% | Atualizações futuras (depende de análise de desempenho) |
@@ -583,6 +583,20 @@ Escavação
 | Aviso e Diário | Sem aviso no chat; registro com os itens, os blocos e a estrutura; trechos `event.excavation.found` (e `.one`) | |
 | Radar | Linha no log de ações | Ferramenta de debug |
 
+Ajuda do golem
+
+| Campo | Valor | Notas |
+| Onde | Em qualquer luta longe no ponto de trabalho (coletar/minerar, caçar, patrulhar, expedição; também no acampamento e na tempestade); nunca na viagem nem contra dragões; elites e invasores do Apotheosis valem | O mod não usa um golem de verdade: supõe que a vila tem um |
+| Vila conhecida | Estrutura desbloqueada (catálogo do mundo ou lista do jogador) da tag `jnpc_golem_villages` (padrão `#minecraft:village`), a até 96 blocos do ponto de trabalho; a vila da própria expedição conta; a mais perto | `events.golem_help_radius`; vilas de mods entram pelo datapack |
+| Vila de verdade | Nas tarefas na base (fora da expedição), sem vila conhecida: o teste do jogo `isVillage` (cama, sino ou local de trabalho ocupado por aldeão, a até uma seção de 16 blocos) no ponto onde o JNPC sai do mundo | Olhado na saída para longe, com a área carregada |
+| Chance | 10% em cada luta perto de vila, com semente própria tirada da semente da sessão longe (as outras lutas não mudam) | `events.golem_help_chance` |
+| Efeito | Numa luta, o dano é multiplicado por 0,5 (junto com o bônus do Pedido de Socorro); drops e XP normais; entra na previsão do fim | `events.golem_help_damage_multiplier` |
+| Morte | Se o JNPC morre na própria luta com o golem, vale a morte normal e o evento não conta | |
+| Previsão | A permissão (regras comuns) e a vila são decididas na saída para longe e gravadas para a sessão longe (como o acampamento) | |
+| Limites | 1 por sessão, 4 h (servidor ligado) entre uma e outra, conta para o teto de eventos | `events.golem_help_cooldown_hours` |
+| Aviso e Diário | Sem aviso no chat; registro com o monstro, o dano evitado em corações e a vila; trechos `event.golem_help.helped` (vila conhecida) e `.base` (vila da base), com as versões `_full` quando o golem evitou menos de 1 coração | |
+| Radar | Linha no log de ações (monstro, vila e dano evitado) | Ferramenta de debug |
+
 Recompensas e loot tables
 
 As recompensas dos eventos são loot tables em JSON que já usam o atributo de sorte e podem apontar para loot tables de outros mods.
@@ -604,7 +618,7 @@ O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só d
 | 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
 | 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
 | 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e o 5, o 6 e o 7 em 2026-12-11, próximo: Ajuda do golem) |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e do 5 ao 8 em 2026-12-11, próximo: Retorno triunfal) |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -637,6 +651,8 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Contratempos: tempestade nas outras tarefas longe (análise); limite compartilhado entre os dois tipos (opção A: 1 contratempo por sessão e um cooldown só), para reavaliar | Melhoria | Atualizações futuras |
 | 6. Eventos | Achado de exploração, testes não feitos no fechamento do evento 6 (2026-12-11): estrutura de mod e baú do Lootr; mapa do tesouro saindo no achado; bolsa cheia sem Baú de Expedição; outras tarefas longe (coletar, caçar, patrulhar); teto de eventos já cheio; linha no radar; trecho `.one` no livro | Teste | Atualizações futuras |
 | 6. Eventos | Escavação, testes não feitos no fechamento do evento 7 (2026-12-11): pirâmide do deserto e ruínas do oceano; mundo sem o Lootr; corte do número de blocos pelo pincel com mais de 1 bloco pedido; bolsa cheia sem Baú de Expedição; outras tarefas longe; teto de eventos já cheio; pincel de mod e pincel na mão secundária | Teste | Atualizações futuras |
+| 6. Eventos | Ajuda do golem, testes não feitos no fechamento do evento 8 (2026-12-11): morte do JNPC na própria luta com o golem; teto de eventos já cheio; vila de mod pela tag; elite ou invasor do Apotheosis na luta; trecho `event.golem_help.helped` com corações (vistos: `helped_full` e `base`); previsão do fim comparada com a volta numa sessão em que o golem mudou a comida | Teste | Atualizações futuras |
+| 6. Eventos | Trechos do Diário com o nome do monstro depois de "um" ou "o" saem com o gênero errado em português quando o nome é feminino ("um Aranha"), como os outros trechos com nomes do jogo | Revisão | Atualizações futuras |
 | 6. Eventos | Fotos antigas com as tabelas de arqueologia na lista de baús (erro do Lootr corrigido no evento 7) só se corrigem com um desbloqueio novo; avaliar refazer também a lista de baús na visita | Revisão | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
@@ -712,6 +728,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Acampamento em outras tarefas longe | Na Fase 6 o acampamento só acontece na expedição, no lugar; analisar se minerar, coletar, caçar e patrulhar longe também acampam | Pedido em 2026-12-10 (evento 4) |
 | Encontro com o JNPC acampado | Um jogador que chega perto do JNPC acampado vê o acampamento ao vivo, com avisos parecidos com os do Pedido de Socorro | Pedido em 2026-12-10 (evento 4); liga com "Versões no mundo dos eventos longe" |
 | Pincel em cintos e mochilas | A Escavação só acha o pincel no inventário principal e na mão secundária; procurar também dentro de cintos de ferramentas e mochilas (como as ferramentas e a comida já fazem) | Pedido na Fase 6 (evento 7, 2026-12-11) |
+| Golem de verdade na foto da vila | A Ajuda do golem supõe que toda vila conhecida tem golem (mesmo destruída); a foto da vila poderia contar golems e aldeões no desbloqueio | Pedido na Fase 6 (evento 8, 2026-12-11) |
 | Fotos pré-determinadas dos lugares | O jogador desbloqueia o lugar pisando nele, como hoje, mas a expedição usa uma foto pronta do lugar, com loot table baseada na original, em vez da foto tirada do mundo | Pedido na Fase 6 (evento 7, 2026-12-11) |
 | Modo Desespero (nome a definir) | Em poucos casos (1 a cada 3 lutas entre um JNPC e um jogador real), o JNPC toma uma poção suspeita (só visual) e entra num modo de sobrevivência em que espera menos depois que a barra de ataque enche | Anotação do usuário na STORYLINE (2026-12-10) |
 | Aceitar dano para sobreviver | Jogadores reais aceitam levar uma parte do dano se isso os faz sobreviver a uma luta perigosa; analisar o risco de sobrevivência do JNPC na fuga e na espera depois dela | Anotação do usuário na STORYLINE (2026-12-10) |

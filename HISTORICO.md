@@ -634,6 +634,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** nenhuma mudança: a busca por blocos com `NeoForgeData` mostrou a marca nos blocos do Lootr, e a contagem da foto continuou a mesma (66 + 24).
 **Lição:** para conferir uma marca, procure pela marca, não pelo nome do bloco. Outro mod pode ter trocado o bloco no caminho.
 
+### O comando de teste que se perdia na viagem (evento 8)
+**Problema:** a ajuda do golem forçada com `/ish debug event 8` antes de o Bob sair não aconteceu: na volta, a ajuda que apareceu veio do sorteio de 10%, sem o "(forced)".
+**Causa:** a expedição tem duas sessões longe: a viagem de ida (uma sessão) e a chegada sem ninguém perto (outra, aberta sem passar pela conta da volta). A marca do comando ficava gravada na primeira e a segunda não a herdava.
+**Solução:** uma marca "forçado" ainda não usada vale para a próxima sessão longe, seja qual for. Depois veio o problema contrário: a marca valia de novo em todas as sessões seguintes, porque a volta só apagava a permissão da própria sessão. Agora toda conta aplicada apaga a permissão gravada (`GolemHelpEvent.onApplied`).
+**Lição:** uma marca que precisa atravessar várias sessões precisa de um único lugar que a consuma. Teste o caminho completo (sair, viajar, chegar, voltar) e também a sessão seguinte, para ver se a marca sumiu.
+
+### A vila de verdade que precisa de aldeão (evento 8)
+**Problema:** no teste da vila de verdade, camas e sino colocados com aldeões em volta não faziam a base contar como vila.
+**Causa:** para o jogo (`ServerLevel.isVillage`), um ponto só é vila perto de um ponto de aldeão **ocupado** (cama, sino ou local de trabalho que um aldeão reivindicou). Em 5 min os aldeões não tinham pegado as camas.
+**Solução:** nenhuma mudança no mod: uma composteira ao lado de um aldeão sem profissão foi reivindicada em segundos (ele virou fazendeiro), e a base passou a contar como vila.
+**Lição:** antes de montar um cenário de teste com mobs, confira nos fontes o que o jogo exige (aqui, ponto ocupado, não só colocado) e escolha o caminho mais rápido para chegar lá.
+
 ---
 
 ## Lições gerais

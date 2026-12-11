@@ -14,8 +14,8 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 5. ✅ Contratempos
 6. ✅ Achado de exploração
 7. ✅ Escavação
-8. Ajuda do golem (próximo)
-9. Retorno triunfal
+8. ✅ Ajuda do golem
+9. Retorno triunfal (próximo)
 10. Saudação
 
 ---
