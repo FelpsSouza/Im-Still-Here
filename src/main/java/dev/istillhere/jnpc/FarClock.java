@@ -690,6 +690,9 @@ public final class FarClock {
 		// trabalho). DEPOIS do rendimento, com o mesmo tempo de trabalho; ANTES da marca abaixo, como o
 		// FarWork: tudo que entra na bolsa nesta sessão longe fica no mesmo .dat da marca.
 		dev.istillhere.event.ExplorationFind.tryFind(player, farRecord, workTicks);
+		// Fase 6, evento 7: a Escavação (blocos suspeitos de uma estrutura conhecida perto do trabalho, com o
+		// pincel do JNPC). Mesmo lugar e mesma razão do Achado: depois do rendimento, antes da marca.
+		dev.istillhere.event.ExcavationEvent.tryExcavate(player, farRecord, workTicks);
 		player.setData(ModAttachments.FAR_CLOCK_APPLIED, session);
 		// Fase 6, evento 4: o acampamento (se houve) vira evento contado, registro do Diário e linha do radar.
 		dev.istillhere.event.CampEvent.onApplied(player, farRecord, result.camp());

@@ -240,13 +240,13 @@ public final class ExplorationFind {
 
 	/**
 	 * O ponto onde o JNPC trabalha longe: o lugar da expedição em curso ou, nas outras tarefas, onde ele
-	 * saiu do mundo (farPos).
+	 * saiu do mundo (farPos). Também usado pela Escavação (evento 7).
 	 *
 	 * @param player o jogador (o .dat com a expedição)
 	 * @param record a ficha (farPos)
 	 * @return o ponto, ou vazio sem nenhum dos dois
 	 */
-	private static Optional<GlobalPos> workPoint(ServerPlayer player, JnpcRecord record) {
+	public static Optional<GlobalPos> workPoint(ServerPlayer player, JnpcRecord record) {
 		Optional<GlobalPos> expedition = TreasureMaps.expeditionPlace(player);
 		return expedition.isPresent() ? expedition : record.farPos();
 	}
@@ -263,18 +263,39 @@ public final class ExplorationFind {
 	 * @return as estruturas (pode ser vazia)
 	 */
 	public static List<ExpeditionPlace> nearbyStructures(ServerPlayer player, GlobalPos work) {
-		double radius = IStillHereConfig.EVENTS_EXPLORATION_FIND_RADIUS.get();
+		return knownStructures(player, work, IStillHereConfig.EVENTS_EXPLORATION_FIND_RADIUS.get(), true,
+				place -> !place.chests().isEmpty());
+	}
+
+	/**
+	 * As estruturas conhecidas (catálogo do mundo e lista do jogador, sem repetir) na mesma dimensão e no
+	 * raio de um ponto, que passam num filtro. Base comum do Achado de exploração (baús na foto, sem a
+	 * estrutura da própria expedição) e da Escavação (evento 7: blocos suspeitos na foto, COM a da expedição).
+	 *
+	 * <p>A ordem é fixa (catálogo, depois a lista do jogador), para o sorteio com a semente dar sempre o
+	 * mesmo resultado enquanto as listas não mudam. Quando o mesmo lugar está nas duas listas, vale a versão
+	 * do catálogo (a contagem dos blocos suspeitos é atualizada nas duas ao mesmo tempo).
+	 *
+	 * @param player     o jogador
+	 * @param work       o ponto de trabalho
+	 * @param radius     a distância máxima, em blocos
+	 * @param excludeOwn {@code true} para deixar de fora a estrutura da expedição em curso
+	 * @param filter     o que a foto precisa ter
+	 * @return as estruturas (pode ser vazia)
+	 */
+	public static List<ExpeditionPlace> knownStructures(ServerPlayer player, GlobalPos work, double radius, boolean excludeOwn,
+			java.util.function.Predicate<ExpeditionPlace> filter) {
 		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
 		Optional<ExpeditionPlace> own = state.active() ? state.place() : Optional.empty();
 		List<ExpeditionPlace> all = new ArrayList<>(ExpeditionCatalog.get(player.level().getServer()).places());
 		all.addAll(player.getData(ModAttachments.EXPEDITION_PLACES));
 		List<ExpeditionPlace> result = new ArrayList<>();
 		for (ExpeditionPlace place : all) {
-			if (!place.isStructure() || place.chests().isEmpty() || !place.pos().dimension().equals(work.dimension())
+			if (!place.isStructure() || !filter.test(place) || !place.pos().dimension().equals(work.dimension())
 					|| !place.pos().pos().closerThan(work.pos(), radius)) {
 				continue;
 			}
-			if (own.isPresent() && same(own.get(), place)) {
+			if (excludeOwn && own.isPresent() && same(own.get(), place)) {
 				continue; // a estrutura da própria expedição: os baús dela já são sorteados pelo FarWork
 			}
 			if (result.stream().noneMatch(known -> same(known, place))) {
