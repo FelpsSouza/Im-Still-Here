@@ -377,6 +377,38 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados:** estrutura de mod e baú do Lootr na foto; mapa do tesouro saindo no achado (filtro do repetido); bolsa cheia sem Baú de Expedição (item perdido, evento não contado); achado em outras tarefas longe (coletar, caçar, patrulhar); teto de eventos da sessão já cheio; o log do radar visto na página (o radar estava aberto, mas a linha não foi conferida); o texto `.one` (com 1 item) no livro.
 
+### Evento 7: Escavação (decisões do usuário, 2026-12-11)
+
+**Achado antes das decisões (fontes da 26.1.2):** o bloco suspeito guarda a loot table até ser escavado (`BrushableBlockEntity`, campos `LootTable` e `LootTableSeed`, sem método público de leitura: lido pelo NBT); no jogo são 10 pinceladas por bloco (umas 5 s), o pincel perde **1 ponto por bloco** escavado e cada sorteio dá 1 item (origem no bloco, quem escava, a sorte dele e o pincel como ferramenta). Tabelas do jogo: `archaeology/desert_pyramid`, `trail_ruins_common`, `trail_ruins_rare`, `ocean_ruin_cold` e `ocean_ruin_warm` (o poço do deserto é decoração, não estrutura: o catálogo não o conhece). A foto das estruturas só contava os baús.
+
+- **De onde vem a loot table:** da foto da estrutura, com um campo novo (os blocos suspeitos ainda não escavados, por loot table, lidos na mesma busca dos baús). Sem tag ligando estrutura e tabela.
+- **Foto atualizada ao pisar (resposta A):** hoje a foto é tirada uma vez só. Agora a parte dos blocos suspeitos é refeita quando um jogador real pisa de novo numa estrutura conhecida, **no máximo a cada 30 min por lugar**, na lista do jogador e no catálogo. Fotos antigas ganham o dado na primeira visita; até lá, não geram escavação. Blocos que os jogadores já escavaram saem da conta.
+- **Blocos colocados à mão (pedido do usuário):** no sobrevivência o bloco suspeito não se obtém (não solta nada, nem com Toque de Seda); no criativo, o "pegar bloco com dados" copia a loot table. Quem coloca um bloco suspeito (evento `BlockEvent.EntityPlaceEvent`) deixa nele uma marca (`getPersistentData`), e a foto ignora os marcados. Só conta bloco que ainda tem loot table. `/setblock`, `/fill` e mods de edição de mundo não disparam o evento (ferramentas de operador).
+- **Onde:** em todo trabalho longe com tempo de trabalho (como o evento 6), nunca na viagem; estrutura conhecida com blocos suspeitos na foto, na mesma dimensão, a até **128 blocos** do ponto de trabalho. **A própria estrutura da expedição conta** (resposta C: o trabalho da expedição não escava). Terras desconhecidas sem recompensa em dobro.
+- **Pincel:** no inventário principal ou na mão secundária do JNPC, pela tag `i_still_here:jnpc_brushes` (com `#c:tools/brush`); com mais de um, o de mais durabilidade livre. Cintos e mochilas: "Atualizações futuras" (resposta D).
+- **Chance:** **10% por hora de trabalho**, uma conta por sessão longe (1 − 0,90^horas), com a semente fixa da sessão longe (sal próprio). Não muda o tempo longe (fora da previsão do fim).
+- **Quantos blocos:** de **1 a 3** (sorteado), nunca mais que os blocos da foto nem do que o pincel aguenta; cada bloco sorteia uma tabela da foto com peso pela quantidade, com a sorte do JNPC e o pincel como ferramenta.
+- **Desgaste:** 1 ponto por bloco mais o extra de 15% (arredondado para baixo longe, `ExtraWear`), com o Inquebrável, no pincel real do inventário, sem passar do piso `gather.min_tool_durability` (o número de blocos é cortado antes do sorteio). Pincel sem durabilidade para 1 bloco: sem escavação, sem gastar o limite. O pincel só se gasta pelos blocos cujo item entrou na bolsa ou no Baú de Expedição.
+- **Blocos reais:** nenhum é tocado; a foto não muda pelo evento.
+- **Bolsa cheia:** o caminho de sempre (`FarWork.putInBag`); o evento só conta se algum item entrou.
+- **Limites:** 1 por sessão, cooldown de **6 h** de servidor ligado, conta para o teto de eventos.
+- **Diário e radar:** sem aviso no chat; registro `excavation` (itens, quantidades, estrutura, desgaste do pincel), trechos `event.excavation.*` (com `.one`) no `jnpc_journal` e uma linha no log do radar.
+- **Config (área `events`):** `excavation_enabled`, `excavation_chance` (0.10), `excavation_cooldown_hours` (6), `excavation_radius` (128), `excavation_max_blocks` (3).
+- **Debug:** `/ish debug event 7 <jogador>` força a escavação na próxima conta longe (pula chance, cooldown e teto), com o registro do Diário e o desgaste de verdade do pincel; usado de novo, mostra o último resultado.
+
+**Para "Atualizações futuras":** pincel dentro de cintos de ferramentas e mochilas (o caminho do `ToolContainers` e do `ContainerFood`); **fotos pré-determinadas dos lugares** (pedido do usuário): o jogador desbloqueia o lugar pisando nele, como hoje, mas a expedição usa uma foto pronta, com loot table baseada na original, em vez da foto do mundo.
+
+#### Plano do evento 7 (um commit por etapa; confirmado em 2026-12-11)
+
+1. Registro das decisões (este texto).
+2. Config `events.excavation_*` e a tag `jnpc_brushes`.
+3. Foto: campo dos blocos suspeitos, marca nos blocos colocados à mão, atualização a cada visita (no máximo a cada 30 min).
+4. Pincel: achar e gastar com segurança.
+5. A escavação na conta longe (`event/ExcavationEvent.java`, depois do Achado no `FarClock.catchUp`).
+6. Registro `excavation`, trechos `event.excavation.*` e linha do radar.
+7. `/ish debug event 7 <jogador>` e `DEBUG_TOOLS.md`.
+8. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
