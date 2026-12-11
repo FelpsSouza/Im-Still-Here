@@ -11,10 +11,10 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 2. ✅ Diário de Expedição
 3. ✅ Mapa do tesouro
 4. ✅ Acampamento
-5. Contratempos (próximo)
-6. Achado de exploração
-7. Escavação
-8. Ajuda do golem
+5. ✅ Contratempos
+6. ✅ Achado de exploração
+7. ✅ Escavação
+8. Ajuda do golem (próximo)
 9. Retorno triunfal
 10. Saudação
 
