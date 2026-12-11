@@ -216,6 +216,34 @@
       "Acampei no {place} por {minutes} min. Uns monstros apareceram para conferir a fogueira e foram embora mais leves.",
       "Montei acampamento no {place}. Teve visita no meio da noite, mas nem me arranhou."
     ],
+    "event.mishap_storm.sheltered": [
+      "Uma tempestade me pegou no {place}. Fiquei {minutes} min embaixo de uma pedra, contando trovões e esperando passar.",
+      "Caiu o céu no {place}! Me abriguei por {minutes} min e o trabalho ficou para depois."
+    ],
+    "event.mishap_storm.sheltered_snow": [
+      "Uma nevasca me pegou no {place}. Fiquei {minutes} min encolhido num canto, virando boneco de neve aos poucos.",
+      "Nevou tanto no {place} que passei {minutes} min abrigado, sem enxergar um palmo na frente do nariz."
+    ],
+    "event.mishap_storm.attacked": [
+      "Uma tempestade me pegou no {place} e me abriguei por {minutes} min. Nem lá dentro tive paz: uns monstros vieram se esconder da chuva comigo.",
+      "Fiquei {minutes} min abrigado da tempestade no {place}. Com raio e tudo, ainda apareceu monstro querendo briga."
+    ],
+    "event.mishap_storm.attacked_snow": [
+      "Uma nevasca me prendeu no {place} por {minutes} min, e uns monstros acharam que era uma boa hora para visitar.",
+      "Passei {minutes} min abrigado da nevasca no {place}. Frio, escuro e com monstro na porta."
+    ],
+    "event.mishap_lost.lost": [
+      "No caminho do {place}, peguei uma trilha errada e andei {minutes} min a mais. Juro que a árvore estava do outro lado.",
+      "Me perdi indo ou voltando do {place}. Foram {minutes} min a mais de passeio que ninguém pediu."
+    ],
+    "event.mishap_lost.lost_unknown": [
+      "Nas terras desconhecidas, todas as colinas são iguais. Andei {minutes} min a mais até achar o caminho.",
+      "Terras desconhecidas, caminho desconhecido: me perdi e gastei {minutes} min a mais de viagem."
+    ],
+    "event.mishap_lost.lost_home": [
+      "Na volta para casa, me distraí e errei o caminho. Foram {minutes} min a mais de viagem.",
+      "Me perdi voltando para casa. Sim, para a minha própria casa. {minutes} min a mais."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."

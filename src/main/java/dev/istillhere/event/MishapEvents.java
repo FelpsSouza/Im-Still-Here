@@ -551,4 +551,26 @@ public final class MishapEvents {
 				+ place.map(known -> " place_kind=" + known.kind() + " place_id=" + known.id()).orElse("");
 		EventRules.addRecord(server, farRecord.uuid(), farRecord.createdAtMillis(), STORM_ID, storm.fights() > 0 ? "attacked" : "sheltered", detail);
 	}
+
+	/**
+	 * O contratempo em andamento de um JNPC longe, para o campo de evento do radar (ferramenta de debug).
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC (longe)
+	 * @param now    o relógio do mundo agora
+	 * @return "tempestade", "nevasca", "perdido no caminho" ou {@code null} (nenhum)
+	 */
+	public static @Nullable String radarState(MinecraftServer server, JnpcRecord record, long now) {
+		Optional<StormGate> storm = EventSavedData.get(server).storm(record.uuid())
+				.filter(gate -> gate.session() == record.createdAtMillis() && gate.farSince() == record.farSince());
+		if (storm.isPresent() && storm.get().stormAt(now) && now >= storm.get().arrivalTick()) {
+			return storm.get().snow() ? "nevasca" : "tempestade";
+		}
+		// Se perder: o registro foi gravado na partida, que é o começo da sessão longe da viagem (farSince).
+		if (record.isTraveling() && EventRules.state(server, record).records().stream()
+				.anyMatch(found -> LOST_ID.equals(found.event()) && found.tick() == record.farSince())) {
+			return "perdido no caminho";
+		}
+		return null;
+	}
 }

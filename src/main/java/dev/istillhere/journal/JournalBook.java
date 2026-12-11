@@ -419,6 +419,10 @@ public final class JournalBook {
 	 * {minutes} e {hearts} do Acampamento (evento 4). No Acampamento sem vida recuperada (hearts=0), vale a
 	 * versão "_full" do trecho (ex.: event.camp.rested_full), se o datapack a tiver.
 	 *
+	 * <p>Contratempos (evento 5): a tempestade com neve usa a versão "_snow" (event.mishap_storm.sheltered_snow);
+	 * o "se perder" usa "_home" na volta para casa comum (sem lugar) e "_unknown" nas terras desconhecidas. Sem a
+	 * versão no datapack, vale a chave comum.
+	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
 	 * @param random o sorteio da sessão
@@ -441,6 +445,14 @@ public final class JournalBook {
 		hearts.ifPresent(count -> values.put("hearts", Component.literal(count)));
 		if (hearts.isPresent() && "0".equals(hearts.get()) && pages.addPiece(key + "_full", random, values)) {
 			return; // acampou com a vida cheia: o trecho não fala em vida recuperada
+		}
+		// Contratempos (evento 5): "snow=true" (nevasca), "trip=home" (volta para casa) e "unknown=true" (terras
+		// desconhecidas) escolhem uma versão própria do trecho, se o datapack a tiver.
+		String variant = "true".equals(detail(record.detail(), "snow").orElse("")) ? "_snow"
+				: "home".equals(detail(record.detail(), "trip").orElse("")) ? "_home"
+				: "true".equals(detail(record.detail(), "unknown").orElse("")) ? "_unknown" : null;
+		if (variant != null && pages.addPiece(key + variant, random, values)) {
+			return;
 		}
 		Optional<String> helpers = detail(record.detail(), "helper_names");
 		if (helpers.isPresent() && "success".equals(record.outcome())) {

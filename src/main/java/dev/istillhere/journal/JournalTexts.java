@@ -65,7 +65,10 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 			"expedition.return_interrupted", "expedition.return_died",
 			"event.sos.success", "event.sos.success_helpers", "event.sos.died", "event.sos.abandoned", "event.sos.expired",
 			"event.sos.cancelled", "event.treasure_map.chest", "event.treasure_map.found",
-			"event.camp.rested", "event.camp.rested_full", "event.camp.attacked", "event.camp.attacked_full", "event.generic",
+			"event.camp.rested", "event.camp.rested_full", "event.camp.attacked", "event.camp.attacked_full",
+			"event.mishap_storm.sheltered", "event.mishap_storm.sheltered_snow", "event.mishap_storm.attacked",
+			"event.mishap_storm.attacked_snow", "event.mishap_lost.lost", "event.mishap_lost.lost_unknown", "event.mishap_lost.lost_home",
+			"event.generic",
 			"half_tree", "death.lost", "death.kept", "death.grave", "closing", "closing.death",
 			"notices.title", "older.title", "older.line", "older.expedition", "older.event", "older.death", "older.half_tree");
 

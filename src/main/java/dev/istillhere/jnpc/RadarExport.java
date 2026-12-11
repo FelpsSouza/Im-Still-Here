@@ -284,7 +284,8 @@ public final class RadarExport {
 	 *
 	 * <p>De onde vem cada estado: o Pedido de Socorro em andamento está no events.dat (fase WAITING = só
 	 * dados, esperando alguém chegar; ACTIVE = emboscada no mundo); o Acampamento acontece só na conta longe,
-	 * então, com o JNPC em dados, o radar usa a janela PREVISTA gravada na saída para longe (CampEvent).
+	 * então, com o JNPC em dados, o radar usa a janela PREVISTA gravada na saída para longe (CampEvent); a
+	 * tempestade e o "se perder" (evento 5) vêm da MishapEvents.radarState.
 	 *
 	 * @param server   o servidor
 	 * @param entry    o objeto JSON do JNPC
@@ -299,6 +300,12 @@ public final class RadarExport {
 					? "Pedido de Socorro (emboscada em andamento)" : "Pedido de Socorro (esperando ajuda)";
 		} else if (record.isFar() && dev.istillhere.event.CampEvent.campingNow(server, record, gameTime)) {
 			event = "acampando (previsto)";
+		} else if (record.isFar()) {
+			// Contratempos (evento 5): "tempestade"/"nevasca" (janela gravada) ou "perdido no caminho".
+			String mishap = dev.istillhere.event.MishapEvents.radarState(server, record, gameTime);
+			if (mishap != null) {
+				event = mishap;
+			}
 		}
 		entry.addProperty("event", event);
 		entry.addProperty("eventsThisSession", dev.istillhere.event.EventRules.state(server, record).eventsThisSession());
