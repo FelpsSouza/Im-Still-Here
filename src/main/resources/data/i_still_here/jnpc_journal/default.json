@@ -252,6 +252,14 @@
       "Dando uma volta perto do {place}, achei um baú esquecido. Lá dentro: {item}. Achado é achado.",
       "No {place} tinha um baú que ninguém abriu. Saí de lá com {item} e um sorriso no rosto."
     ],
+    "event.excavation.found": [
+      "Achei areia suspeita perto do {place} e tirei o pincel do bolso. Foram {blocks} blocos escavados, com toda a paciência do mundo, e saíram {items}.",
+      "Virei arqueólogo no {place}: {blocks} blocos suspeitos depois, voltei com {items} e um pincel bem mais gasto."
+    ],
+    "event.excavation.found.one": [
+      "Perto do {place}, um bloco suspeito me chamou a atenção. Uma pincelada aqui, outra ali, e saiu {items}.",
+      "Escavei um bloco suspeito no {place} com o pincel. Paciência de arqueólogo: saiu {items}."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."

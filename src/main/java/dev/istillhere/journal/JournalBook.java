@@ -425,6 +425,9 @@ public final class JournalBook {
 	 *
 	 * <p>Achado de exploração (evento 6): {item} e {count} vêm do detalhe; com 1 item, vale a versão ".one".
 	 *
+	 * <p>Escavação (evento 7): {items} (a lista dos itens, ver {@link #itemList}) e {blocks} vêm do detalhe;
+	 * com 1 bloco escavado, vale a versão ".one".
+	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
 	 * @param random o sorteio da sessão
@@ -475,9 +478,50 @@ public final class JournalBook {
 				return;
 			}
 		}
+		// Escavação (evento 7): "items=minecraft:diamond*1,minecraft:emerald*2 blocks=3 wear=3 place_kind=... place_id=...".
+		// {blocks} escolhe a versão no singular (".one": um bloco só).
+		Optional<String> itemsList = detail(record.detail(), "items");
+		if (itemsList.isPresent()) {
+			values.put("items", itemList(itemsList.get()));
+			long blocks = detail(record.detail(), "blocks").map(JournalBook::parseLongOrOne).orElse(1L);
+			values.put("blocks", number(blocks));
+			if (pages.addCounted(key, blocks, random, values)) {
+				return;
+			}
+		}
 		if (!pages.addPiece(key, random, values)) {
 			pages.addPiece("event.generic", random, values);
 		}
+	}
+
+	/**
+	 * A lista de itens de um registro ("minecraft:diamond*1,minecraft:emerald*2") como texto do livro:
+	 * "Diamante e 2 Esmeralda". Item com quantidade 1 sai só com o nome (evita "1 Diamante"); o último
+	 * vem depois de " e ", os outros separados por vírgula. Os nomes são traduzíveis (o cliente mostra no
+	 * idioma do jogador); um item que não existe mais (mod removido) sai com o ID.
+	 *
+	 * @param list a lista do detalhe
+	 * @return o texto
+	 */
+	private static Component itemList(String list) {
+		List<Component> parts = new ArrayList<>();
+		for (String entry : list.split(",")) {
+			int star = entry.lastIndexOf('*');
+			String id = star < 0 ? entry : entry.substring(0, star);
+			long count = star < 0 ? 1L : parseLongOrOne(entry.substring(star + 1));
+			Identifier parsed = Identifier.tryParse(id);
+			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
+			Component name = item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(id));
+			parts.add(count == 1L ? name : Component.empty().append(number(count)).append(" ").append(name));
+		}
+		MutableComponent text = Component.empty();
+		for (int i = 0; i < parts.size(); i++) {
+			if (i > 0) {
+				text.append(i == parts.size() - 1 ? " e " : ", ");
+			}
+			text.append(parts.get(i));
+		}
+		return text;
 	}
 
 	/**
