@@ -244,6 +244,14 @@
       "Na volta para casa, me distraí e errei o caminho. Foram {minutes} min a mais de viagem.",
       "Me perdi voltando para casa. Sim, para a minha própria casa. {minutes} min a mais."
     ],
+    "event.exploration_find.found": [
+      "Dando uma volta perto do {place}, achei um baú esquecido. Peguei {count} {item} e fingi que sempre foi meu.",
+      "No {place} tinha um baú que ninguém abriu. Agora tem {count} {item} a menos nele e a mais na minha bolsa."
+    ],
+    "event.exploration_find.found.one": [
+      "Dando uma volta perto do {place}, achei um baú esquecido. Lá dentro: {item}. Achado é achado.",
+      "No {place} tinha um baú que ninguém abriu. Saí de lá com {item} e um sorriso no rosto."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."

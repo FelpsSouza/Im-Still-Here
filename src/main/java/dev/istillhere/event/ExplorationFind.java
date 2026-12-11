@@ -190,6 +190,7 @@ public final class ExplorationFind {
 			EventRules.markStarted(server, record, EVENT_ID, now + cooldown);
 		}
 		Found found = new Found(place, copy, items);
+		announce(player, record, found);
 		IStillHere.LOGGER.info("Exploration find of {}{}: {}x {} from {} ({}) at {}, {} item(s) in the bag", player.getPlainTextName(),
 				forced ? " (forced)" : "", copy.getCount(), copy.getItem(), place.id(), chest.table(), place.pos().pos().toShortString(), items);
 		if (forced) {
@@ -197,6 +198,27 @@ public final class ExplorationFind {
 					+ " (" + place.pos().pos().toShortString() + ")");
 		}
 		return found;
+	}
+
+	/** Como o achado terminou, no registro do Diário: trecho "event.exploration_find.found". */
+	public static final String OUTCOME_FOUND = "found";
+
+	/**
+	 * Conta o achado: o registro para o Diário de Expedição (o item, a quantidade e a estrutura no detalhe,
+	 * lidos pelo JournalBook: trecho event.exploration_find.found, ou ".one" com 1 item) e uma linha no
+	 * log do radar. Sem aviso no chat (decisão do usuário, 2026-12-11).
+	 *
+	 * @param player o JNPC ou o jogador real no login (o mesmo .dat)
+	 * @param record a ficha da sessão longe (dá o número da sessão)
+	 * @param found  o achado
+	 */
+	private static void announce(ServerPlayer player, JnpcRecord record, Found found) {
+		String item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(found.stack().getItem()).toString();
+		String detail = "item=" + item + " count=" + found.items() + " place_kind=" + found.place().kind()
+				+ " place_id=" + found.place().id();
+		EventRules.addRecord(player.level().getServer(), record.uuid(), record.createdAtMillis(), EVENT_ID, OUTCOME_FOUND, detail);
+		dev.istillhere.jnpc.ActivityLog.add(player.getUUID(), "exploration_find:" + record.farSince(), "achou um baú perto de "
+				+ found.place().id().getPath().replace('_', ' ') + ": " + found.items() + "x " + found.stack().getHoverName().getString());
 	}
 
 	/**

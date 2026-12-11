@@ -423,6 +423,8 @@ public final class JournalBook {
 	 * o "se perder" usa "_home" na volta para casa comum (sem lugar) e "_unknown" nas terras desconhecidas. Sem a
 	 * versão no datapack, vale a chave comum.
 	 *
+	 * <p>Achado de exploração (evento 6): {item} e {count} vêm do detalhe; com 1 item, vale a versão ".one".
+	 *
 	 * @param pages  as páginas
 	 * @param record o registro do evento
 	 * @param random o sorteio da sessão
@@ -458,6 +460,20 @@ public final class JournalBook {
 		if (helpers.isPresent() && "success".equals(record.outcome())) {
 			key = "event." + record.event() + ".success_helpers";
 			values.put("helpers", Component.literal(String.join(" e ", helpers.get().split(","))));
+		}
+		// Achado de exploração (evento 6): "item=minecraft:iron_ingot count=4 place_kind=... place_id=...". O
+		// {item} é o nome traduzível do item (o cliente mostra no idioma do jogador) e o {count} escolhe a
+		// versão no singular (".one"), ex.: "achei um Diamante" em vez de "achei 1 Diamante".
+		Optional<String> itemId = detail(record.detail(), "item");
+		if (itemId.isPresent()) {
+			Identifier parsed = Identifier.tryParse(itemId.get());
+			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
+			values.put("item", item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(itemId.get())));
+			long count = detail(record.detail(), "count").map(JournalBook::parseLongOrOne).orElse(1L);
+			values.put("count", number(count));
+			if (pages.addCounted(key, count, random, values)) {
+				return;
+			}
 		}
 		if (!pages.addPiece(key, random, values)) {
 			pages.addPiece("event.generic", random, values);
@@ -516,6 +532,20 @@ public final class JournalBook {
 			copy.put((String) pairs[i], (Component) pairs[i + 1]);
 		}
 		return copy;
+	}
+
+	/**
+	 * Lê um número do detalhe de um registro (ex.: o "count" do Achado de exploração).
+	 *
+	 * @param text o texto
+	 * @return o número, ou 1 se o texto não é um número
+	 */
+	private static long parseLongOrOne(String text) {
+		try {
+			return Long.parseLong(text);
+		} catch (NumberFormatException e) {
+			return 1L; // detalhe estragado (editado à mão): conta como 1, sem quebrar o livro
+		}
 	}
 
 	/**
