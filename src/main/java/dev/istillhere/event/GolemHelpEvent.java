@@ -116,8 +116,11 @@ public final class GolemHelpEvent {
 		if (stored.isPresent() && stored.get().farSince() == record.farSince()) {
 			return stored.get();
 		}
-		// "Forçado" pelo comando de teste antes de a sessão longe começar: vale para esta.
-		boolean forced = stored.isPresent() && stored.get().farSince() == GolemGate.PENDING && stored.get().forced();
+		// "Forçado" pelo comando de teste e ainda não usado: vale para esta sessão longe. Pode ser o da espera
+		// (PENDING) ou o de uma sessão longe anterior que acabou sem conta (achado no teste, 2026-12-11: a viagem
+		// de ida da expedição é uma sessão longe e a chegada, sem ninguém perto, abre outra sem passar pelo
+		// onApplied). Uma sessão aplicada apaga a sua permissão no onApplied, então o "forçado" não sobra.
+		boolean forced = stored.isPresent() && stored.get().forced();
 		boolean allowed = EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_GOLEM_HELP_ENABLED.get(), 1,
 				record.farSince());
 		Optional<Identifier> village = Optional.empty();
@@ -275,8 +278,11 @@ public final class GolemHelpEvent {
 			return;
 		}
 		EventSavedData data = EventSavedData.get(server);
-		// Só a permissão DESTA sessão longe: um "forçado" esperando a próxima (PENDING) fica.
-		Optional<GolemGate> gate = data.golem(farRecord.uuid()).filter(stored -> stored.farSince() == farRecord.farSince());
+		// A permissão gravada é apagada sempre, seja de que sessão longe for: esta conta já leu a que valia (a
+		// desta sessão, ou um "forçado" esperando ou deixado por uma sessão anterior sem conta, que o gate() usou).
+		// Achado no teste (2026-12-11): apagando só a desta sessão, um "forçado" de uma viagem sem conta ficava
+		// gravado e valia de novo em todas as sessões seguintes.
+		Optional<GolemGate> gate = data.golem(farRecord.uuid());
 		if (gate.isPresent()) {
 			data.removeGolem(farRecord.uuid());
 		}
@@ -308,7 +314,7 @@ public final class GolemHelpEvent {
 		String village = help.village().map(Identifier::getPath).orElse("vila da base");
 		// Log do radar: uma linha (a chave leva a sessão longe, para não juntar com outra).
 		ActivityLog.add(farRecord.uuid(), "golem:" + farRecord.farSince(), String.format(java.util.Locale.ROOT,
-				"um golem de ferro ajudou numa luta contra %s (%s): -%d coração(ões) de dano", help.foe().getPath(), village, hearts));
+				"um golem de ferro ajudou numa luta contra %s (%s): %.1f de dano evitado", help.foe().getPath(), village, help.avoided()));
 		IStillHere.LOGGER.info("Golem help for the JNPC of {}: fight against {} near {}, avoided {} damage{}", farRecord.name(),
 				help.foe(), help.village().map(Identifier::toString).orElse("a real village"),
 				String.format(java.util.Locale.ROOT, "%.1f", help.avoided()), help.forced() ? " (forced)" : "");

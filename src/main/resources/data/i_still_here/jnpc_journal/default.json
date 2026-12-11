@@ -261,15 +261,15 @@
       "Eu estava trabalhando perto do {place} quando um {mob} veio para cima. O golem de ferro da vila não deixou barato: dividiu a luta comigo e me poupou {hearts} ♥."
     ],
     "event.golem_help.helped_full": [
-      "Perto do {place}, um {mob} veio para cima de mim e o golem de ferro da vila entrou na briga. Nem deu tempo de me machucar.",
-      "Um golem de ferro do {place} me ajudou contra um {mob}. Ele bate forte e não pede nada em troca."
+      "Perto do {place}, um {mob} veio para cima de mim e o golem de ferro da vila entrou na briga. Ele resolveu a briga rapidinho.",
+      "Um golem de ferro do {place} me deu uma mão contra um {mob}. Ele bate forte e não pede nada em troca."
     ],
     "event.golem_help.base": [
       "Perto de casa, um {mob} me atacou. O golem de ferro dos aldeões chegou a tempo e me poupou {hearts} ♥.",
       "Os aldeões perto de casa têm um golem de ferro, e ele me salvou de um {mob}. Saí com {hearts} ♥ a mais."
     ],
     "event.golem_help.base_full": [
-      "Perto de casa, um {mob} me atacou e o golem de ferro dos aldeões resolveu a briga antes de mim.",
+      "Perto de casa, um {mob} me atacou e o golem de ferro dos aldeões entrou na briga comigo.",
       "O golem de ferro dos aldeões perto de casa me ajudou contra um {mob}. Vizinho bom é assim."
     ],
     "event.excavation.found.one": [
