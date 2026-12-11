@@ -134,6 +134,9 @@ public final class IStillHereCommand {
 	/** Quantos eventos a Fase 6 terá (a tabela do PROXIMOS_PASSOS.md); o comando aceita de 1 a este. */
 	private static final int EVENT_COUNT = 10;
 
+	/** Nome do argumento do tipo de contratempo no /istillhere debug event 5 &lt;jogador&gt; &lt;tipo&gt;. */
+	private static final String MISHAP_KIND_ARGUMENT = "tipo";
+
 	/** Nome do argumento numérico dos comandos de teste (fome, velocidade). */
 	private static final String VALUE_ARGUMENT = "valor";
 
@@ -249,7 +252,12 @@ public final class IStillHereCommand {
 						.then(Commands.argument(EVENT_NUMBER_ARGUMENT, IntegerArgumentType.integer(1, EVENT_COUNT))
 								.executes(context -> forceEvent(context, null))
 								.then(jnpcArgument()
-										.executes(context -> forceEvent(context, StringArgumentType.getString(context, PLAYER_ARGUMENT))))))
+										.executes(context -> forceEvent(context, StringArgumentType.getString(context, PLAYER_ARGUMENT)))
+										// Contratempos (evento 5): o tipo, "tempestade" ou "perder".
+										.then(Commands.argument(MISHAP_KIND_ARGUMENT, StringArgumentType.word())
+												.suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("tempestade", "perder"), builder))
+												.executes(context -> forceMishap(context.getSource(), StringArgumentType.getString(context, PLAYER_ARGUMENT),
+														StringArgumentType.getString(context, MISHAP_KIND_ARGUMENT)))))))
 				.then(Commands.literal("tools")
 						.then(Commands.argument(PLAYER_ARGUMENT, EntityArgument.player())
 								.executes(IStillHereCommand::debugTools)
@@ -507,6 +515,11 @@ public final class IStillHereCommand {
 			}
 			return debugCamp(source, jnpcName);
 		}
+		if (number == 5) {
+			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
+			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
+			return 0;
+		}
 		ServerPlayer player = source.getPlayer();
 		if (player == null || player instanceof JnpcPlayer) {
 			source.sendFailure(Component.literal("Use este comando no jogo (o evento nasce perto de quem digita)."));
@@ -568,6 +581,46 @@ public final class IStillHereCommand {
 		int distance = (int) Math.round(Math.sqrt(player.blockPosition().distToLowCornerSqr(treasure.getX(), player.getY(), treasure.getZ())));
 		source.sendSuccess(() -> Component.literal("Mapa do tesouro: X " + treasure.getX() + ", Z " + treasure.getZ() + " (a " + distance
 				+ " blocos). Busca: " + time + "."), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 5 &lt;jogador&gt; &lt;tempestade|perder&gt;: força um Contratempo, pulando a chance, o
+	 * cooldown e o teto (não conta para eles), mas com o registro do Diário (como os eventos 3 e 4 forçados).
+	 * <ul>
+	 *   <li>{@code perder}: a próxima viagem do JNPC (ida ou volta da expedição, ou volta para casa) sai com o
+	 *       tempo a mais. A marca fica só na memória (some num reinício).</li>
+	 *   <li>{@code tempestade}: com o JNPC longe numa expedição cujo lugar pode ter tempestade, a tempestade
+	 *       começa agora (ou na chegada, se ele está na viagem de ida), com a duração da trovoada real se houver
+	 *       uma, senão {@link dev.istillhere.event.MishapEvents#FORCED_STORM_MINUTES} min. Vale no console.</li>
+	 * </ul>
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @param kind     "tempestade" ou "perder"
+	 * @return 1 se deu certo, 0 se não (motivo na resposta)
+	 */
+	private static int forceMishap(CommandSourceStack source, String jnpcName, String kind) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		if (record.isEmpty()) {
+			source.sendFailure(Component.literal("Nenhum JNPC para " + jnpcName + "."));
+			return 0;
+		}
+		if (kind.equals("perder")) {
+			dev.istillhere.event.MishapEvents.forceLost(record.get().uuid());
+			source.sendSuccess(() -> Component.literal("O JNPC de " + jnpcName + " vai se perder na próxima viagem (ida ou volta da expedição, ou volta para casa)."), false);
+			return 1;
+		}
+		if (!kind.equals("tempestade")) {
+			source.sendFailure(Component.literal("Tipo desconhecido: use tempestade ou perder."));
+			return 0;
+		}
+		String why = dev.istillhere.event.MishapEvents.forceStorm(source.getServer(), record.get());
+		if (why != null) {
+			source.sendFailure(Component.literal("Tempestade não forçada: " + why + "."));
+			return 0;
+		}
+		source.sendSuccess(() -> Component.literal("Tempestade forçada para o JNPC de " + jnpcName + " (resultado na volta, no log e no radar)."), false);
 		return 1;
 	}
 

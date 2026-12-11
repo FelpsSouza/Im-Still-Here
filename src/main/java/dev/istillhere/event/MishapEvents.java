@@ -95,6 +95,12 @@ public final class MishapEvents {
 	public static final TagKey<Structure> STORM_SHELTERED = TagKey.create(Registries.STRUCTURE,
 			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_storm_sheltered"));
 
+	/**
+	 * Duração da tempestade forçada pelo comando de teste quando não há trovoada de verdade no mundo, em minutos.
+	 * Só para testes; mudar aqui não muda o jogo normal.
+	 */
+	public static final long FORCED_STORM_MINUTES = 5L;
+
 	/** Ticks num minuto (o relógio do mundo anda 20 ticks por segundo). */
 	private static final long TICKS_PER_MINUTE = 20L * 60L;
 
@@ -571,6 +577,34 @@ public final class MishapEvents {
 				.anyMatch(found -> LOST_ID.equals(found.event()) && found.tick() == record.farSince())) {
 			return "perdido no caminho";
 		}
+		return null;
+	}
+
+	/**
+	 * Comando de teste (/ish debug event 5 &lt;jogador&gt; tempestade): começa a tempestade agora (ou na chegada ao
+	 * lugar), sem chance, teto nem cooldown. A duração é a da trovoada real, se houver; senão
+	 * {@link #FORCED_STORM_MINUTES} min. Sempre com o teto events.mishap_storm_max_minutes.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC
+	 * @return {@code null} se deu certo, ou o motivo da recusa (em português, para o chat)
+	 */
+	public static @Nullable String forceStorm(MinecraftServer server, JnpcRecord record) {
+		if (record.farPos().isEmpty()) {
+			return "o JNPC precisa estar longe (só dados), numa expedição";
+		}
+		Optional<StormGate> gate = EventSavedData.get(server).storm(record.uuid())
+				.filter(found -> found.session() == record.createdAtMillis() && found.farSince() == record.farSince());
+		if (gate.isEmpty()) {
+			return "esta sessão longe não pode ter tempestade (fora da expedição, Nether ou Fim, bioma sem chuva ou lugar da tag jnpc_storm_sheltered)";
+		}
+		long now = server.overworld().getGameTime();
+		WeatherData weather = server.getWeatherData();
+		long remaining = weather.isThundering() && weather.isRaining() ? Math.min(weather.getThunderTime(), weather.getRainTime()) : 0L;
+		long duration = remaining > 0L ? remaining : FORCED_STORM_MINUTES * TICKS_PER_MINUTE;
+		long start = Math.max(now, gate.get().arrivalTick());
+		long cap = (long) (IStillHereConfig.EVENTS_MISHAP_STORM_MAX_MINUTES.get() * TICKS_PER_MINUTE);
+		startStorm(server, record, gate.get(), start, start + Math.min(duration, cap), true);
 		return null;
 	}
 }
