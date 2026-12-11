@@ -585,6 +585,32 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.DoubleValue EVENTS_CAMP_HEAL_COST_FACTOR;
 	/** events.camp_heal_interval_ticks: de quantos em quantos ticks volta 1 ponto de vida no acampamento. */
 	public static final ModConfigSpec.IntValue EVENTS_CAMP_HEAL_INTERVAL_TICKS;
+	/** events.mishap_storm_enabled: liga ou desliga a tempestade dos Contratempos (evento 5). */
+	public static final ModConfigSpec.BooleanValue EVENTS_MISHAP_STORM_ENABLED;
+	/** events.mishap_storm_chance: chance de cada trovoada real pegar um JNPC trabalhando no lugar da expedição. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_STORM_CHANCE;
+	/** events.mishap_storm_max_minutes: teto da duração da tempestade do JNPC (minutos de servidor ligado). */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_STORM_MAX_MINUTES;
+	/** events.mishap_storm_cooldown_hours: horas de servidor ligado entre duas tempestades do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_STORM_COOLDOWN_HOURS;
+	/** events.mishap_storm_fight_multiplier: multiplica a frequência das lutas longe durante a tempestade. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_STORM_FIGHT_MULTIPLIER;
+	/** events.mishap_lost_enabled: liga ou desliga o "se perder" dos Contratempos (evento 5). */
+	public static final ModConfigSpec.BooleanValue EVENTS_MISHAP_LOST_ENABLED;
+	/** events.mishap_lost_chance: chance de se perder em cada viagem (expedição e volta para casa). */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_CHANCE;
+	/** events.mishap_lost_unknown_multiplier: multiplica a chance de se perder nas terras desconhecidas. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_UNKNOWN_MULTIPLIER;
+	/** events.mishap_lost_extra_min: menor fração a mais na duração da viagem de quem se perde. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_EXTRA_MIN;
+	/** events.mishap_lost_extra_max: maior fração a mais na duração da viagem de quem se perde. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_EXTRA_MAX;
+	/** events.mishap_lost_min_minutes: piso do tempo a mais de quem se perde, em minutos. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_MIN_MINUTES;
+	/** events.mishap_lost_max_minutes: teto do tempo a mais de quem se perde, em minutos. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_MAX_MINUTES;
+	/** events.mishap_lost_cooldown_hours: horas de servidor ligado entre duas vezes que o mesmo JNPC se perde. */
+	public static final ModConfigSpec.DoubleValue EVENTS_MISHAP_LOST_COOLDOWN_HOURS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1267,6 +1293,48 @@ public final class IStillHereConfig {
 		EVENTS_CAMP_HEAL_INTERVAL_TICKS = register(builder
 				.comment("Acampamento: de quantos em quantos ticks volta 1 ponto de vida (20 ticks = 1 s; no jogo, a regeneração lenta é a cada 80). Com a fome cheia e saturação, vale a regeneração rápida do jogo (a cada 10).")
 				.defineInRange("camp_heal_interval_ticks", 40, 10, 1200));
+		// Contratempos (evento 5): valores decididos pelo usuário em 2026-12-10 (PROXIMOS_PASSOS.md, evento 5).
+		// Cada tipo (tempestade e se perder) tem o seu limite de 1 por sessão e o seu cooldown.
+		EVENTS_MISHAP_STORM_ENABLED = register(builder
+				.comment("Tempestade: quando uma trovoada de verdade começa no mundo, o JNPC trabalhando no lugar da expedição pode se abrigar e parar de trabalhar enquanto ela durar (a expedição termina mais tarde).",
+						"Dormir ou /weather clear não encurtam a tempestade do JNPC: uma vez começada, ela fica no cálculo.")
+				.define("mishap_storm_enabled", true));
+		EVENTS_MISHAP_STORM_CHANCE = register(builder
+				.comment("Tempestade: chance de cada trovoada real pegar o JNPC. 0.3 = 30%. No máximo 1 tempestade por sessão.")
+				.defineInRange("mishap_storm_chance", 0.3, 0.0, 1.0));
+		EVENTS_MISHAP_STORM_MAX_MINUTES = register(builder
+				.comment("Tempestade: teto da duração, em minutos (a trovoada natural do jogo dura de 3 a 13 min). Corta trovoadas criadas por comando com tempo enorme.")
+				.defineInRange("mishap_storm_max_minutes", 13.0, 0.5, 120.0));
+		EVENTS_MISHAP_STORM_COOLDOWN_HOURS = register(builder
+				.comment("Tempestade: horas (com o servidor ligado) entre duas tempestades do mesmo JNPC.")
+				.defineInRange("mishap_storm_cooldown_hours", 4.0, 0.0, 10000.0));
+		EVENTS_MISHAP_STORM_FIGHT_MULTIPLIER = register(builder
+				.comment("Tempestade: a frequência das lutas longe é multiplicada por este valor enquanto o JNPC está abrigado. 0.5 = metade; 0 = nenhuma; 1 = como fora da tempestade.")
+				.defineInRange("mishap_storm_fight_multiplier", 0.5, 0.0, 1.0));
+		EVENTS_MISHAP_LOST_ENABLED = register(builder
+				.comment("Se perder: nas viagens da expedição (ida e volta) e na volta para casa, o JNPC pode se perder e a viagem demora mais (mais fome de andar e mais chance de luta). A viagem de depósito fica de fora.")
+				.define("mishap_lost_enabled", true));
+		EVENTS_MISHAP_LOST_CHANCE = register(builder
+				.comment("Se perder: chance em cada viagem (sorteada na partida). 0.05 = 5%. No máximo 1 por sessão.")
+				.defineInRange("mishap_lost_chance", 0.05, 0.0, 1.0));
+		EVENTS_MISHAP_LOST_UNKNOWN_MULTIPLIER = register(builder
+				.comment("Se perder: a chance é multiplicada por este valor nas viagens de ida e volta das terras desconhecidas. 3 = o triplo.")
+				.defineInRange("mishap_lost_unknown_multiplier", 3.0, 1.0, 100.0));
+		EVENTS_MISHAP_LOST_EXTRA_MIN = register(builder
+				.comment("Se perder: a viagem fica de mishap_lost_extra_min a mishap_lost_extra_max mais longa (sorteado). 0.25 = 25% a mais.")
+				.defineInRange("mishap_lost_extra_min", 0.25, 0.0, 10.0));
+		EVENTS_MISHAP_LOST_EXTRA_MAX = register(builder
+				.comment("Se perder: maior fração a mais na viagem (ver mishap_lost_extra_min). Se ficar menor que o mínimo, vale o mínimo.")
+				.defineInRange("mishap_lost_extra_max", 0.75, 0.0, 10.0));
+		EVENTS_MISHAP_LOST_MIN_MINUTES = register(builder
+				.comment("Se perder: o tempo a mais nunca é menor que isto, em minutos (uma viagem curta também atrasa de verdade).")
+				.defineInRange("mishap_lost_min_minutes", 2.0, 0.0, 600.0));
+		EVENTS_MISHAP_LOST_MAX_MINUTES = register(builder
+				.comment("Se perder: o tempo a mais nunca passa disto, em minutos. Se ficar menor que o piso, vale o piso.")
+				.defineInRange("mishap_lost_max_minutes", 30.0, 0.0, 600.0));
+		EVENTS_MISHAP_LOST_COOLDOWN_HOURS = register(builder
+				.comment("Se perder: horas (com o servidor ligado) entre duas vezes que o mesmo JNPC se perde.")
+				.defineInRange("mishap_lost_cooldown_hours", 4.0, 0.0, 10000.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");
