@@ -523,6 +523,14 @@ public final class IStillHereCommand {
 			}
 			return debugExplorationFind(source, jnpcName);
 		}
+		if (number == 7) {
+			// Escavação: força na próxima conta longe (precisa do nome; vale também no console).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 7 <jogador> (o JNPC que vai escavar)."));
+				return 0;
+			}
+			return debugExcavation(source, jnpcName);
+		}
 		if (number == 5) {
 			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
 			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
@@ -668,6 +676,38 @@ public final class IStillHereCommand {
 		source.sendSuccess(() -> Component.literal("Achado de exploração forçado para o JNPC de " + jnpcName
 				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
 				+ last.map(text -> " Último achado forçado: " + text + ".").orElse("")), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 7 &lt;jogador&gt;: força a Escavação na próxima conta longe do JNPC (volta ao mundo
+	 * ou login do jogador), pulando o tempo de trabalho, a chance, o cooldown e o teto (não conta para eles),
+	 * mas com o registro do Diário e o desgaste DE VERDADE do pincel. Continuam valendo as condições: um
+	 * pincel no inventário (tag jnpc_brushes) com durabilidade para 1 bloco e uma estrutura conhecida com
+	 * blocos suspeitos na foto no raio do trabalho longe (a da própria expedição vale). Vale também com o
+	 * jogador online (ainda sem JNPC): a marca espera a primeira conta longe dele.
+	 *
+	 * <p>O resultado sai no log ("Excavation of ... (forced)") e, se houve escavação, no log do radar e no
+	 * Diário. Usar o comando de novo depois da conta longe mostra o resultado da última escavação forçada
+	 * deste JNPC e marca de novo (como o do evento 6).
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC nem jogador com esse nome
+	 */
+	private static int debugExcavation(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+		java.util.UUID uuid = record.map(JnpcRecord::uuid).orElse(online == null || online instanceof JnpcPlayer ? null : online.getUUID());
+		if (uuid == null) {
+			source.sendFailure(Component.literal("Nenhum JNPC nem jogador online chamado " + jnpcName + "."));
+			return 0;
+		}
+		Optional<String> last = dev.istillhere.event.ExcavationEvent.lastForcedResult(uuid);
+		dev.istillhere.event.ExcavationEvent.forceNextFarRoll(uuid);
+		source.sendSuccess(() -> Component.literal("Escavação forçada para o JNPC de " + jnpcName
+				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
+				+ last.map(text -> " Última escavação forçada: " + text + ".").orElse("")), false);
 		return 1;
 	}
 
