@@ -631,6 +631,16 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_EXCAVATION_RADIUS;
 	/** events.excavation_max_blocks: máximo de blocos suspeitos escavados numa escavação. */
 	public static final ModConfigSpec.IntValue EVENTS_EXCAVATION_MAX_BLOCKS;
+	/** events.golem_help_enabled: liga ou desliga a Ajuda do golem (evento 8). */
+	public static final ModConfigSpec.BooleanValue EVENTS_GOLEM_HELP_ENABLED;
+	/** events.golem_help_chance: chance de um golem de ferro ajudar em cada luta longe perto de uma vila (evento 8). */
+	public static final ModConfigSpec.DoubleValue EVENTS_GOLEM_HELP_CHANCE;
+	/** events.golem_help_cooldown_hours: horas de servidor ligado entre duas ajudas do golem ao mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GOLEM_HELP_COOLDOWN_HOURS;
+	/** events.golem_help_radius: distância máxima, em blocos, entre o trabalho longe e a vila conhecida. */
+	public static final ModConfigSpec.IntValue EVENTS_GOLEM_HELP_RADIUS;
+	/** events.golem_help_damage_multiplier: multiplica o dano que o JNPC toma na luta em que o golem ajuda. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1385,6 +1395,21 @@ public final class IStillHereConfig {
 		EVENTS_EXCAVATION_MAX_BLOCKS = register(builder
 				.comment("Escavação: máximo de blocos escavados de uma vez (o número é sorteado de 1 até este valor, sem passar dos blocos da foto nem do que o pincel aguenta; 1 ponto de durabilidade por bloco, como no jogo).")
 				.defineInRange("excavation_max_blocks", 3, 1, 64));
+		EVENTS_GOLEM_HELP_ENABLED = register(builder
+				.comment("Ajuda do golem (evento 8): longe, trabalhando perto de uma vila (estrutura conhecida da tag i_still_here:jnpc_golem_villages ou, nas tarefas na base, uma vila de verdade com camas, sino ou locais de trabalho), um golem de ferro pode entrar numa luta do JNPC, que toma menos dano nela. Nenhum golem do mundo é usado: o mod supõe que a vila tem um.")
+				.define("golem_help_enabled", true));
+		EVENTS_GOLEM_HELP_CHANCE = register(builder
+				.comment("Ajuda do golem: chance em cada luta longe perto de uma vila (nunca na viagem nem contra dragões). O golem ajuda em uma luta por sessão.")
+				.defineInRange("golem_help_chance", 0.10, 0.0, 1.0));
+		EVENTS_GOLEM_HELP_COOLDOWN_HOURS = register(builder
+				.comment("Ajuda do golem: horas (com o servidor ligado) entre duas ajudas ao mesmo JNPC.")
+				.defineInRange("golem_help_cooldown_hours", 4.0, 0.0, 10000.0));
+		EVENTS_GOLEM_HELP_RADIUS = register(builder
+				.comment("Ajuda do golem: distância máxima, em blocos, entre o ponto de trabalho longe e a vila conhecida (mesma dimensão). A vila da própria expedição também vale.")
+				.defineInRange("golem_help_radius", 96, 16, 1024));
+		EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER = register(builder
+				.comment("Ajuda do golem: o dano que o JNPC toma na luta com o golem é multiplicado por isto (0.5 = metade; soma com o bônus do Pedido de Socorro).")
+				.defineInRange("golem_help_damage_multiplier", 0.5, 0.0, 1.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");
