@@ -44,7 +44,10 @@ import dev.istillhere.data.ModAttachments;
 import dev.istillhere.jnpc.ActivityLog;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -80,6 +83,12 @@ public final class GolemHelpEvent {
 	 */
 	private static final long SEED_SALT = 0x474F4C454DL; // "GOLEM" em ASCII
 
+	/**
+	 * O resultado da última ajuda forçada pelo comando de teste, por JNPC (texto para o comando mostrar quando
+	 * usado de novo). Só na memória: some ao reiniciar o servidor (é uma ferramenta de teste).
+	 */
+	private static final Map<UUID, String> LAST_FORCED_RESULT = new ConcurrentHashMap<>();
+
 	/** Só métodos estáticos: ninguém cria um GolemHelpEvent. */
 	private GolemHelpEvent() {
 	}
@@ -113,13 +122,12 @@ public final class GolemHelpEvent {
 				record.farSince());
 		Optional<Identifier> village = Optional.empty();
 		boolean real = false;
-		// A vila só importa se a ajuda pode acontecer (economiza a busca quando o teto já está cheio).
-		if (allowed || forced) {
-			Optional<GlobalPos> work = workPoint(player, record);
-			if (work.isPresent()) {
-				village = knownVillage(player, work.get());
-				real = village.isEmpty() && !onExpedition(player) && isRealVillage(server, work.get());
-			}
+		// A vila é procurada mesmo sem permissão: o comando de teste pode forçar a ajuda depois, com o JNPC já
+		// longe, e aí a área da base não está mais carregada para o teste da vila de verdade.
+		Optional<GlobalPos> work = workPoint(player, record);
+		if (work.isPresent()) {
+			village = knownVillage(player, work.get());
+			real = village.isEmpty() && !onExpedition(player) && isRealVillage(server, work.get());
 		}
 		return new GolemGate(record.farSince(), allowed, forced, village, real);
 	}
@@ -142,6 +150,32 @@ public final class GolemHelpEvent {
 		if (gate.hasVillage() && (gate.allowed() || gate.forced())) {
 			IStillHere.LOGGER.debug("Golem help possible for the JNPC of {} near {}", record.name(), villageName(gate));
 		}
+	}
+
+	/**
+	 * Comando de teste ({@code /ish debug event 8}): força a ajuda do golem na primeira luta perto de vila da
+	 * próxima conta longe, pulando a chance, o cooldown e o teto (a ajuda forçada não conta para eles). Com o
+	 * JNPC já longe, vale para a sessão longe atual (a previsão do fim, feita antes, não sabia: é só um
+	 * teste); com o JNPC no mundo ou o jogador online, vale para a próxima saída para longe. A vila continua
+	 * sendo exigida.
+	 *
+	 * @param server o servidor
+	 * @param uuid   o UUID do jogador do JNPC
+	 * @param record a ficha do JNPC, ou vazio (jogador online, ainda sem JNPC)
+	 * @return o resultado da última ajuda forçada (antes desta marca), se houver
+	 */
+	public static Optional<String> force(MinecraftServer server, UUID uuid, Optional<JnpcRecord> record) {
+		Optional<String> last = Optional.ofNullable(LAST_FORCED_RESULT.remove(uuid));
+		EventSavedData data = EventSavedData.get(server);
+		Optional<GolemGate> stored = data.golem(uuid);
+		if (record.isPresent() && record.get().farPos().isPresent() && stored.isPresent()
+				&& stored.get().farSince() == record.get().farSince()) {
+			data.putGolem(uuid, stored.get().withForced()); // longe: vale para a sessão longe atual
+		} else {
+			// No mundo (ou longe sem a permissão gravada): o gate() da próxima conta lê este "forçado".
+			data.putGolem(uuid, new GolemGate(GolemGate.PENDING, false, true, Optional.empty(), false));
+		}
+		return last;
 	}
 
 	/**
@@ -242,10 +276,20 @@ public final class GolemHelpEvent {
 		}
 		EventSavedData data = EventSavedData.get(server);
 		// Só a permissão DESTA sessão longe: um "forçado" esperando a próxima (PENDING) fica.
-		if (data.golem(farRecord.uuid()).filter(gate -> gate.farSince() == farRecord.farSince()).isPresent()) {
+		Optional<GolemGate> gate = data.golem(farRecord.uuid()).filter(stored -> stored.farSince() == farRecord.farSince());
+		if (gate.isPresent()) {
 			data.removeGolem(farRecord.uuid());
 		}
 		if (help == null) {
+			if (gate.isPresent() && gate.get().forced()) {
+				// Comando de teste: diz por que o golem não ajudou (o comando mostra na próxima vez).
+				LAST_FORCED_RESULT.put(farRecord.uuid(), gate.get().hasVillage()
+						? "sem ajuda: nenhuma luta no ponto de trabalho perto da " + villageName(gate.get())
+								+ " (ou o JNPC morreu nela)"
+						: "sem ajuda: nenhuma vila conhecida a " + IStillHereConfig.EVENTS_GOLEM_HELP_RADIUS.get()
+								+ " blocos do trabalho (nem vila de verdade na base)");
+				IStillHere.LOGGER.info("Golem help for the JNPC of {}: none (forced; village: {})", farRecord.name(), villageName(gate.get()));
+			}
 			return;
 		}
 		if (!help.forced()) {
@@ -253,6 +297,10 @@ public final class GolemHelpEvent {
 			EventRules.markStarted(server, farRecord, EVENT_ID, farRecord.farSince() + help.at() + cooldown);
 		}
 		int hearts = (int) Math.floor(help.avoided() / 2.0F);
+		if (help.forced()) {
+			LAST_FORCED_RESULT.put(farRecord.uuid(), String.format(java.util.Locale.ROOT, "luta contra %s perto da %s, %.1f de dano evitado",
+					help.foe(), help.village().map(Identifier::toString).orElse("vila de verdade da base"), help.avoided()));
+		}
 		String detail = "mob=" + help.foe() + " hearts=" + hearts
 				+ help.village().map(id -> " place_kind=" + ExpeditionPlace.STRUCTURE + " place_id=" + id).orElse("");
 		String outcome = help.village().isPresent() ? "helped" : "base";

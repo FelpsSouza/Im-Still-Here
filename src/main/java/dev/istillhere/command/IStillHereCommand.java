@@ -531,6 +531,14 @@ public final class IStillHereCommand {
 			}
 			return debugExcavation(source, jnpcName);
 		}
+		if (number == 8) {
+			// Ajuda do golem: força na próxima conta longe (precisa do nome; vale também no console).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 8 <jogador> (o JNPC que o golem vai ajudar)."));
+				return 0;
+			}
+			return debugGolemHelp(source, jnpcName);
+		}
 		if (number == 5) {
 			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
 			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
@@ -708,6 +716,37 @@ public final class IStillHereCommand {
 		source.sendSuccess(() -> Component.literal("Escavação forçada para o JNPC de " + jnpcName
 				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
 				+ last.map(text -> " Última escavação forçada: " + text + ".").orElse("")), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 8 &lt;jogador&gt;: força a Ajuda do golem na primeira luta perto de uma vila da
+	 * próxima conta longe do JNPC, pulando a chance, o cooldown e o teto (não conta para eles), com o registro
+	 * do Diário (GolemHelpEvent.force). Continuam valendo as condições: uma vila conhecida da tag
+	 * jnpc_golem_villages no raio do trabalho (ou, nas tarefas na base, uma vila de verdade) e uma luta no ponto
+	 * de trabalho (fora da viagem, nunca contra dragão). Vale também com o jogador online (ainda sem JNPC).
+	 *
+	 * <p>O resultado sai no log ("Golem help for ...") e, se houve ajuda, no log do radar e no Diário. Usar o
+	 * comando de novo depois da conta longe mostra o resultado da última ajuda forçada e marca de novo.
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC nem jogador com esse nome
+	 */
+	private static int debugGolemHelp(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+		java.util.UUID uuid = record.map(JnpcRecord::uuid).orElse(online == null || online instanceof JnpcPlayer ? null : online.getUUID());
+		if (uuid == null) {
+			source.sendFailure(Component.literal("Nenhum JNPC nem jogador online chamado " + jnpcName + "."));
+			return 0;
+		}
+		Optional<String> last = dev.istillhere.event.GolemHelpEvent.force(source.getServer(), uuid, record);
+		boolean far = record.isPresent() && record.get().farPos().isPresent();
+		source.sendSuccess(() -> Component.literal("Ajuda do golem forçada para o JNPC de " + jnpcName
+				+ (far ? ": vale para a sessão longe atual" : ": vale para a próxima saída para longe")
+				+ " (primeira luta perto de vila; resultado no log)."
+				+ last.map(text -> " Última ajuda forçada: " + text + ".").orElse("")), false);
 		return 1;
 	}
 
