@@ -334,6 +334,30 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados:** luta durante a tempestade (nenhuma sorteada nas planícies; o trecho "com ataque" não foi visto); nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade (o mesmo caminho do `/weather clear`, que foi testado); cooldown e limite de cada tipo numa segunda sessão; se perder nas terras desconhecidas (× 3) e na volta para casa comum (trecho `_home`); tempestade e acampamento na mesma noite.
 
+### Evento 6: Achado de exploração (decisões do usuário, 2026-12-11)
+
+**Achado antes das decisões:** a "foto" de cada estrutura desbloqueada (`ExpeditionPlace.chests`, guardada no `ExpeditionCatalog`) já tem as loot tables reais dos baús fechados, inclusive as do Lootr. Por isso **não há tag** ligando estrutura e loot table (a proposta de 2026-12-09 previa uma): o achado sorteia a tabela gravada na foto. Estrutura sem baú na foto não gera achado.
+
+- **Onde:** em todo trabalho longe com tempo de trabalho (coletar/minerar, caçar, patrulhar e expedição); nunca na viagem, no "sem comida" nem no tempo de bolsa cheia.
+- **Estrutura:** do `ExpeditionCatalog` (desbloqueada por qualquer jogador), na mesma dimensão, a até **128 blocos** do ponto de trabalho longe. Na expedição a uma estrutura, ela mesma fica de fora (os baús dela já são sorteados). Várias no raio: uma é sorteada com a semente.
+- **Chance:** **6% por hora de trabalho**, uma conta por sessão longe: 1 − 0,94^(horas de trabalho), com a semente fixa da sessão longe (sal próprio). Não muda o tempo longe (fora da previsão do fim).
+- **O que vem:** um sorteio da loot table do baú, com a sorte do JNPC e a origem no ponto da estrutura; **uma pilha inteira** escolhida ao acaso vai para a bolsa. Sorteio vazio: até 3 tentativas, senão nada (sem gastar o limite).
+- **Bolsa cheia:** o caminho de sempre (`FarWork.putInBag`: Baú de Expedição pela ida e volta longe; sem baú, se perde). Mapa do tesouro sorteado passa pela regra do evento 3 (repetido é descartado).
+- **Baús reais:** nenhum é tocado (Lootr intacto). O cooldown de saque do lugar (`expedition.loot_cooldown_hours`) é ignorado e não é marcado.
+- **Limites:** 1 por sessão, cooldown de **6 h** de servidor ligado por JNPC, conta para o teto de eventos.
+- **Diário e radar:** sem aviso no chat; registro `exploration_find` (item, quantidade, estrutura), trechos `event.exploration_find.*` no `jnpc_journal` e uma linha no log do radar.
+- **Config (área `events`):** `exploration_find_enabled`, `exploration_find_chance` (0.06), `exploration_find_cooldown_hours` (6), `exploration_find_radius` (128).
+- **Debug:** `/ish debug event 6 <jogador>` força o achado na próxima conta longe (pula chance, cooldown e teto), com o registro do Diário; responde com a estrutura e o item, ou o motivo de não haver achado.
+
+#### Plano do evento 6 (um commit por etapa; confirmado em 2026-12-11)
+
+1. Registro das decisões (este texto).
+2. Config `events.exploration_find_*`.
+3. O achado na conta longe (`event/ExplorationFind.java`, depois do `FarWork.apply` no `FarClock`): estrutura no raio, chance pelas horas com a semente, sorteio com sorte (até 3 tentativas), uma pilha para a bolsa, filtro do mapa, limites.
+4. Registro `exploration_find`, trechos `event.exploration_find.*` (com `.one`) e linha do radar.
+5. `/ish debug event 6 <jogador>` e `DEBUG_TOOLS.md`.
+6. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
