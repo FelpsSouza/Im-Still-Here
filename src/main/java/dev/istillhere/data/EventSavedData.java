@@ -19,13 +19,15 @@
  *  - a permissão do Acampamento (evento 4) de cada JNPC na sessão longe atual (CampGate): decidida na
  *    saída para longe, para a previsão do fim e o cálculo de verdade darem o mesmo resultado;
  *  - a tempestade dos Contratempos (evento 5) de cada JNPC longe (StormGate): o lugar pode ter tempestade?
- *    qual trovoada já foi sorteada? e a janela gravada, que fica definitiva no cálculo.
+ *    qual trovoada já foi sorteada? e a janela gravada, que fica definitiva no cálculo;
+ *  - a permissão da Ajuda do golem (evento 8) de cada JNPC na sessão longe atual (GolemGate): decidida na
+ *    saída para longe, com a vila perto do trabalho, pelo mesmo motivo do acampamento.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
  *
  * CONEXÕES: lida e mudada pela EventRules (regras comuns), pela SosEvents (Pedido de Socorro) e pela
- * CampEvent (Acampamento) e pela MishapEvents (Contratempos).
+ * CampEvent (Acampamento), pela MishapEvents (Contratempos) e pela GolemHelpEvent (Ajuda do golem).
  */
 package dev.istillhere.data;
 
@@ -72,7 +74,9 @@ public class EventSavedData extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, CampGate.CODEC).lenientOptionalFieldOf("camps", Map.of())
 					.forGetter(data -> Map.copyOf(data.camps)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StormGate.CODEC).lenientOptionalFieldOf("storms", Map.of())
-					.forGetter(data -> Map.copyOf(data.storms))
+					.forGetter(data -> Map.copyOf(data.storms)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, GolemGate.CODEC).lenientOptionalFieldOf("golems", Map.of())
+					.forGetter(data -> Map.copyOf(data.golems))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -103,6 +107,9 @@ public class EventSavedData extends SavedData {
 	/** Tempestade dos Contratempos (evento 5) da sessão longe de cada JNPC, por UUID do jogador. */
 	private final Map<UUID, StormGate> storms = new HashMap<>();
 
+	/** Permissão da Ajuda do golem (evento 8) da sessão longe de cada JNPC, por UUID do jogador. */
+	private final Map<UUID, GolemGate> golems = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -118,10 +125,11 @@ public class EventSavedData extends SavedData {
 	 * @param returning      os lugares de antes lidos
 	 * @param camps          as permissões do acampamento lidas
 	 * @param storms         as tempestades lidas
+	 * @param golems         as permissões da Ajuda do golem lidas
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
 			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning,
-			Map<UUID, CampGate> camps, Map<UUID, StormGate> storms) {
+			Map<UUID, CampGate> camps, Map<UUID, StormGate> storms, Map<UUID, GolemGate> golems) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
@@ -130,6 +138,7 @@ public class EventSavedData extends SavedData {
 		this.returning.putAll(returning);
 		this.camps.putAll(camps);
 		this.storms.putAll(storms);
+		this.golems.putAll(golems);
 	}
 
 	/**
@@ -371,6 +380,38 @@ public class EventSavedData extends SavedData {
 	 */
 	public void removeStorm(UUID jnpc) {
 		if (this.storms.remove(jnpc) != null) {
+			this.setDirty();
+		}
+	}
+
+	/**
+	 * A permissão da Ajuda do golem gravada de um JNPC (de qualquer sessão longe; quem lê confere o farSince).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return a permissão, ou vazio
+	 */
+	public Optional<GolemGate> golem(UUID jnpc) {
+		return Optional.ofNullable(this.golems.get(jnpc));
+	}
+
+	/**
+	 * Grava a permissão da Ajuda do golem de um JNPC (troca a anterior).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @param gate a permissão
+	 */
+	public void putGolem(UUID jnpc, GolemGate gate) {
+		this.golems.put(jnpc, gate);
+		this.setDirty();
+	}
+
+	/**
+	 * Apaga a permissão da Ajuda do golem de um JNPC (a sessão longe foi aplicada).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 */
+	public void removeGolem(UUID jnpc) {
+		if (this.golems.remove(jnpc) != null) {
 			this.setDirty();
 		}
 	}

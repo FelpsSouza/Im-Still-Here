@@ -646,6 +646,10 @@ public final class FarClock {
 		// Fase 6, evento 5: anota se o lugar desta sessão longe pode ter tempestade (e leva o resto de uma
 		// tempestade já começada na mesma sessão). ANTES do simulate: a conta lê a janela gravada.
 		dev.istillhere.event.MishapEvents.rememberStormPlace(player.level().getServer(), player, record, start);
+		// Fase 6, evento 8: decide e grava se pode haver Ajuda do golem nesta sessão longe e qual vila fica perto
+		// do trabalho. ANTES do simulate (a conta lê o que ficou gravado) e com o JNPC ainda no mundo (a vila de
+		// verdade da base só pode ser olhada com a área carregada).
+		dev.istillhere.event.GolemHelpEvent.rememberGate(player.level().getServer(), player, record);
 		Result result = simulate(player, record, MAX_PREDICTION_TICKS, player.level().getOverworldClockTime());
 		// Fase 6, evento 4: grava a permissão do acampamento desta sessão longe (o cálculo de verdade, na volta,
 		// usa a mesma) e a janela prevista (para o radar dizer "acampando" com o JNPC em dados).

@@ -1,0 +1,204 @@
+/*
+ * GolemHelpEvent.java: a Ajuda do golem (Fase 6, evento 8).
+ *
+ * A IDEIA (decisões do usuário, 2026-12-11; PROXIMOS_PASSOS.md, evento 8): longe, trabalhando perto de uma
+ * vila, o JNPC entra numa briga e um golem de ferro da vila vem ajudar: naquela luta ele toma menos dano
+ * (events.golem_help_damage_multiplier, padrão 0,5 = metade). O mod NÃO usa um golem de verdade (longe, a
+ * área nem está carregada): ele supõe que a vila tem um, mesmo que ela esteja destruída.
+ *
+ * O QUE CONTA COMO "PERTO DE UMA VILA":
+ *  - uma estrutura conhecida (catálogo do mundo ou lista do jogador, a mesma busca dos eventos 6 e 7) da
+ *    tag i_still_here:jnpc_golem_villages (padrão: #minecraft:village; vilas de outros mods entram pelo
+ *    datapack), a até events.golem_help_radius blocos (96) do ponto de trabalho. A vila da própria
+ *    expedição também vale;
+ *  - nas tarefas na base (fora da expedição), também a vila "de verdade" para o jogo
+ *    (ServerLevel.isVillage: camas, sino ou locais de trabalho ocupados por aldeões), olhada na saída para
+ *    longe, quando a área ainda está carregada. Pega uma base com aldeões ou uma farm de golem.
+ *
+ * QUANDO: em qualquer luta longe no ponto de trabalho (fora da viagem e da ida ao Baú de Expedição), nunca
+ * contra dragões. Cada luta perto da vila tem events.golem_help_chance (10%); o golem ajuda em UMA luta por
+ * sessão. As regras comuns (teto de eventos, 1 por sessão, cooldown events.golem_help_cooldown_hours) valem
+ * pela EventRules.
+ *
+ * COMO A CONTA FUNCIONA: a ajuda acontece DENTRO do relógio longe (FarClock.simulate), porque muda a vida e,
+ * com ela, a comida e o fim da sessão. A permissão e a vila são decididas na saída para longe e gravadas
+ * (GolemGate, no events.dat); o sorteio de cada luta usa uma semente própria, tirada da semente da sessão
+ * longe. Assim a previsão do fim (na saída) e o cálculo de verdade (na volta) dão o mesmo resultado, e as
+ * outras lutas da sessão continuam as mesmas, com ou sem o evento.
+ *
+ * CONEXÕES: FarClock (predictEnd chama rememberGate antes da conta; simulate usa o Planner; catchUp chama
+ * onApplied), EventRules (regras comuns e registro para o Diário), EventSavedData (GolemGate),
+ * ExplorationFind (busca das estruturas conhecidas e ponto de trabalho) e o comando de teste
+ * /ish debug event 8.
+ */
+package dev.istillhere.event;
+
+import dev.istillhere.IStillHere;
+import dev.istillhere.config.IStillHereConfig;
+import dev.istillhere.data.EventSavedData;
+import dev.istillhere.data.ExpeditionPlace;
+import dev.istillhere.data.ExpeditionState;
+import dev.istillhere.data.GolemGate;
+import dev.istillhere.data.JnpcRecord;
+import dev.istillhere.data.ModAttachments;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.levelgen.structure.Structure;
+
+/**
+ * A Ajuda do golem. Só métodos estáticos (e, na conta longe, o planejador).
+ */
+public final class GolemHelpEvent {
+
+	/** Id do evento (tabela da Fase 6 no PROXIMOS_PASSOS.md); chave do contador, do cooldown e do registro. */
+	public static final String EVENT_ID = "golem_help";
+
+	/**
+	 * TAG de estruturas que contam como vila com golem
+	 * (data/i_still_here/tags/worldgen/structure/jnpc_golem_villages.json). Uma TAG é uma lista com nome,
+	 * editável por datapack sem recompilar o mod; o padrão inclui a tag do jogo #minecraft:village (as cinco
+	 * vilas comuns). Um mod de vilas que não põe as dele em #minecraft:village pode ser somado aqui.
+	 */
+	public static final TagKey<Structure> VILLAGES = TagKey.create(Registries.STRUCTURE,
+			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_golem_villages"));
+
+	/** Só métodos estáticos: ninguém cria um GolemHelpEvent. */
+	private GolemHelpEvent() {
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Permissão e vila da sessão longe
+	// ------------------------------------------------------------------------------------------
+
+	/**
+	 * A permissão da sessão longe da ficha. Se já está gravada (mesmo farSince), devolve a gravada; senão,
+	 * decide agora: as regras comuns com o relógio do COMEÇO da sessão longe (farSince), para o cooldown dar a
+	 * mesma resposta em qualquer hora, e a vila perto do trabalho. Não grava nada (quem grava é
+	 * {@link #rememberGate}).
+	 *
+	 * <p>Quando a gravada falta na volta (não deveria: toda saída para longe passa pelo FarClock.predictEnd),
+	 * a vila "de verdade" só é olhada se a área estiver carregada; senão, só as estruturas conhecidas valem.
+	 *
+	 * @param server o servidor
+	 * @param player o jogador da conta (o JNPC ou o jogador no login): dá a expedição e a lista de lugares
+	 * @param record a ficha do JNPC (com farSince e farPos)
+	 * @return a permissão
+	 */
+	public static GolemGate gate(MinecraftServer server, ServerPlayer player, JnpcRecord record) {
+		Optional<GolemGate> stored = EventSavedData.get(server).golem(record.uuid());
+		if (stored.isPresent() && stored.get().farSince() == record.farSince()) {
+			return stored.get();
+		}
+		// "Forçado" pelo comando de teste antes de a sessão longe começar: vale para esta.
+		boolean forced = stored.isPresent() && stored.get().farSince() == GolemGate.PENDING && stored.get().forced();
+		boolean allowed = EventRules.canStart(server, record, EVENT_ID, IStillHereConfig.EVENTS_GOLEM_HELP_ENABLED.get(), 1,
+				record.farSince());
+		Optional<Identifier> village = Optional.empty();
+		boolean real = false;
+		// A vila só importa se a ajuda pode acontecer (economiza a busca quando o teto já está cheio).
+		if (allowed || forced) {
+			Optional<GlobalPos> work = workPoint(player, record);
+			if (work.isPresent()) {
+				village = knownVillage(player, work.get());
+				real = village.isEmpty() && !onExpedition(player) && isRealVillage(server, work.get());
+			}
+		}
+		return new GolemGate(record.farSince(), allowed, forced, village, real);
+	}
+
+	/**
+	 * Decide e grava a permissão da sessão longe que está começando. Chamado pelo FarClock.predictEnd ANTES
+	 * da conta (a conta lê o que ficou gravado), com o JNPC ainda no mundo e a área do trabalho na base
+	 * carregada (para o teste da vila de verdade).
+	 *
+	 * @param server o servidor
+	 * @param player o JNPC (logo antes de sair do mundo)
+	 * @param record a ficha da sessão longe (com farSince)
+	 */
+	public static void rememberGate(MinecraftServer server, ServerPlayer player, JnpcRecord record) {
+		if (server == null) {
+			return;
+		}
+		GolemGate gate = gate(server, player, record);
+		EventSavedData.get(server).putGolem(record.uuid(), gate);
+		if (gate.hasVillage() && (gate.allowed() || gate.forced())) {
+			IStillHere.LOGGER.debug("Golem help possible for the JNPC of {} near {}", record.name(), villageName(gate));
+		}
+	}
+
+	/**
+	 * O ponto onde o JNPC trabalha longe: o lugar da expedição enquanto ela vai ou trabalha (fase GOING) ou,
+	 * nas outras tarefas e na volta para casa, onde ele saiu do mundo (farPos). É o ponto do Achado
+	 * (ExplorationFind.workPoint), com a diferença da volta: voltando, o JNPC não está mais no lugar.
+	 *
+	 * @param player o jogador (o .dat com a expedição)
+	 * @param record a ficha (farPos)
+	 * @return o ponto, ou vazio
+	 */
+	private static Optional<GlobalPos> workPoint(ServerPlayer player, JnpcRecord record) {
+		return onExpedition(player) ? ExplorationFind.workPoint(player, record) : record.farPos();
+	}
+
+	/**
+	 * @param player o jogador
+	 * @return {@code true} se há uma expedição indo ou trabalhando no lugar (fase GOING)
+	 */
+	private static boolean onExpedition(ServerPlayer player) {
+		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
+		return state.active() && state.phase() == ExpeditionState.Phase.GOING && state.place().isPresent();
+	}
+
+	/**
+	 * A vila conhecida mais perto do ponto de trabalho, dentro do raio: estruturas do catálogo do mundo e da
+	 * lista do jogador (sem repetir) que estão na tag {@link #VILLAGES}. A da própria expedição também vale.
+	 * A mais perto, e não uma sorteada: é a vila de onde o golem viria.
+	 *
+	 * @param player o jogador
+	 * @param work   o ponto de trabalho
+	 * @return o ID da estrutura, ou vazio
+	 */
+	private static Optional<Identifier> knownVillage(ServerPlayer player, GlobalPos work) {
+		ServerLevel level = player.level().getServer().getLevel(work.dimension());
+		if (level == null) {
+			return Optional.empty();
+		}
+		var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		List<ExpeditionPlace> villages = ExplorationFind.knownStructures(player, work, IStillHereConfig.EVENTS_GOLEM_HELP_RADIUS.get(),
+				false, place -> registry.get(place.id()).map(holder -> holder.is(VILLAGES)).orElse(false));
+		return villages.stream()
+				.min(Comparator.comparingDouble(place -> place.pos().pos().distSqr(work.pos())))
+				.map(ExpeditionPlace::id);
+	}
+
+	/**
+	 * Diz se o ponto é uma vila de verdade para o jogo (ServerLevel.isVillage: a até uma "seção" de 16
+	 * blocos de uma seção com cama, sino ou local de trabalho ocupado por aldeão; é o mesmo teste da raid).
+	 * Só com a área carregada: o jogo só acompanha os pontos de aldeões dos chunks carregados.
+	 *
+	 * @param server o servidor
+	 * @param work   o ponto de trabalho
+	 * @return {@code true} se é vila
+	 */
+	private static boolean isRealVillage(MinecraftServer server, GlobalPos work) {
+		ServerLevel level = server.getLevel(work.dimension());
+		return level != null && level.isLoaded(work.pos()) && level.isVillage(work.pos());
+	}
+
+	/**
+	 * Nome da vila para o log e o comando de teste.
+	 *
+	 * @param gate a permissão
+	 * @return o ID da estrutura, "vila de verdade" ou "nenhuma"
+	 */
+	static String villageName(GolemGate gate) {
+		return gate.village().map(Identifier::toString).orElse(gate.realVillage() ? "real village" : "none");
+	}
+}
