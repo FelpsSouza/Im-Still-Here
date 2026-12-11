@@ -684,7 +684,12 @@ public final class FarClock {
 		// As idas ao baú por causa dos drops das lutas (Fase 5, etapa 2) saem do tempo de trabalho.
 		long fightTrips = FarCombat.apply(player, result.fights(), farRecord);
 		// Rendimento da tarefa (etapa 6): valor esperado dos blocos anotados ao sair do mundo.
-		FarWork.Summary work = FarWork.apply(player, farRecord, Math.max(0L, result.taskTicks() - fightTrips));
+		long workTicks = Math.max(0L, result.taskTicks() - fightTrips);
+		FarWork.Summary work = FarWork.apply(player, farRecord, workTicks);
+		// Fase 6, evento 6: o Achado de exploração (uma pilha do baú de uma estrutura conhecida perto do
+		// trabalho). DEPOIS do rendimento, com o mesmo tempo de trabalho; ANTES da marca abaixo, como o
+		// FarWork: tudo que entra na bolsa nesta sessão longe fica no mesmo .dat da marca.
+		dev.istillhere.event.ExplorationFind.Found find = dev.istillhere.event.ExplorationFind.tryFind(player, farRecord, workTicks);
 		player.setData(ModAttachments.FAR_CLOCK_APPLIED, session);
 		// Fase 6, evento 4: o acampamento (se houve) vira evento contado, registro do Diário e linha do radar.
 		dev.istillhere.event.CampEvent.onApplied(player, farRecord, result.camp());

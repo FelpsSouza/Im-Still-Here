@@ -170,6 +170,16 @@ public class ExpeditionCatalog extends SavedData {
 	}
 
 	/**
+	 * Todos os lugares do catálogo, só para leitura (Achado de exploração, Fase 6, evento 6: procura as
+	 * estruturas perto do trabalho longe).
+	 *
+	 * @return a lista (não pode ser mudada)
+	 */
+	public List<ExpeditionPlace> places() {
+		return java.util.Collections.unmodifiableList(this.places);
+	}
+
+	/**
 	 * Quantos lugares o catálogo tem (comando de debug).
 	 *
 	 * @return o tamanho
