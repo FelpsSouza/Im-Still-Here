@@ -46,6 +46,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.saveddata.WeatherData;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Os Contratempos. Só métodos estáticos.
@@ -344,5 +345,190 @@ public final class MishapEvents {
 				gate.snow() ? "nevasca" : "tempestade", minutes));
 		IStillHere.LOGGER.info("Thunderstorm caught the JNPC of {}: sheltered from tick {} to {} ({} min){}", record.name(), start, end,
 				minutes, forced ? " (forced)" : "");
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Tempestade: o planejador usado pelo FarClock e a aplicação na volta
+	// ------------------------------------------------------------------------------------------
+
+	/**
+	 * Cria o planejador da tempestade para uma conta longe, ou {@code null} se esta sessão longe não tem
+	 * tempestade gravada.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha da sessão longe
+	 * @return o planejador, ou {@code null}
+	 */
+	public static @Nullable StormPlan stormPlan(MinecraftServer server, JnpcRecord record) {
+		Optional<StormGate> gate = EventSavedData.get(server).storm(record.uuid())
+				.filter(found -> found.session() == record.createdAtMillis() && found.farSince() == record.farSince())
+				.filter(StormGate::hasWindow);
+		if (gate.isEmpty()) {
+			return null;
+		}
+		// A janela gravada está no relógio do mundo; a conta usa ticks desde o começo da sessão longe.
+		long start = Math.max(0L, gate.get().windowStart() - record.farSince());
+		long end = gate.get().windowEnd() - record.farSince();
+		if (end <= start) {
+			return null;
+		}
+		return new StormPlan(start, end, record.uuid().getLeastSignificantBits() ^ record.farSince() ^ STORM_SEED_SALT,
+				gate.get().snow(), gate.get().forced());
+	}
+
+	/**
+	 * O que a tempestade fez numa conta longe.
+	 *
+	 * @param start  começo, em ticks desde o começo da sessão longe
+	 * @param end    fim no mesmo relógio (cortado onde a conta parou)
+	 * @param fights lutas que aconteceram durante a tempestade
+	 * @param snow   {@code true} se foi uma nevasca
+	 * @param forced {@code true} se veio do comando de teste
+	 */
+	public record Storm(long start, long end, int fights, boolean snow, boolean forced) {
+
+		/** @return minutos abrigado (arredondados para baixo) */
+		public long minutes() {
+			return Math.max(0L, this.end - this.start) / TICKS_PER_MINUTE;
+		}
+	}
+
+	/**
+	 * O planejador da tempestade dentro do FarClock.simulate: diz se um instante da conta é de tempestade, até
+	 * quando, e se uma luta sorteada durante a tempestade acontece mesmo.
+	 *
+	 * <p>DIFERENTE DO ACAMPAMENTO, nada é sorteado aqui: a janela já foi gravada (MishapEvents.tick). O filtro das
+	 * lutas usa uma semente fixa por instante da luta, para a previsão e o cálculo de verdade tirarem as mesmas.
+	 */
+	public static final class StormPlan {
+
+		/** Começo da tempestade em ticks da sessão longe. */
+		private final long start;
+		/** Fim da tempestade no mesmo relógio. */
+		private final long end;
+		/** Semente do filtro das lutas. */
+		private final long seed;
+		/** Se é nevasca. */
+		private final boolean snow;
+		/** Se veio do comando de teste. */
+		private final boolean forced;
+		/** Lutas que aconteceram durante a tempestade. */
+		private int fights;
+		/** Último instante em que o JNPC esteve abrigado (para o resumo; -1 = nunca). */
+		private long lastSheltered = -1L;
+		/** Primeiro instante em que o JNPC esteve abrigado (-1 = nunca). */
+		private long firstSheltered = -1L;
+
+		/**
+		 * @param start  começo em ticks da sessão longe
+		 * @param end    fim em ticks da sessão longe
+		 * @param seed   semente do filtro das lutas
+		 * @param snow   se é nevasca
+		 * @param forced se veio do comando de teste
+		 */
+		StormPlan(long start, long end, long seed, boolean snow, boolean forced) {
+			this.start = start;
+			this.end = end;
+			this.seed = seed;
+			this.snow = snow;
+			this.forced = forced;
+		}
+
+		/**
+		 * @param t ticks desde o começo da sessão longe
+		 * @return {@code true} se a tempestade está acontecendo nesse instante
+		 */
+		public boolean inWindow(long t) {
+			return t >= this.start && t < this.end;
+		}
+
+		/**
+		 * Anota que o JNPC passou um trecho abrigado (de t até t + dt), para o resumo.
+		 *
+		 * @param t  começo do trecho
+		 * @param dt tamanho do trecho
+		 */
+		public void sheltered(long t, long dt) {
+			if (this.firstSheltered < 0L) {
+				this.firstSheltered = t;
+			}
+			this.lastSheltered = Math.max(this.lastSheltered, t + dt);
+		}
+
+		/**
+		 * Quanto falta até a próxima mudança: o começo ou o fim da tempestade.
+		 *
+		 * @param t ticks desde o começo da sessão longe
+		 * @return ticks até a mudança (no mínimo 1), ou Long.MAX_VALUE se a tempestade já passou
+		 */
+		public long untilChange(long t) {
+			if (t < this.start) {
+				return this.start - t;
+			}
+			return t < this.end ? this.end - t : Long.MAX_VALUE;
+		}
+
+		/**
+		 * Uma luta foi sorteada durante a tempestade: ela acontece mesmo? Com
+		 * events.mishap_storm_fight_multiplier de 0,5, metade (em média): tirar lutas ao acaso de um sorteio é o
+		 * mesmo que sorteá-las com a frequência multiplicada (como no Acampamento).
+		 *
+		 * @param t o instante da luta (dá a semente: a mesma luta tem sempre o mesmo resultado)
+		 * @return {@code true} se a luta acontece
+		 */
+		public boolean keepsFight(long t) {
+			boolean kept = RandomSource.create(this.seed ^ (t * 0x9E37_79B9_7F4A_7C15L)).nextDouble()
+					< IStillHereConfig.EVENTS_MISHAP_STORM_FIGHT_MULTIPLIER.get();
+			if (kept) {
+				this.fights++;
+			}
+			return kept;
+		}
+
+		/**
+		 * O resumo da tempestade nesta conta, se o JNPC chegou a ficar abrigado.
+		 *
+		 * @return o resumo, ou {@code null}
+		 */
+		public @Nullable Storm summary() {
+			if (this.firstSheltered < 0L) {
+				return null;
+			}
+			return new Storm(this.firstSheltered, this.lastSheltered, this.fights, this.snow, this.forced);
+		}
+	}
+
+	/**
+	 * Depois da conta longe aplicada (FarClock.catchUp): o registro do Diário (uma vez por tempestade, mesmo se
+	 * ela caiu em duas sessões longe) e a linha do radar. O teto e o cooldown já foram gravados quando a
+	 * tempestade começou (startStorm).
+	 *
+	 * @param player    quem recebeu a conta (o JNPC que voltou ou o jogador que entrou): dá o lugar da expedição
+	 * @param farRecord a ficha da sessão longe aplicada
+	 * @param storm     a tempestade da conta, ou {@code null}
+	 */
+	public static void onStormApplied(ServerPlayer player, JnpcRecord farRecord, @Nullable Storm storm) {
+		MinecraftServer server = player.level().getServer();
+		if (server == null || storm == null) {
+			return;
+		}
+		EventSavedData data = EventSavedData.get(server);
+		Optional<StormGate> gate = data.storm(farRecord.uuid()).filter(found -> found.session() == farRecord.createdAtMillis());
+		ActivityLog.add(farRecord.uuid(), "storm-applied:" + farRecord.farSince(), String.format(Locale.ROOT,
+				"%s: %d min abrigado, %d luta(s)", storm.snow() ? "nevasca" : "tempestade", storm.minutes(), storm.fights()));
+		IStillHere.LOGGER.info("Storm of the JNPC of {}: {} min sheltered, {} fight(s){}", farRecord.name(), storm.minutes(), storm.fights(),
+				storm.forced() ? " (forced)" : "");
+		if (gate.isPresent() && gate.get().recorded()) {
+			return; // a mesma tempestade, numa segunda sessão longe: o Diário já a conta
+		}
+		gate.ifPresent(found -> data.putStorm(farRecord.uuid(), found.asRecorded()));
+		// Minutos da tempestade inteira (a janela gravada), não só da parte desta conta.
+		long minutes = gate.map(found -> (found.windowEnd() - Math.max(found.windowStart(), found.arrivalTick())) / TICKS_PER_MINUTE)
+				.orElse(storm.minutes());
+		// Como no Acampamento: o andamento lido direto (no login ele pode já ter mudado de fase).
+		Optional<ExpeditionPlace> place = player.getData(dev.istillhere.data.ModAttachments.EXPEDITION_STATE).place();
+		String detail = "minutes=" + minutes + " fights=" + storm.fights() + " snow=" + storm.snow()
+				+ place.map(known -> " place_kind=" + known.kind() + " place_id=" + known.id()).orElse("");
+		EventRules.addRecord(server, farRecord.uuid(), farRecord.createdAtMillis(), STORM_ID, storm.fights() > 0 ? "attacked" : "sheltered", detail);
 	}
 }

@@ -34,6 +34,12 @@
  * mais rápido e mais barata (events.camp_heal_interval_ticks, events.camp_heal_cost_factor), mesmo com a
  * fome abaixo de 18 e com a regeneração natural desligada. Como é sorteado aqui dentro, entra na previsão.
  *
+ * TEMPESTADE (Fase 6, evento 5; MishapEvents): a janela gravada quando uma trovoada real pegou o JNPC no lugar
+ * da expedição (StormGate). Nela o JNPC fica abrigado: não trabalha (a expedição termina mais tarde), não gasta
+ * a fome da atividade, a vida volta pela regra normal e só parte das lutas sorteadas acontece
+ * (events.mishap_storm_fight_multiplier). Nunca junto com o acampamento: acampado, a tempestade não conta; e o
+ * sorteio da noite do acampamento espera a tempestade acabar.
+ *
  * O que fica DE FORA de propósito: efeitos de comer (ex.: o veneno do baiacu, o teleporte da fruta do
  * coro). O cálculo só soma fome e saturação, para nada acontecer "no vazio" fora do mundo.
  *
@@ -140,10 +146,12 @@ public final class FarClock {
 	 *                       modo bolsa cheia); o FarWork transforma isso em rendimento (etapa 6)
 	 * @param end            se e como a sessão acabou
 	 * @param camp           o acampamento (Fase 6, evento 4), ou {@code null} se o JNPC não acampou
+	 * @param storm          a tempestade (Fase 6, evento 5), ou {@code null} se o JNPC não ficou abrigado
 	 */
 	public record Result(long simulatedTicks, int food, float saturation, float exhaustion, int tickTimer, float health,
 			double starvingTicks, double fullBagTicks, Map<Integer, Integer> eaten, FarCombat.Summary fights, long taskTicks, End end,
-			dev.istillhere.event.CampEvent.@org.jetbrains.annotations.Nullable Camp camp) {
+			dev.istillhere.event.CampEvent.@org.jetbrains.annotations.Nullable Camp camp,
+			dev.istillhere.event.MishapEvents.@org.jetbrains.annotations.Nullable Storm storm) {
 
 		/** @return quantas unidades de comida foram comidas ao todo */
 		public int totalEaten() {
@@ -276,6 +284,9 @@ public final class FarClock {
 		// expedição no lugar, ou numa dimensão sem dia e noite). Ver CampEvent.
 		dev.istillhere.event.CampEvent.Planner camp = idle ? null
 				: dev.istillhere.event.CampEvent.planner(player, record, clockAtStart, workLimit != Long.MAX_VALUE);
+		// Fase 6, evento 5: a tempestade gravada desta sessão longe (null = nenhuma). Ver MishapEvents.
+		dev.istillhere.event.MishapEvents.StormPlan storm = idle ? null
+				: dev.istillhere.event.MishapEvents.stormPlan(player.level().getServer(), record);
 		double campHealCost = IStillHereConfig.EVENTS_CAMP_HEAL_COST_FACTOR.get();
 		int campHealInterval = IStillHereConfig.EVENTS_CAMP_HEAL_INTERVAL_TICKS.get();
 		long limit = Math.min(ticks, inactivityAt);
@@ -313,6 +324,14 @@ public final class FarClock {
 			if (t >= nextFight) {
 				// Fase 6, evento 4: no acampamento, só parte das lutas sorteadas acontece (as outras são puladas).
 				if (camp != null && camp.camping(t) && !camp.keepsFight()) {
+					nextFight = fights.nextFight(t);
+					continue;
+				}
+				// Fase 6, evento 5: abrigado da tempestade, também só parte das lutas acontece. Mesma condição do
+				// trecho de trabalho abaixo (fora da viagem, do modo bolsa cheia e do acampamento).
+				boolean inStorm = storm != null && storm.inWindow(t) && t >= travelTicks && fullBagTicks < 0.0 && starvingTicks < 0.0
+						&& (camp == null || !camp.camping(t));
+				if (inStorm && !storm.keepsFight(t)) {
 					nextFight = fights.nextFight(t);
 					continue;
 				}
@@ -376,12 +395,17 @@ public final class FarClock {
 			// Fase 6, evento 4: o acampamento só começa trabalhando no lugar (fora da viagem e do modo bolsa
 			// cheia). tryStart sorteia a noite quando ela começa; camping diz se este trecho é de descanso.
 			boolean campEligible = camp != null && !traveling && !fullBag;
-			if (campEligible) {
+			// Fase 6, evento 5: na janela da tempestade (e fora de um acampamento já começado), o JNPC está abrigado.
+			boolean storming = storm != null && !traveling && !fullBag && storm.inWindow(t) && (camp == null || !camp.camping(t));
+			if (campEligible && !storming) {
+				// O sorteio da noite do acampamento espera a tempestade acabar (a noite ainda não sorteada é
+				// sorteada no primeiro trecho depois dela).
 				camp.tryStart(t, cheapest(foods) != null);
 			}
 			boolean camping = campEligible && camp.camping(t);
-			// Acampado, o JNPC está parado: não gasta a fome da atividade (só a da cura, abaixo).
-			double rate = camping ? 0.0 : traveling || fullBag ? walkRate : Math.max(0.0, taskRate);
+			// Acampado ou abrigado da tempestade, o JNPC está parado: não gasta a fome da atividade (acampado,
+			// só a da cura, abaixo).
+			double rate = camping || storming ? 0.0 : traveling || fullBag ? walkRate : Math.max(0.0, taskRate);
 			long dt = traveling ? Math.min(left, travelTicks - t) : left;
 			if (rate > 0.0) {
 				dt = Math.min(dt, (long) Math.ceil(Math.max(0.0F, EXHAUSTION_DROP - exhaustion) / rate) + 1L);
@@ -409,10 +433,13 @@ public final class FarClock {
 				dt = Math.min(dt, (long) Math.ceil(fullBagEnd - fullBagTicks));
 			}
 			dt = Math.min(dt, nextFight - t);
-			if (campEligible) {
+			if (campEligible && !storming) {
 				dt = Math.min(dt, camp.untilChange(t)); // não pular o anoitecer nem o fim do acampamento
 			}
-			if (!traveling && !fullBag && !camping && workLimit != Long.MAX_VALUE) {
+			if (storm != null && !traveling && !fullBag && !camping) {
+				dt = Math.min(dt, storm.untilChange(t)); // não pular o começo nem o fim da tempestade
+			}
+			if (!traveling && !fullBag && !camping && !storming && workLimit != Long.MAX_VALUE) {
 				dt = Math.min(dt, workLimit - taskTicks); // para exatamente no fim do trabalho da expedição
 			}
 			dt = Math.max(1L, dt);
@@ -424,6 +451,8 @@ public final class FarClock {
 				// viagem: só a fome de andar, nada rende
 			} else if (camping) {
 				// acampamento: descanso, nada rende (a expedição termina mais tarde)
+			} else if (storming) {
+				storm.sheltered(t, dt); // tempestade: abrigado, nada rende (a expedição termina mais tarde)
 			} else if (fullBag) {
 				fullBagTicks += dt;
 			} else if (rate > 0.0) {
@@ -461,7 +490,8 @@ public final class FarClock {
 		}
 		long simulated = Math.min(t, ticks);
 		return new Result(simulated, food, saturation, exhaustion, tickTimer, health, starvingTicks, fullBagTicks, eaten,
-				tally.summary(fights), taskTicks, end, camp == null ? null : camp.summary(simulated));
+				tally.summary(fights), taskTicks, end, camp == null ? null : camp.summary(simulated),
+				storm == null ? null : storm.summary());
 	}
 
 	/**
@@ -650,6 +680,8 @@ public final class FarClock {
 		player.setData(ModAttachments.FAR_CLOCK_APPLIED, session);
 		// Fase 6, evento 4: o acampamento (se houve) vira evento contado, registro do Diário e linha do radar.
 		dev.istillhere.event.CampEvent.onApplied(player, farRecord, result.camp());
+		// Fase 6, evento 5: a tempestade (se o JNPC ficou abrigado) vira registro do Diário e linha do radar.
+		dev.istillhere.event.MishapEvents.onStormApplied(player, farRecord, result.storm());
 		// Diário de Expedição (Fase 6, evento 2): o tempo como "só dados", a comida comida e as lutas. Depois
 		// da marca acima, no mesmo .dat: uma sessão longe aplicada duas vezes seria contada duas vezes, mas a
 		// marca impede a segunda aplicação (o "return" lá em cima).
