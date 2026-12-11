@@ -17,13 +17,15 @@
  *  - o "lugar de antes" dos JNPCs que apareceram num pedido da situação B (SosEvent.Restore): ao sair do
  *    mundo de novo, eles voltam a ser dados ali (ver SosEvents.restoreFor);
  *  - a permissão do Acampamento (evento 4) de cada JNPC na sessão longe atual (CampGate): decidida na
- *    saída para longe, para a previsão do fim e o cálculo de verdade darem o mesmo resultado.
+ *    saída para longe, para a previsão do fim e o cálculo de verdade darem o mesmo resultado;
+ *  - a tempestade dos Contratempos (evento 5) de cada JNPC longe (StormGate): o lugar pode ter tempestade?
+ *    qual trovoada já foi sorteada? e a janela gravada, que fica definitiva no cálculo.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
  *
  * CONEXÕES: lida e mudada pela EventRules (regras comuns), pela SosEvents (Pedido de Socorro) e pela
- * CampEvent (Acampamento).
+ * CampEvent (Acampamento) e pela MishapEvents (Contratempos).
  */
 package dev.istillhere.data;
 
@@ -68,7 +70,9 @@ public class EventSavedData extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, SosEvent.Restore.CODEC).lenientOptionalFieldOf("returning", Map.of())
 					.forGetter(data -> Map.copyOf(data.returning)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, CampGate.CODEC).lenientOptionalFieldOf("camps", Map.of())
-					.forGetter(data -> Map.copyOf(data.camps))
+					.forGetter(data -> Map.copyOf(data.camps)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StormGate.CODEC).lenientOptionalFieldOf("storms", Map.of())
+					.forGetter(data -> Map.copyOf(data.storms))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -96,6 +100,9 @@ public class EventSavedData extends SavedData {
 	/** Permissão do acampamento (evento 4) da sessão longe de cada JNPC, por UUID do jogador. */
 	private final Map<UUID, CampGate> camps = new HashMap<>();
 
+	/** Tempestade dos Contratempos (evento 5) da sessão longe de cada JNPC, por UUID do jogador. */
+	private final Map<UUID, StormGate> storms = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -110,10 +117,11 @@ public class EventSavedData extends SavedData {
 	 * @param alertKits      os kits de aviso lidos
 	 * @param returning      os lugares de antes lidos
 	 * @param camps          as permissões do acampamento lidas
+	 * @param storms         as tempestades lidas
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
 			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning,
-			Map<UUID, CampGate> camps) {
+			Map<UUID, CampGate> camps, Map<UUID, StormGate> storms) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
@@ -121,6 +129,7 @@ public class EventSavedData extends SavedData {
 		this.alertKits.putAll(alertKits);
 		this.returning.putAll(returning);
 		this.camps.putAll(camps);
+		this.storms.putAll(storms);
 	}
 
 	/**
@@ -320,6 +329,48 @@ public class EventSavedData extends SavedData {
 	 */
 	public void removeCamp(UUID jnpc) {
 		if (this.camps.remove(jnpc) != null) {
+			this.setDirty();
+		}
+	}
+
+	/**
+	 * A tempestade gravada de um JNPC (de qualquer sessão longe; quem lê confere a sessão e o farSince).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @return a tempestade, ou vazio
+	 */
+	public Optional<StormGate> storm(UUID jnpc) {
+		return Optional.ofNullable(this.storms.get(jnpc));
+	}
+
+	/**
+	 * Todas as tempestades gravadas, para a conferência do clima a cada segundo (cópia: pode ser mudada
+	 * durante a volta).
+	 *
+	 * @return cópia do mapa UUID → tempestade
+	 */
+	public Map<UUID, StormGate> storms() {
+		return Map.copyOf(this.storms);
+	}
+
+	/**
+	 * Grava a tempestade de um JNPC (troca a anterior).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 * @param gate a tempestade
+	 */
+	public void putStorm(UUID jnpc, StormGate gate) {
+		this.storms.put(jnpc, gate);
+		this.setDirty();
+	}
+
+	/**
+	 * Apaga a tempestade de um JNPC (sessão acabou ou o lugar não pode ter tempestade).
+	 *
+	 * @param jnpc o UUID do jogador do JNPC
+	 */
+	public void removeStorm(UUID jnpc) {
+		if (this.storms.remove(jnpc) != null) {
 			this.setDirty();
 		}
 	}

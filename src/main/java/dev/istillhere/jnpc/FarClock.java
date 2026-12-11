@@ -605,6 +605,9 @@ public final class FarClock {
 	 * @return relógio do mundo do fim previsto, ou 0 se não acaba em {@link #MAX_PREDICTION_TICKS}
 	 */
 	public static long predictEnd(ServerPlayer player, JnpcRecord record, long start) {
+		// Fase 6, evento 5: anota se o lugar desta sessão longe pode ter tempestade (e leva o resto de uma
+		// tempestade já começada na mesma sessão). ANTES do simulate: a conta lê a janela gravada.
+		dev.istillhere.event.MishapEvents.rememberStormPlace(player.level().getServer(), player, record, start);
 		Result result = simulate(player, record, MAX_PREDICTION_TICKS, player.level().getOverworldClockTime());
 		// Fase 6, evento 4: grava a permissão do acampamento desta sessão longe (o cálculo de verdade, na volta,
 		// usa a mesma) e a janela prevista (para o radar dizer "acampando" com o JNPC em dados).

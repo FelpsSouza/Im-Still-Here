@@ -445,6 +445,8 @@ public final class JnpcManager {
 			processQueue(server);
 			// Fase 6, evento 1: andamento dos Pedidos de Socorro (expiração, revelação, avisos, fim).
 			dev.istillhere.event.SosEvents.tick(server);
+			// Fase 6, evento 5: o clima de verdade (trovoada) para a tempestade dos JNPCs longe na expedição.
+			dev.istillhere.event.MishapEvents.tick(server);
 		}
 		if (PENDING.isEmpty()) {
 			return;
