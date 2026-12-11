@@ -40,6 +40,11 @@
  * (events.mishap_storm_fight_multiplier). Nunca junto com o acampamento: acampado, a tempestade não conta; e o
  * sorteio da noite do acampamento espera a tempestade acabar.
  *
+ * AJUDA DO GOLEM (Fase 6, evento 8; GolemHelpEvent): perto de uma vila (decidida na saída para longe e gravada
+ * no GolemGate), cada luta no ponto de trabalho (fora da viagem, nunca contra dragão) pode ter um golem de ferro
+ * ajudando: só uma por sessão, com o dano multiplicado por events.golem_help_damage_multiplier. Muda a vida e a
+ * comida, por isso fica aqui dentro e entra na previsão do fim.
+ *
  * O que fica DE FORA de propósito: efeitos de comer (ex.: o veneno do baiacu, o teleporte da fruta do
  * coro). O cálculo só soma fome e saturação, para nada acontecer "no vazio" fora do mundo.
  *
@@ -147,11 +152,13 @@ public final class FarClock {
 	 * @param end            se e como a sessão acabou
 	 * @param camp           o acampamento (Fase 6, evento 4), ou {@code null} se o JNPC não acampou
 	 * @param storm          a tempestade (Fase 6, evento 5), ou {@code null} se o JNPC não ficou abrigado
+	 * @param golem          a Ajuda do golem (Fase 6, evento 8), ou {@code null} se nenhum golem ajudou
 	 */
 	public record Result(long simulatedTicks, int food, float saturation, float exhaustion, int tickTimer, float health,
 			double starvingTicks, double fullBagTicks, Map<Integer, Integer> eaten, FarCombat.Summary fights, long taskTicks, End end,
 			dev.istillhere.event.CampEvent.@org.jetbrains.annotations.Nullable Camp camp,
-			dev.istillhere.event.MishapEvents.@org.jetbrains.annotations.Nullable Storm storm) {
+			dev.istillhere.event.MishapEvents.@org.jetbrains.annotations.Nullable Storm storm,
+			dev.istillhere.event.GolemHelpEvent.@org.jetbrains.annotations.Nullable Help golem) {
 
 		/** @return quantas unidades de comida foram comidas ao todo */
 		public int totalEaten() {
@@ -287,6 +294,10 @@ public final class FarClock {
 		// Fase 6, evento 5: a tempestade gravada desta sessão longe (null = nenhuma). Ver MishapEvents.
 		dev.istillhere.event.MishapEvents.StormPlan storm = idle ? null
 				: dev.istillhere.event.MishapEvents.stormPlan(player.level().getServer(), record);
+		// Fase 6, evento 8: a Ajuda do golem (null = nesta sessão longe não pode haver: sem permissão ou sem
+		// vila perto do trabalho). Ver GolemHelpEvent.
+		dev.istillhere.event.GolemHelpEvent.Planner golem = idle ? null
+				: dev.istillhere.event.GolemHelpEvent.planner(player, record);
 		double campHealCost = IStillHereConfig.EVENTS_CAMP_HEAL_COST_FACTOR.get();
 		int campHealInterval = IStillHereConfig.EVENTS_CAMP_HEAL_INTERVAL_TICKS.get();
 		long limit = Math.min(ticks, inactivityAt);
@@ -336,7 +347,11 @@ public final class FarClock {
 					continue;
 				}
 				FarCombat.Fight fight = fights.fight(t, tally);
-				health -= (float) (fight.damage() * damageFactor);
+				// Fase 6, evento 8: perto de uma vila, um golem pode entrar nesta luta (menos dano). Só no ponto de
+				// trabalho (depois da viagem) e nunca contra dragão; o planejador sorteia e guarda a luta.
+				double golemFactor = golem == null || t < travelTicks || fights.lastFightWasDragon() ? 1.0
+						: golem.onFight(t, fight.foe().id(), (float) (fight.damage() * damageFactor));
+				health -= (float) (fight.damage() * damageFactor * golemFactor);
 				exhaustion = Math.min(MAX_EXHAUSTION, exhaustion + fight.foe().exhaustion());
 				float[] drained = drain(exhaustion, saturation, food, floor, peaceful);
 				exhaustion = drained[0];
@@ -348,6 +363,9 @@ public final class FarClock {
 					tally.killer = fight.foe().id();
 					// Morreu nesta luta: o monstro não foi derrotado (sem despojos nem XP dele).
 					tally.loseLastFight();
+					if (golem != null) {
+						golem.onDeath(t); // morreu na luta com o golem: a ajuda não conta (nem gasta o limite)
+					}
 					end = End.DEATH;
 					break;
 				}
@@ -499,7 +517,7 @@ public final class FarClock {
 		long simulated = Math.min(t, ticks);
 		return new Result(simulated, food, saturation, exhaustion, tickTimer, health, starvingTicks, fullBagTicks, eaten,
 				tally.summary(fights), taskTicks, end, camp == null ? null : camp.summary(simulated),
-				storm == null ? null : storm.summary());
+				storm == null ? null : storm.summary(), golem == null ? null : golem.summary(simulated));
 	}
 
 	/**

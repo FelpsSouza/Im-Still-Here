@@ -51,6 +51,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 /**
@@ -69,6 +71,13 @@ public final class GolemHelpEvent {
 	 */
 	public static final TagKey<Structure> VILLAGES = TagKey.create(Registries.STRUCTURE,
 			Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_golem_villages"));
+
+	/**
+	 * "Sal" da semente da Ajuda do golem: um número qualquer misturado à semente da sessão longe, para este
+	 * sorteio não repetir o das lutas (FarCombat), do acampamento e dos outros eventos, que partem da mesma
+	 * semente.
+	 */
+	private static final long SEED_SALT = 0x474F4C454DL; // "GOLEM" em ASCII
 
 	/** Só métodos estáticos: ninguém cria um GolemHelpEvent. */
 	private GolemHelpEvent() {
@@ -200,5 +209,129 @@ public final class GolemHelpEvent {
 	 */
 	static String villageName(GolemGate gate) {
 		return gate.village().map(Identifier::toString).orElse(gate.realVillage() ? "real village" : "none");
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// O planejador usado pelo FarClock
+	// ------------------------------------------------------------------------------------------
+
+	/**
+	 * Cria o planejador da Ajuda do golem para uma conta longe, ou {@code null} se nesta sessão longe não pode
+	 * haver ajuda (sem permissão das regras comuns, nem forçada, ou sem vila perto do trabalho).
+	 *
+	 * @param player o jogador da conta (o JNPC, ou o jogador no login)
+	 * @param record a ficha do JNPC (sessão longe)
+	 * @return o planejador, ou {@code null}
+	 */
+	public static @Nullable Planner planner(ServerPlayer player, JnpcRecord record) {
+		MinecraftServer server = player.level().getServer();
+		if (server == null) {
+			return null;
+		}
+		GolemGate gate = gate(server, player, record);
+		if ((!gate.allowed() && !gate.forced()) || !gate.hasVillage()) {
+			return null;
+		}
+		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
+		return new Planner(gate, seed);
+	}
+
+	/**
+	 * O resumo de uma ajuda calculada (prevista ou de verdade).
+	 *
+	 * @param at          quando foi a luta, em ticks desde o começo da sessão longe
+	 * @param foe         o tipo do monstro da luta
+	 * @param avoided     quanto dano o golem evitou (o que o JNPC deixou de tomar)
+	 * @param village     o ID da estrutura de vila (vazio na vila de verdade da base)
+	 * @param realVillage {@code true} se foi a vila de verdade da base (ServerLevel.isVillage)
+	 * @param forced      {@code true} se veio do comando de teste
+	 */
+	public record Help(long at, Identifier foe, float avoided, Optional<Identifier> village, boolean realVillage, boolean forced) {
+	}
+
+	/**
+	 * O planejador da Ajuda do golem de UMA conta longe: a cada luta no ponto de trabalho, sorteia se o golem
+	 * entra e, na primeira vez que entra, guarda a luta. Criado por {@link #planner}; usado só dentro do
+	 * FarClock.simulate.
+	 *
+	 * <p>ORDEM DE USO no laço do FarClock: depois de sortear a luta (FarCombat.Plan.fight), {@link #onFight}
+	 * diz por quanto o dano é multiplicado; se a vida acabou nessa mesma luta, {@link #onDeath} desfaz a ajuda.
+	 */
+	public static final class Planner {
+
+		/** A permissão e a vila desta sessão longe. */
+		private final GolemGate gate;
+		/** Sorteio de cada luta (semente própria, ver SEED_SALT). */
+		private final RandomSource random;
+		/** Quando o golem ajudou, em ticks da sessão longe (-1 = ainda não ajudou). */
+		private long at = -1L;
+		/** O monstro da luta com o golem. */
+		private @Nullable Identifier foe;
+		/** Dano evitado na luta com o golem. */
+		private float avoided;
+		/** Depois de uma morte, nada mais é sorteado (a conta já parou, mas por segurança). */
+		private boolean over;
+
+		/**
+		 * @param gate a permissão e a vila
+		 * @param seed semente da sessão longe com o sal da Ajuda do golem
+		 */
+		Planner(GolemGate gate, long seed) {
+			this.gate = gate;
+			this.random = RandomSource.create(seed);
+		}
+
+		/**
+		 * Uma luta foi sorteada no ponto de trabalho: o golem entra nela? Só na primeira vez que o sorteio dá
+		 * certo (events.golem_help_chance; forçada pelo comando de teste, na primeira luta). Todo chamado
+		 * sorteia um número, mesmo depois da ajuda, para a sequência não depender de quando ela aconteceu.
+		 *
+		 * @param t      tick da luta, desde o começo da sessão longe
+		 * @param foeId  o tipo do monstro
+		 * @param damage o dano que o JNPC tomaria sem o golem (já com o bônus do Pedido de Socorro)
+		 * @return o multiplicador do dano desta luta (1 = sem golem)
+		 */
+		public double onFight(long t, Identifier foeId, float damage) {
+			double roll = this.random.nextDouble();
+			if (this.at >= 0L || this.over) {
+				return 1.0;
+			}
+			if (!this.gate.forced() && roll >= IStillHereConfig.EVENTS_GOLEM_HELP_CHANCE.get()) {
+				return 1.0;
+			}
+			double multiplier = IStillHereConfig.EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER.get();
+			this.at = t;
+			this.foe = foeId;
+			this.avoided = (float) (damage * (1.0 - multiplier));
+			return multiplier;
+		}
+
+		/**
+		 * A vida do JNPC acabou numa luta. Se foi a luta com o golem, a ajuda não conta (decisão do usuário: o
+		 * evento não fica registrado nem gasta o limite); a morte segue as regras normais.
+		 *
+		 * @param t tick da luta em que ele morreu
+		 */
+		public void onDeath(long t) {
+			this.over = true;
+			if (this.at == t) {
+				this.at = -1L;
+				this.foe = null;
+				this.avoided = 0.0F;
+			}
+		}
+
+		/**
+		 * O resumo da ajuda, se houve uma.
+		 *
+		 * @param simulated até onde a conta foi
+		 * @return o resumo, ou {@code null} se nenhum golem ajudou
+		 */
+		public @Nullable Help summary(long simulated) {
+			if (this.at < 0L || this.at > simulated || this.foe == null) {
+				return null;
+			}
+			return new Help(this.at, this.foe, this.avoided, this.gate.village(), this.gate.realVillage(), this.gate.forced());
+		}
 	}
 }

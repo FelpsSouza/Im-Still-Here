@@ -415,6 +415,16 @@ public final class FarCombat {
 		long invaderCooldown;
 		/** Tick do último invasor (bem no passado = nenhum ainda; sem passar do limite na subtração). */
 		long lastInvader = Long.MIN_VALUE / 2;
+		/**
+		 * A última luta sorteada por {@link #fight} foi contra um dragão? (Fase 6, evento 8: o golem da vila
+		 * nunca ajuda contra dragões.)
+		 */
+		private boolean lastWasDragon;
+
+		/** @return {@code true} se a última luta sorteada foi contra um dragão */
+		public boolean lastFightWasDragon() {
+			return this.lastWasDragon;
+		}
 
 		/**
 		 * @param foes         os monstros (corpo a corpo)
@@ -585,7 +595,8 @@ public final class FarCombat {
 			boolean night = this.isNight(t);
 			// Área de dragão: a parte das lutas que é contra dragão (taxa do dragão / taxa total da hora).
 			double rate = night ? this.rateNight : this.rateDay;
-			if (this.dragonRate > 0.0 && this.random.nextDouble() * rate < this.dragonRate) {
+			this.lastWasDragon = this.dragonRate > 0.0 && this.random.nextDouble() * rate < this.dragonRate;
+			if (this.lastWasDragon) {
 				return this.dragonFight(tally);
 			}
 			double total = 0.0;
