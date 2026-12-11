@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-10. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; próximo: evento 5, Contratempos), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; evento 5, Contratempos, concluído em 2026-12-11; próximo: evento 6, Achado de exploração), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -18,7 +18,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 2 | Diário de Expedição (registro gravado da sessão e da última expedição, árvore pela metade, aventura) | `journal` | No login | Média-alta | ✅ (2026-12-10) |
 | 3 | Mapa do tesouro | `treasure_map` | Longe | Média | ✅ (2026-12-10) |
 | 4 | Acampamento | `camp` | Longe | Média-baixa | ✅ (2026-12-10) |
-| 5 | Contratempos (tempestade e se perder) | `mishap` | Longe e na viagem | Média-baixa | ⬜ |
+| 5 | Contratempos (tempestade e se perder) | `mishap_storm`, `mishap_lost` | Longe e na viagem | Média-baixa | ✅ (2026-12-11) |
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ⬜ |
 | 7 | Escavação | `excavation` | Longe | Baixa | ⬜ |
 | 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ⬜ |
@@ -309,6 +309,30 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 6. Trechos do Diário e campo do radar.
 7. `/ish debug event 5 <jogador> <tempestade|perder>`.
 8. Testes e fechamento.
+
+#### Fechamento do evento 5 (2026-12-11)
+
+**Feito** (commits do branch `neoforge-fase6`, de `13f6167` a este fechamento): config `events.mishap_*`; se perder sorteado na partida (`JnpcManager.startTrip` → `MishapEvents.rollLost`); observação da trovoada real (`MishapEvents.tick`) com a janela gravada no `events.dat` (`StormGate`); a janela no `FarClock.simulate` (sem trabalho, sem fome da atividade, lutas × 0,5, acampamento esperando) e a aplicação na volta (`MishapEvents.onStormApplied`); tag de estrutura `jnpc_storm_sheltered`; trechos do Diário (`event.mishap_storm.*`, `event.mishap_lost.*`); campo do radar; `/ish debug event 5 <jogador> <tempestade|perder>`.
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Tag `jnpc_storm_sheltered`** (pedido do usuário): minas abandonadas, cidade antiga, fortaleza e câmaras de provação; nelas não há tempestade.
+- **Fim previsto empurrado:** com o JNPC longe não há entidade para refazer a previsão inteira; gravar a tempestade soma a duração dela ao fim previsto (uma diferença só causa uma volta a mais ao mundo, que refaz a conta).
+- **Diário uma vez por tempestade**, mesmo que ela se divida entre duas sessões longe.
+- **Nomes dos trechos:** `event.mishap_storm.sheltered`/`.attacked` (e as versões `_snow`, "nevasca") e `event.mishap_lost.lost`, `.lost_unknown`, `.lost_home`.
+- **Comando "perder" aceita o jogador online** (sem JNPC ainda): vale para a viagem que começa no logout (correção achada no teste).
+- **Radar "perdido no caminho"** também com o JNPC viajando (correção achada no teste).
+
+**Achado no teste (fora do evento, corrigido):** quando o JNPC voltava exatamente no tick do fim previsto, a conta saía do laço com o trabalho da expedição no limite, mas sem marcar o fim; a expedição ficava "em andamento" e o JNPC voltava para longe sem fim previsto, preso como dados até o login. Agora o fim da expedição é marcado nesse caso (`FarClock.simulate`).
+
+**Testado no jogo (2026-12-10 e 2026-12-11, mundo natural, expedição às planícies):**
+- **Se perder pela chance** (em 1): +120 s na ida (piso de 2 min); trecho do Diário lido no livro.
+- **Se perder forçado** com o jogador online: "+120 s of travel (forced)"; radar "perdido no caminho" durante a viagem.
+- **Trovoada real** (`/weather thunder 300s`) durante a viagem de ida: janela de 3 min começando na chegada; `/weather clear` não a encurtou; radar "tempestade"; fim previsto com os minutos da tempestade; na volta, "3 min sheltered, 0 fight(s)" e o trecho do Diário.
+- **Tempestade forçada** (5 min) durante a viagem: aplicada na volta e contada no Diário.
+- **Fim da expedição** com a correção: "session ended: EXPEDITION_DONE" e volta para casa.
+- **Bioma seco:** na expedição ao deserto, a tempestade forçada é recusada.
+
+**Não testados:** luta durante a tempestade (nenhuma sorteada nas planícies; o trecho "com ataque" não foi visto); nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade (o mesmo caminho do `/weather clear`, que foi testado); cooldown e limite de cada tipo numa segunda sessão; se perder nas terras desconhecidas (× 3) e na volta para casa comum (trecho `_home`); tempestade e acampamento na mesma noite.
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

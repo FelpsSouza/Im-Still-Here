@@ -69,6 +69,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. Acampamento (evento 4): `event.camp.rested`, `event.camp.attacked` (com `{place}`, `{minutes}`, `{hearts}`) e as versões `_full` (sem vida recuperada). O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
 | `resources/data/i_still_here/loot_table/events/treasure_map.json` | **Mapa do tesouro** (Fase 6, evento 3, tipo `chest`): um mapa vazio com a função do jogo `minecraft:exploration_map` (tesouro enterrado, X vermelho, `search_radius` 50 chunks) e o nome "Mapa do tesouro". O raio da busca e o destino se mudam aqui, não na config. |
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
+| `resources/data/i_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json` | **Lugares subterrâneos sem tempestade** (evento 5): minas abandonadas, cidade antiga, fortaleza e câmaras de provação. |
 | `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
 | `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
 | `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
@@ -137,6 +138,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe o "lugar de antes" de quem apareceu num pedido da situação B e a permissão do Acampamento de cada JNPC longe (`CampGate`). Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
 | `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
 | `data/CampGate.java` | **Permissão do Acampamento** (Fase 6, evento 4) de uma sessão longe: se as regras comuns deixaram acampar (decidido na saída para longe, para a previsão e o cálculo de verdade darem o mesmo resultado), se o comando de teste forçou, e a janela prevista (começo e fim no relógio do mundo, para o radar). Gravada no `events.dat` (`camps`); `PENDING` = forçado esperando a próxima sessão longe. |
+| `data/StormGate.java` | **A tempestade de uma sessão longe** (Fase 6, evento 5), no `events.dat`: de qual sessão e sessão longe é, a hora da chegada ao lugar, se é neve, até quando a trovoada atual já foi sorteada e a janela gravada (começo e fim, no relógio do servidor ligado), se foi forçada e se o Diário já registrou. |
 | `data/TreasureMapMemory.java` | **Memória dos mapas do tesouro** do jogador (attachment `treasure_maps`): os tesouros já mapeados (até 50, contra mapas repetidos) e o tesouro mais perto de cada lugar já procurado (até 50, para não repetir a busca, que trava o servidor de 0,4 a 1,4 s). |
 | `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
 | `data/JournalSession.java` | O **registro de uma sessão** do JNPC para o Diário (attachment `journal_session` no `.dat`): número da sessão, semente do sorteio, dia Minecraft, duração, totais (blocos, comida, XP, lutas longe, depósitos), contadores por tipo (tarefas, itens, mobs, viagens), morte, eventos, avisos e árvores pela metade. **Armadilha:** o codec tem 15 campos (máximo 16); dado novo entra num record aninhado, como o `Totals`. |
@@ -230,6 +232,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
 | `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
 | `event/CampEvent.java` | **O Acampamento** (evento 4): a permissão da sessão longe (`gate`, `rememberPrediction`), o planejador usado dentro do `FarClock.simulate` (`Planner`: sorteio por noite com a semente da sessão, janela até o fim da noite, lutas filtradas por `events.camp_fight_multiplier`, contagem de vida e comida), a aplicação na volta (`onApplied`: teto, cooldown, registro `camp` para o Diário, linha do radar), o modo forçado do `/ish debug event 4` (`force`) e o "acampando agora?" do radar (`campingNow`). |
+| `event/MishapEvents.java` | **Os Contratempos** (evento 5): **se perder** (`rollLost`, chamado na partida da viagem por `JnpcManager.startTrip`: chance, × 3 nas terras desconhecidas, tempo a mais) e **tempestade** (`rememberStormPlace` na previsão; `tick` observa a trovoada real a cada tick do servidor e grava a janela; `stormPlan` dá ao `FarClock.simulate` a janela; `onStormApplied` registra na volta). Também o campo do radar (`radarState`) e os comandos de teste (`forceLost`, `forceStorm`). |
 | `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
 
@@ -645,6 +648,28 @@ volta ao mundo ou login → FarClock.catchUp → simulate (a MESMA permissão) �
 login: o Diário conta (event.camp.rested/attacked, _full sem vida recuperada)
 ```
 
+### Contratempos (Fase 6, evento 5)
+
+```
+SE PERDER
+partida da viagem (JnpcManager.startTrip: ida e volta da expedição, volta para casa; depósito não)
+  └─ MishapEvents.rollLost → semente da viagem; chance (× unknown_multiplier nas terras desconhecidas)
+       + EventRules.canStart (teto, 1 por sessão, cooldown) → tempo a mais (25-75%, 2-30 min)
+       → TravelInfo com a viagem mais longa + markStarted + addRecord("mishap_lost") + ActivityLog
+radar: registro de lost com o tick da saída e o JNPC viajando → "perdido no caminho"
+
+TEMPESTADE
+saída para longe → FarClock.predictEnd → MishapEvents.rememberStormPlace (só expedição; sem
+  bioma seco, Nether, Fim e tag jnpc_storm_sheltered) → StormGate (lugar, chegada) no events.dat
+cada tick do servidor → MishapEvents.tick: trovoada real (WeatherData) e JNPC longe?
+  → trovoada nova (rolledUntil) → janela = da chegada (ou agora) até o fim da trovoada, teto
+  → sorteio da chance + canStart → startStorm: janela gravada, markStarted, fim previsto + duração
+FarClock.simulate → MishapEvents.stormPlan: dentro da janela, sem trabalho e sem fome da atividade,
+  lutas filtradas por keepsFight (mishap_storm_fight_multiplier), acampamento esperando
+volta ao mundo ou login → catchUp → MishapEvents.onStormApplied (Diário uma vez, ActivityLog)
+dormir ou /weather clear → a janela gravada não muda ("Time Skip do jogador")
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -711,6 +736,9 @@ login: o Diário conta (event.camp.rested/attacked, _full sem vida recuperada)
 | Acampamento: chance por noite, cooldown, ligar/desligar | config `events.camp_chance` (0.2), `events.camp_cooldown_hours` (6), `events.camp_enabled` |
 | Acampamento: lutas e cura durante ele | config `events.camp_fight_multiplier` (0.25), `events.camp_heal_cost_factor` (0.5), `events.camp_heal_interval_ticks` (40) |
 | Acampamento: o que a noite é | `CampEvent.NIGHT_START` e `NIGHT_END` (13 000 a 23 000, os mesmos do `FarCombat`) |
+| Tempestade: chance, duração máxima, cooldown, lutas, ligar/desligar | config `events.mishap_storm_chance` (0.3), `events.mishap_storm_max_minutes` (13), `events.mishap_storm_cooldown_hours` (4), `events.mishap_storm_fight_multiplier` (0.5), `events.mishap_storm_enabled` |
+| Tempestade: lugares subterrâneos sem ela | datapack: tag de estrutura `jnpc_storm_sheltered` |
+| Se perder: chance, terras desconhecidas, tempo a mais, cooldown, ligar/desligar | config `events.mishap_lost_chance` (0.05), `events.mishap_lost_unknown_multiplier` (3), `events.mishap_lost_extra_min`/`_max` (0.25/0.75), `events.mishap_lost_min_minutes`/`_max_minutes` (2/30), `events.mishap_lost_cooldown_hours` (4), `events.mishap_lost_enabled` |
 | Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |
 | Mapa do tesouro: raio da busca, destino do X | datapack: loot table `loot_table/events/treasure_map.json` (`search_radius`, `destination`) |
 | Mapa do tesouro: onde pode acontecer | datapack: tag de estrutura `jnpc_treasure_map_places` |

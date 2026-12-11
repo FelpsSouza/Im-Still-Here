@@ -599,6 +599,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o evento 4 é tratado antes dessa checagem.
 **Lição:** checagens de um caso não devem barrar os outros: valide perto de quem precisa da validação.
 
+### A expedição que não terminava no fim previsto (evento 5)
+**Problema:** no teste do evento 5, o JNPC voltou ao mundo no fim previsto da expedição, mas não foi para casa: saiu de novo para longe "sem fim previsto" e ficou preso como dados até o jogador entrar.
+**Causa:** o relógio longe (`FarClock.simulate`) só marcava o fim da expedição dentro do laço, numa volta depois de o trabalho chegar ao limite. Quando o JNPC voltava exatamente no tick do fim previsto, o laço acabava (o tempo pedido tinha chegado) antes dessa volta: o trabalho estava todo feito, mas a expedição continuava "em andamento".
+**Solução:** depois do laço, se o trabalho da expedição chegou ao limite e nenhum fim foi marcado, o fim da expedição é marcado ali.
+**Lição:** num laço que avança o tempo, confira o que acontece quando o limite cai exatamente no último instante: a condição de saída do laço pode vencer a condição que marcava o resultado.
+
+### A trovoada que o jogador pula dormindo (evento 5)
+**Problema:** a tempestade do JNPC segue o clima real, mas dormir ou `/weather clear` acabam com a trovoada; o usuário quis que a tempestade, uma vez começada, ficasse no cálculo ("Time Skip do jogador").
+**Causa:** o clima da 26.1.2 é um só para o servidor e muda na hora em que alguém dorme (`resetWeatherCycle`).
+**Solução:** quando a trovoada pega o JNPC, a janela (começo e fim) é calculada com o tempo que o jogo sorteou para ela e gravada no `events.dat` (`StormGate`), no relógio do servidor ligado, que dormir não pula; a previsão e o cálculo de verdade leem a mesma janela.
+**Lição:** quando um efeito depende de algo que o jogador pode mudar na hora, grave o efeito no momento em que ele começa, em vez de reler a causa depois.
+
 ---
 
 ## Lições gerais
