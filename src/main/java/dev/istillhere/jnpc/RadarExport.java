@@ -300,8 +300,9 @@ public final class RadarExport {
 					? "Pedido de Socorro (emboscada em andamento)" : "Pedido de Socorro (esperando ajuda)";
 		} else if (record.isFar() && dev.istillhere.event.CampEvent.campingNow(server, record, gameTime)) {
 			event = "acampando (previsto)";
-		} else if (record.isFar()) {
-			// Contratempos (evento 5): "tempestade"/"nevasca" (janela gravada) ou "perdido no caminho".
+		} else if (record.farPos().isPresent()) {
+			// Contratempos (evento 5): "tempestade"/"nevasca" (janela gravada) ou "perdido no caminho". Aqui vale
+			// também o JNPC viajando (isFar() é falso na viagem, e o "se perder" só acontece nela).
 			String mishap = dev.istillhere.event.MishapEvents.radarState(server, record, gameTime);
 			if (mishap != null) {
 				event = mishap;

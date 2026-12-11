@@ -482,6 +482,14 @@ public final class FarClock {
 			food = (int) drained[2];
 		}
 
+		// O trabalho da expedição chegou ao limite exatamente no último instante da conta: o laço saiu (t chegou
+		// ao tempo pedido) antes da volta que marca o fim. Acontece quando o JNPC volta exatamente no tick do fim
+		// previsto (a volta é conferida a cada 20 ticks). Sem isto, a expedição ficava com o trabalho todo feito
+		// mas "em andamento", e o JNPC saía para longe sem fim previsto, preso como dados (achado no teste do
+		// evento 5, 2026-12-10).
+		if (end == End.NONE && workLimit != Long.MAX_VALUE && taskTicks >= workLimit) {
+			end = End.EXPEDITION_DONE;
+		}
 		// Sessão viva até o fim do tempo pedido, mas a inatividade cai dentro dele: acaba ali. Vale também
 		// para o JNPC parado ("dormindo") ou já sem tarefa, que não saem do laço com outro fim.
 		if (end == End.NONE && inactivityAt <= ticks) {

@@ -602,14 +602,22 @@ public final class IStillHereCommand {
 	 */
 	private static int forceMishap(CommandSourceStack source, String jnpcName, String kind) {
 		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		if (kind.equals("perder")) {
+			// Também com o jogador online (ainda sem JNPC): a primeira viagem do JNPC dele, logo depois do logout
+			// (ex.: a ida da expedição), já sai perdida. Achado no teste: sem isso, não dava para forçar essa viagem.
+			ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+			java.util.UUID uuid = record.map(JnpcRecord::uuid).orElse(online == null || online instanceof JnpcPlayer ? null : online.getUUID());
+			if (uuid == null) {
+				source.sendFailure(Component.literal("Nenhum JNPC nem jogador online chamado " + jnpcName + "."));
+				return 0;
+			}
+			dev.istillhere.event.MishapEvents.forceLost(uuid);
+			source.sendSuccess(() -> Component.literal("O JNPC de " + jnpcName + " vai se perder na próxima viagem (ida ou volta da expedição, ou volta para casa)."), false);
+			return 1;
+		}
 		if (record.isEmpty()) {
 			source.sendFailure(Component.literal("Nenhum JNPC para " + jnpcName + "."));
 			return 0;
-		}
-		if (kind.equals("perder")) {
-			dev.istillhere.event.MishapEvents.forceLost(record.get().uuid());
-			source.sendSuccess(() -> Component.literal("O JNPC de " + jnpcName + " vai se perder na próxima viagem (ida ou volta da expedição, ou volta para casa)."), false);
-			return 1;
 		}
 		if (!kind.equals("tempestade")) {
 			source.sendFailure(Component.literal("Tipo desconhecido: use tempestade ou perder."));
