@@ -57,6 +57,6 @@ Golpe Montado, Perdição dos Illagers, Aversão Oculta e Pesca com Lança apare
 
 1. **Efeitos por evento longe: aplicar em todos os casos.** Na conta longe, o mod dispara os mesmos eventos do NeoForge que o jogo dispararia (`jnpc/FarEvents.java`): velocidade de quebra, drops do bloco e drops do mob, com a ferramenta ou a arma na mão só durante o evento. Vale para qualquer mod que use esses eventos. Aviso no README. **Revisão a cada atualização do Apothic Enchanting:** conferir se os efeitos continuam nos mesmos eventos.
 2. **Motosserra:** testada na patrulha; o usuário viu que ela não age no JNPC. Nada a mudar.
-3. **Conhecimento das Eras:** o JNPC evita a arma fora do seguir (tag de encantamento `i_still_here:jnpc_avoided_weapon_enchantments`). Sem outra arma, luta de mão vazia (tira a espada da mão).
+3. **Conhecimento das Eras:** o JNPC evita a arma fora do seguir (tag de encantamento `im_still_here:jnpc_avoided_weapon_enchantments`). Sem outra arma, luta de mão vazia (tira a espada da mão).
 4. **Remendo Vital:** deixar por enquanto; rever no futuro.
 5. **Remendo:** o XP da bolsa entra no jogador na hora do login; o Remendo fica como está.

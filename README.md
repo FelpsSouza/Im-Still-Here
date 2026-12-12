@@ -1,6 +1,8 @@
-# I Still Here
+# I'm Still Here
 
 > *Your character stays in the world after you log out.* Mod NeoForge para Minecraft 26.1.2, pensado para servidores multiplayer e para o modpack All The Mods.
+
+> Antes chamado **I Still Here**. Mundos da versão 0.6.0-alpha continuam funcionando: o mod lê os dados gravados com o nome antigo.
 
 Quando um jogador sai do servidor, o personagem dele **continua no mundo** como um NPC, o **JNPC**. Ele faz as tarefas que o jogador escreveu num livro, por um tempo limitado pela comida que leva: patrulhar a base, seguir um amigo, minerar, coletar ou caçar. Quando o jogador volta, o JNPC some e o jogador continua exatamente de onde o personagem parou, com o que ele juntou.
 
@@ -44,7 +46,7 @@ patrulhar 16 ativo
 | `expedição <lugar>` | `expedition <place>` | Viaja até um bioma ou estrutura que você **já pisou** (`desert`, `dark_forest`, `desert_pyramid`, `ancient_city`, de mods também), trabalha lá e volta para a base: troncos, minérios, caça e os baús fechados da estrutura, pelo que o lugar real tem. Lugar ainda não desbloqueado: o livro avisa no chat e troca a linha por `expedição desconhecida`. |
 | `expedição desconhecida` | `expedition unknown` | Vai a um lugar que algum jogador do servidor já desbloqueou, de preferência um que você ainda não conhece: mais lutas e mais recompensa. |
 
-Um bioma ou estrutura fica **desbloqueado** para expedições quando você pisa nele (um aviso aparece no chat; dá para desligar em Esc > Mods > I Still Here > Config). Cada lugar tem uma dificuldade (perigo dos monstros de lá e um multiplicador por lugar), e mais perigo rende mais.
+Um bioma ou estrutura fica **desbloqueado** para expedições quando você pisa nele (um aviso aparece no chat; dá para desligar em Esc > Mods > I'm Still Here > Config). Cada lugar tem uma dificuldade (perigo dos monstros de lá e um multiplicador por lugar), e mais perigo rende mais.
 
 Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há mais nada para minerar), o JNPC passa para a linha de baixo.
 
@@ -176,22 +178,22 @@ O mod é **obrigatório no servidor e no cliente**: jogadores sem o mod não ent
 
 ## Comandos (só operadores)
 
-Todos os comandos também existem na forma curta **`/ish`** (ex.: `/ish list`).
+Todos os comandos começam com **`/ish`**, a sigla de I'm Still Here (ex.: `/ish list`).
 
 | Comando | O que faz |
 |---|---|
-| `/istillhere list` | Lista os JNPCs (no mundo, longe ou viajando), o que estão fazendo, a fome, a bolsa, o ritmo, quanto falta para irem embora e a fila de espera. |
-| `/istillhere clear <jogador>` | Remove o JNPC de um jogador com segurança; o estado volta ao jogador no próximo login. |
-| `/istillhere <área> [chave] [valor]` | Mostra ou muda a configuração, sem reiniciar (ver abaixo). |
-| `/istillhere debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places`, `sos`, `event`, `cooldowns`, `journal`, `status`, `resurrect` e `allList`. `/ish debug status on` mostra acima de cada JNPC, só para você, a vida, a fome, a ação e a chance de vencer a luta. `/ish debug resurrect` traz de volta um JNPC que morreu. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](docs/DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
+| `/ish list` | Lista os JNPCs (no mundo, longe ou viajando), o que estão fazendo, a fome, a bolsa, o ritmo, quanto falta para irem embora e a fila de espera. |
+| `/ish clear <jogador>` | Remove o JNPC de um jogador com segurança; o estado volta ao jogador no próximo login. |
+| `/ish <área> [chave] [valor]` | Mostra ou muda a configuração, sem reiniciar (ver abaixo). |
+| `/ish debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places`, `sos`, `event`, `cooldowns`, `journal`, `status`, `resurrect` e `allList`. `/ish debug status on` mostra acima de cada JNPC, só para você, a vida, a fome, a ação e a chance de vencer a luta. `/ish debug resurrect` traz de volta um JNPC que morreu. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](docs/DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
 
 ### Radar dos JNPCs (ferramenta de debug, fora do jogo)
 
 Ferramenta de debug (não faz parte do release): mostra num mapa em forma de radar o que os JNPCs longe dos jogadores estão fazendo. Vem desligada.
 
-1. No servidor: `/istillhere radar enabled true` (e `/istillhere radar history true` para gravar um replay).
+1. No servidor: `/ish radar enabled true` (e `/ish radar history true` para gravar um replay).
 2. Abra `tools/radar/radar.html` no navegador. Não precisa de internet nem de servidor web.
-3. Clique em **Abrir radar.json** e escolha `<mundo>/i_still_here/radar/radar.json`. No Chrome e no Edge a página se atualiza sozinha; no Firefox, use **Recarregar**. **Abrir histórico** lê o `history.jsonl` da mesma pasta. **Demonstração** mostra dados inventados. Com um servidor web local, `radar.html?src=<caminho do radar.json>` abre já ao vivo (ver `tools/radar/MANUAL.md`). O cartão de cada JNPC mostra as últimas ações dele (coletou, lutou, comeu, viajou, voltou de longe).
+3. Clique em **Abrir radar.json** e escolha `<mundo>/im_still_here/radar/radar.json`. No Chrome e no Edge a página se atualiza sozinha; no Firefox, use **Recarregar**. **Abrir histórico** lê o `history.jsonl` da mesma pasta. **Demonstração** mostra dados inventados. Com um servidor web local, `radar.html?src=<caminho do radar.json>` abre já ao vivo (ver `tools/radar/MANUAL.md`). O cartão de cada JNPC mostra as últimas ações dele (coletou, lutou, comeu, viajou, voltou de longe).
 
 O passo a passo completo, com onde fica a pasta do mundo em cada caso, está em [tools/radar/MANUAL.md](tools/radar/MANUAL.md).
 
@@ -201,12 +203,12 @@ Privacidade: por padrão as coordenadas saem deslocadas por um valor sorteado a 
 
 ## Configuração do servidor
 
-O arquivo é `config/i_still_here-server.toml` (comentado; criado no primeiro início). Uma cópia em `world/serverconfig/` vale só para aquele mundo.
+O arquivo é `config/im_still_here-server.toml` (comentado; criado no primeiro início). Uma cópia em `world/serverconfig/` vale só para aquele mundo.
 Os operadores também podem mudar os valores no jogo, sem reiniciar:
 
 ```
-/istillhere balance              mostra as chaves da área "balance" e os valores atuais
-/istillhere balance max_jnpcs 10
+/ish balance              mostra as chaves da área "balance" e os valores atuais
+/ish balance max_jnpcs 10
 ```
 
 | Área | Chaves |
@@ -228,7 +230,7 @@ Os operadores também podem mudar os valores no jogo, sem reiniciar:
 
 ### Datapacks
 
-Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em `data/i_still_here/`, que um datapack do servidor pode trocar ou completar.
+Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em `data/im_still_here/`, que um datapack do servidor pode trocar ou completar.
 
 | Arquivo | Para que serve |
 |---|---|
@@ -256,7 +258,7 @@ Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em 
 | `tags/entity_type/jnpc_ambush_mobs`, `jnpc_celebrating_villagers`, `tags/item/jnpc_ambush_helmets`, `jnpc_brushes` | Os eventos: monstros que podem emboscar, aldeões que comemoram o Retorno triunfal, capacetes dos monstros da emboscada de dia e pincéis da Escavação. |
 | `tags/worldgen/structure/jnpc_treasure_map_places`, `jnpc_golem_villages`, `jnpc_storm_sheltered` | Os lugares do Mapa do tesouro, as vilas da Ajuda do golem e os lugares abrigados da tempestade. |
 
-**Exemplo: mais blocos para a torre.** A torre usa a tag `i_still_here:jnpc_pillar_blocks` (padrão: terra, pedregulho, pedras, deepslate, netherrack, pedra negra, pedra do End e todas as tábuas). Para somar blocos sem mexer no mod, crie num datapack o arquivo `data/i_still_here/tags/item/jnpc_pillar_blocks.json`:
+**Exemplo: mais blocos para a torre.** A torre usa a tag `im_still_here:jnpc_pillar_blocks` (padrão: terra, pedregulho, pedras, deepslate, netherrack, pedra negra, pedra do End e todas as tábuas). Para somar blocos sem mexer no mod, crie num datapack o arquivo `data/im_still_here/tags/item/jnpc_pillar_blocks.json`:
 
 ```json
 { "replace": false, "values": ["minecraft:sandstone", "#minecraft:wool"] }
@@ -302,7 +304,7 @@ Todo o código é **comentado em português**, pensado para quem quer estudar e 
 
 ## Licença
 
-O I Still Here é distribuído sob a licença [Apache 2.0](LICENSE). O aviso de autoria do mod original está no arquivo [NOTICE](NOTICE).
+O I'm Still Here é distribuído sob a licença [Apache 2.0](LICENSE). O aviso de autoria do mod original está no arquivo [NOTICE](NOTICE).
 
 As versões publicadas antes de 2026-12-09 foram lançadas sob a CC0 1.0.
 
@@ -310,11 +312,11 @@ As versões publicadas antes de 2026-12-09 foram lançadas sob a CC0 1.0.
 
 Você pode estudar o código, fazer um fork, portar o mod para outra versão ou outro loader e criar a sua própria vertente. Só pedimos que siga estas regras:
 
-- **Mantenha o crédito.** Leve o arquivo `NOTICE` junto e diga, na página do seu projeto, que ele é baseado no **I Still Here, de FelpsSouza**, com um link para este repositório.
+- **Mantenha o crédito.** Leve o arquivo `NOTICE` junto e diga, na página do seu projeto, que ele é baseado no **I'm Still Here, de FelpsSouza**, com um link para este repositório.
 - **Marque o que mudou.** Os arquivos que você alterar precisam dizer que foram modificados (regra da Apache 2.0).
-- **Não use o nome como se fosse o oficial.** "I Still Here" identifica o mod original. Um derivado precisa de um nome próprio; "baseado no I Still Here" pode, "I Still Here 2" ou "I Still Here Reforged" não.
+- **Não use o nome como se fosse o oficial.** "I'm Still Here" identifica o mod original. Um derivado precisa de um nome próprio; "baseado no I'm Still Here" pode, "I'm Still Here 2" ou "I'm Still Here Reforged" não.
 - **Quer contribuir com o original?** Pull Requests e issues são bem-vindos aqui.
 
 ## Derivatives and credits (English)
 
-You may study, fork, port or build your own take on this mod under the [Apache 2.0](LICENSE) license. Please keep the [NOTICE](NOTICE) file, credit **I Still Here by FelpsSouza** with a link to this repository, mark the files you changed, and give your project its own name: "I Still Here" identifies the original mod.
+You may study, fork, port or build your own take on this mod under the [Apache 2.0](LICENSE) license. Please keep the [NOTICE](NOTICE) file, credit **I'm Still Here by FelpsSouza** with a link to this repository, mark the files you changed, and give your project its own name: "I'm Still Here" identifies the original mod.

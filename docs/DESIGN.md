@@ -1,13 +1,13 @@
-I Still Here — Documento de Design
+I'm Still Here — Documento de Design
 
 Dec 8, 2026 · @Felps
 
 Visão geral
 
-I Still Here é um mod multiplayer em que o personagem de um jogador deslogado continua no mundo como NPC (o JNPC) e executa tarefas simples por um tempo limitado.
+I'm Still Here é um mod multiplayer em que o personagem de um jogador deslogado continua no mundo como NPC (o JNPC) e executa tarefas simples por um tempo limitado.
 
 | Campo | Valor | Notas |
-| Nome | I Still Here | Título de trabalho |
+| Nome | I'm Still Here | Título de trabalho |
 | Tipo | Mod de Minecraft para multiplayer | Pensado para servidores |
 | Conceito | Ao deslogar, o personagem vira JNPC: coleta recursos, minera, patrulha ou segue um jogador | Traz vida ao mundo |
 | Escopo atual | Apenas JNPCs | NPCs genéricos ficam para um complemento à parte |
@@ -53,7 +53,7 @@ Regras do ciclo decididas na Fase 1
 | Mensagens de entrada e saída | O JNPC não gera "entrou/saiu do jogo" no chat | Decidido na Fase 1 |
 | Jogador banido ou fora da whitelist | Não gera JNPC | Decidido na Fase 1 |
 | Login no meio da criação do JNPC | A criação é cancelada | Entra e sai rápido não gera JNPC sobrando |
-| Comandos de depuração | /istillhere list e /istillhere clear <jogador>, só para operadores | "list" e "clear" são palavras reservadas do comando; os ajustes de configuração usam /istillhere <área> <chave> [valor] (ver "Configuração pelo usuário") |
+| Comandos de depuração | /ish list e /ish clear <jogador>, só para operadores | "list" e "clear" são palavras reservadas do comando; os ajustes de configuração usam /ish <área> <chave> [valor] (ver "Configuração pelo usuário") |
 
 Simulação
 
@@ -127,7 +127,7 @@ Regras de patrulha e seguir (decididas no início da Fase 2)
 | Plantas extras | Cacau, frutas doces e brilhantes, flor-tocha e jarro são colhidos por último, sem replantio | Decidido na Fase 3 em NeoForge; alga e coro ficam de fora; replantio em "Atualizações futuras" |
 | Armas e ferramentas gastas | Com 10 ou menos de durabilidade restante não são usadas | Decidido na Fase 2 em NeoForge (gather min_tool_durability) |
 | Estatísticas do jogo | Não contam: nenhuma estatística do jogo (nem o placar ligado a ela) muda enquanto o JNPC age | Decidido na Fase 2 (contavam); mudado na Fase 5, porque missões de estatística (FTB Quests) avançariam pelo trabalho do JNPC |
-| Comandos de teste | /istillhere debug ... (só operadores); "debug" também é palavra reservada | Decidido na Fase 2 em NeoForge |
+| Comandos de teste | /ish debug ... (só operadores); "debug" também é palavra reservada | Decidido na Fase 2 em NeoForge |
 
 Regras de minerar e coletar (decididas na Fase 3)
 
@@ -208,7 +208,7 @@ Animais protegidos (nunca caçados)
 | Com nome, atrelado, domesticado, selado, filhote | Dados da própria entidade | |
 | Em cercado ou fazenda | Teste de saída: se o animal não tem caminho até espaço aberto num raio de 16 blocos, está cercado | Heurística: acha a maioria dos casos, não todos |
 | População mínima | Nunca reduz uma espécie abaixo de 2 adultos no raio | Decidido; é a segunda proteção quando o teste de cercado falha |
-| Espécies caçáveis | Tag i_still_here:jnpc_huntable (vaca, porco, galinha, ovelha, coelho, coguvaca), mudável por datapack | Decidido na Fase 3 em NeoForge |
+| Espécies caçáveis | Tag im_still_here:jnpc_huntable (vaca, porco, galinha, ovelha, coelho, coguvaca), mudável por datapack | Decidido na Fase 3 em NeoForge |
 
 Caça (decidida na Fase 3 em NeoForge)
 
@@ -230,7 +230,7 @@ Caça (decidida na Fase 3 em NeoForge)
 | Qual muda | A da espécie de folha mais quebrada | Resolve árvores misturadas |
 | Sem muda | Não replanta | |
 | Árvore 2x2 com menos de 4 mudas | Fica reservada: o lugar é gravado na ficha e as mudas ficam na bolsa até chegarem a 4; aí a patrulha volta e planta as quatro | A reserva é esquecida no login do jogador |
-| Torre de blocos | Para alcançar troncos, folhas e blocos altos (patrulha e coletar), o JNPC pula e coloca blocos embaixo de si: da bolsa primeiro e, se ela não bastar, do inventário do jogador; cada bloco volta para onde saiu (tag de item i_still_here:jnpc_pillar_blocks: terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End, tábuas, pedra, ardósia, andesito, diorito e granito) | Até 8 blocos de altura (gather max_pillar_height; 0 = nunca); para troncos e folhas de árvore, até 24 (gather max_tree_pillar_height). Só onde o alvo é visível do topo, exceto troncos (as folhas no caminho são quebradas). Inventário e tábuas: Fase 5 |
+| Torre de blocos | Para alcançar troncos, folhas e blocos altos (patrulha e coletar), o JNPC pula e coloca blocos embaixo de si: da bolsa primeiro e, se ela não bastar, do inventário do jogador; cada bloco volta para onde saiu (tag de item im_still_here:jnpc_pillar_blocks: terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End, tábuas, pedra, ardósia, andesito, diorito e granito) | Até 8 blocos de altura (gather max_pillar_height; 0 = nunca); para troncos e folhas de árvore, até 24 (gather max_tree_pillar_height). Só onde o alvo é visível do topo, exceto troncos (as folhas no caminho são quebradas). Inventário e tábuas: Fase 5 |
 | Árvores altas 2x2 (Fase 5) | Tronco 2x2 com 8 andares ou mais: o JNPC abre uma escada caracol dentro do tronco, sobe até o topo e corta na descida, com os galhos ao alcance (gather spiral_branch_radius); um galho escondido atrás de até 3 folhas é destapado | Pinheiro gigante nunca é replantado (espalha podzol; tag jnpc_no_square_replant); as mudas ficam na bolsa |
 | Árvore inteira (Fase 5) | A árvore é uma unidade: começando dentro da área, o corte vai até o último tronco ligado, mesmo fora do raio; a busca de folhas para mudas vai até o tronco mais alto | Até 256 troncos por árvore |
 | Corte interrompido (Fase 5) | Se o JNPC sai do mundo no meio de uma árvore, desce antes e, na volta, termina a mesma árvore pelos mesmos degraus | Anotado no arquivo do jogador; o login apaga a anotação |
@@ -248,7 +248,7 @@ Falas do JNPC (decididas no fechamento da Fase 3)
 Pillagers e raids
 
 | Caso | Comportamento | Notas |
-| Quem conta | Pillager, vindicator, evoker, ravager e illusioner (e qualquer um que carregue estandarte) | Por tag de datapack (i_still_here:jnpc_flee_from), sem IDs fixos. A bruxa fica fora da lista de fuga: é tratada como mob hostil comum (decidido no início da Fase 2 em NeoForge) |
+| Quem conta | Pillager, vindicator, evoker, ravager e illusioner (e qualquer um que carregue estandarte) | Por tag de datapack (im_still_here:jnpc_flee_from), sem IDs fixos. A bruxa fica fora da lista de fuga: é tratada como mob hostil comum (decidido no início da Fase 2 em NeoForge) |
 | Reação | O JNPC não os ataca por iniciativa. Ao ver um a até 24 blocos, se afasta em direção à base (ou ao alvo seguido) e evita a área por 5 min | Decidido |
 | Encurralado | O JNPC tenta se defender | Encurralado = pillager a até 6 blocos por 2 s seguidos durante a fuga → 10 s de luta. As áreas evitadas ficam só na memória (somem num reinício) |
 | Capitães | Só os ataca em autodefesa | Na 26.1.2, matar um capitão (quem carrega o estandarte) não dá Mau Presságio: ele deixa cair uma Garrafa Sinistra, e o efeito só vem ao beber. O JNPC não pega itens nem bebe |
@@ -296,8 +296,8 @@ Expedição (decidida na Fase 5)
 Configuração pelo usuário
 
 | Caso | Comportamento | Notas |
-| Valores ajustáveis | Todos os números das regras acima: alcances (16 e 24 blocos), vida do JNPC (30%) e do alvo (40%), cooldown das poções, custo de fome, população mínima, tempo de fuga | Ficam no arquivo de config do mod (NeoForge: config/i_still_here-server.toml, comentado; uma cópia em world/serverconfig/ vale só para aquele mundo). Cada chave entra na fase da regra que ela ajusta |
-| Comando | /istillhere (ou /ish) <área> <chave> [valor], com a área indicando a função ajustada (follow, potions, patrol, raids, hunger, gather, far, risk, balance, combat, hunt, expedition, radar). Sem valor, mostra o atual; com valor, altera e grava no arquivo | Decidido; nomes em inglês, como list e clear (palavras reservadas). Só regras de jogo vão para a config; física, mira e tempos de segurança ficam como constantes comentadas no código (Fase 5) |
+| Valores ajustáveis | Todos os números das regras acima: alcances (16 e 24 blocos), vida do JNPC (30%) e do alvo (40%), cooldown das poções, custo de fome, população mínima, tempo de fuga | Ficam no arquivo de config do mod (NeoForge: config/im_still_here-server.toml, comentado; uma cópia em world/serverconfig/ vale só para aquele mundo). Cada chave entra na fase da regra que ela ajusta |
+| Comando | /ish <área> <chave> [valor], com a área indicando a função ajustada (follow, potions, patrol, raids, hunger, gather, far, risk, balance, combat, hunt, expedition, radar). Sem valor, mostra o atual; com valor, altera e grava no arquivo | Decidido; nomes em inglês, como list e clear (palavras reservadas). Só regras de jogo vão para a config; física, mira e tempos de segurança ficam como constantes comentadas no código (Fase 5) |
 | Quem ajusta | Só operadores | Decidido; ajuste por jogador, pelo livro, fica para depois |
 
 Chaves sugeridas (nomes e padrões iniciais; o Claude Code pode ajustar)
@@ -754,7 +754,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Versão beta 0.2 | Falas na voz do JNPC; o JNPC chama o jogador pelo nome que ele escolher; blocos de interação; saída com Ender Pearl visual; ver a bolsa e o estado do JNPC; debug no nome | Pedidos da Fase 5, depois do primeiro grande release |
 | Encontro entre JNPCs | Dois JNPCs se cruzam, conversam e dividem comida (troca sem duplicar; talvez só entre jogadores do mesmo time ou claim) | Tirado da Fase 6 em 2026-12-09; antes, uma análise de desempenho decide se é viável |
 | Presença na base | O JNPC "vive" na base quando o livro acaba (anda, fica perto da cama, olha a plantação), só visual | Tirado da Fase 6 em 2026-12-09; por enquanto o JNPC fica como está; liga com o "Stand By" e as tarefas cotidianas |
-| Recompensas variáveis do Pedido de Socorro | Hoje a recompensa do ajudante é a loot table `i_still_here:events/sos_reward` (pão e esmeraldas, com a sorte do ajudante) e XP; trocar por itens da região do pedido | Decidido no evento 1 (2026-12-10) |
+| Recompensas variáveis do Pedido de Socorro | Hoje a recompensa do ajudante é a loot table `im_still_here:events/sos_reward` (pão e esmeraldas, com a sorte do ajudante) e XP; trocar por itens da região do pedido | Decidido no evento 1 (2026-12-10) |
 | Presente de aldeão | Longe, perto de vila, um aldeão dá um presente (loot tables de presente do Herói da Vila, por profissão) | Ideia do brainstorming da Fase 6 (2026-12-09) |
 | Tarde de pesca | Longe, perto de água e com vara, o JNPC pesca (loot table de pesca, com sorte e Sorte do Mar; a vara se gasta) | Ideia do brainstorming da Fase 6 (2026-12-09) |
 | Lua cheia | Nas noites de lua cheia, longe, mais lutas e mais drops | Ideia do brainstorming da Fase 6 (2026-12-09) |

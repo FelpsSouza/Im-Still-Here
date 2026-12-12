@@ -1,4 +1,4 @@
-# Guia do Código — I Still Here (NeoForge 26.1.2)
+# Guia do Código — I'm Still Here (NeoForge 26.1.2)
 
 Atualizado no **fechamento da Fase 4 em NeoForge** (2026-12-06), com as seções da Fase 5 e da Fase 6 (eventos 1 a 4, até 2026-12-10). Fases 1 a 3: livro To Do List, patrulhar, seguir com portais,
 viagem para casa, combate, poções, fuga de pillagers, Mau Presságio, configuração do host, a fome real, a bolsa de
@@ -50,62 +50,62 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 |---|---|
 | `templates/META-INF/neoforge.mods.toml` | "RG" do mod para o NeoForge (substitui o `fabric.mod.json`). É um modelo: os valores vêm do `gradle.properties` no build. Declara os mixins. **Armadilha:** não escreva cifrão + chaves nos comentários dele (o build tenta substituir e falha). |
 | `resources/META-INF/accesstransformer.cfg` | **Access transformer**: torna públicos campos privados do jogo: `authenticatedProfile` (do login) e, na Fase 4, `exhaustionLevel` e `tickTimer` da fome (`FoodData`), que o relógio longe lê e grava. O NeoForge o acha sozinho nesse caminho. |
-| `resources/i_still_here.mixins.json` | Lista os mixins do mod. **Todo mixin novo precisa entrar aqui**, senão é ignorado. `defaultRequire: 1` = se um mixin não encaixar no jogo, o jogo para com erro (melhor que falhar em silêncio). |
-| `resources/data/i_still_here/recipe/to_do_list.json` | Receita do livro To Do List: livro + pena + carne (tag `animal_meat`), sem forma, cabe na grade 2x2. |
-| `resources/data/i_still_here/tags/item/animal_meat.json` | Tag "carne de animal": junta as tags `c:foods/raw_meat` e `c:foods/cooked_meat` (carnes de outros mods entram sozinhas). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_flee_from.json` | Tag dos mobs dos quais o JNPC foge: `#minecraft:illager` + ravager (a bruxa fica fora) e, desde 2026-12-08, a górgona e o ciclope do Ice and Fire (opcionais). O host muda por datapack. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_long_sight_targets.json` | Mobs que o JNPC nota de longe e ataca primeiro (`JnpcCombat.LONG_SIGHT_TARGETS`): ghast e blaze. Ele tenta chegar perto para atirar melhor; sem caminho, atira em parábola. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_avoid_gaze.json` | Mobs para cujo rosto o JNPC não olha (`GazeGuard.AVOID_GAZE`): a górgona do Ice and Fire (opcional). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_rush_targets.json` | Mobs que o JNPC ataca correndo até eles, só de espada, quando o miram (`JnpcCombat.RUSH_TARGETS`): a cocatriz do Ice and Fire (opcional). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_sprint_jump_from.json` | Mobs dos quais o JNPC foge correndo e pulando (`RaiderAvoidance.SPRINT_JUMP_FROM`): o ciclope do Ice and Fire (opcional). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_ranged_priority.json` | Mobs contra os quais o JNPC prefere arco ou besta (`JnpcCombat.RANGED_PRIORITY`): blaze, esqueleto wither, ghast. Perto demais, ele recua para atirar; sem arma de longe, luta normal. |
-| `resources/data/i_still_here/tags/potion/jnpc_blocked.json` | Tag das poções que o JNPC nunca joga (vazia por padrão). O host acrescenta por datapack. |
-| `resources/data/i_still_here/tags/block/jnpc_crops.json`, `jnpc_tall_plants.json`, `jnpc_stem_fruits.json` | Plantas que a patrulha colhe: plantações por idade (trigo, cenoura, batata, beterraba, verruga do Nether), plantas altas cortadas a partir do 2º bloco (cana, bambu, cacto) e frutos de caule (melão, abóbora, só quando presos a um caule). O host muda por datapack. |
-| `resources/data/i_still_here/tags/block/jnpc_extra_plants.json`, `jnpc_pickable_plants.json` | Plantas extras, colhidas por último e sem replantio: quebradas (cacau maduro; flor-tocha e jarro só em terra arada) e colhidas com o botão direito (frutas doces e brilhantes, a planta fica). O host muda por datapack. |
-| `resources/data/i_still_here/tags/block/jnpc_food_plants.json` | Quais dessas plantas dão comida: com o JNPC sem comida, elas vêm primeiro na colheita. |
-| `resources/data/i_still_here/tags/item/jnpc_inedible.json` | Comidas que o JNPC nunca come (maçã dourada, carne podre, olho de aranha...). |
-| `resources/data/i_still_here/jnpc_targets/default.json` | Apelidos de minerar/coletar ("carvão" → `#c:ores/coal`, "madeira" → `#minecraft:logs`...). |
-| `resources/data/i_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC); no evento 10 (Saudação), `greeting`, `greeting_again` e `greeting_reply` (`{player}` vira o nome do jogador saudado); no evento 3, `treasure_map_notice` (aviso do mapa do tesouro; `{place}`, `{x}`, `{z}`). O Acampamento (evento 4) não tem aviso no chat. O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_ambush_mobs.json` | **Monstros da emboscada** do Pedido de Socorro (Fase 6): zumbis, esqueletos, aranhas, bruxa, esqueleto wither e blaze (sem creeper e sem illagers). Só os que o perigo do lugar permite aparecem. |
-| `resources/data/i_still_here/tags/item/jnpc_ambush_helmets.json` | Capacetes sorteados para os monstros da emboscada que queimam no sol, de dia (padrão: capacete de couro; chance de cair 0%). |
-| `resources/data/i_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. Acampamento (evento 4): `event.camp.rested`, `event.camp.attacked` (com `{place}`, `{minutes}`, `{hearts}`) e as versões `_full` (sem vida recuperada). O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
-| `resources/data/i_still_here/loot_table/events/treasure_map.json` | **Mapa do tesouro** (Fase 6, evento 3, tipo `chest`): um mapa vazio com a função do jogo `minecraft:exploration_map` (tesouro enterrado, X vermelho, `search_radius` 50 chunks) e o nome "Mapa do tesouro". O raio da busca e o destino se mudam aqui, não na config. |
-| `resources/data/i_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
-| `resources/data/i_still_here/tags/item/jnpc_brushes.json` | **Pincéis da Escavação** (evento 7): o pincel do jogo e a tag comum `c:tools/brush` (pincéis de mods). |
-| `resources/data/i_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json` | **Lugares subterrâneos sem tempestade** (evento 5): minas abandonadas, cidade antiga, fortaleza e câmaras de provação. |
-| `resources/data/i_still_here/tags/worldgen/structure/jnpc_golem_villages.json` | **Vilas com golem** (evento 8): estruturas que contam como vila para a Ajuda do golem; padrão `#minecraft:village` (some vilas de mods aqui). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_celebrating_villagers.json` | **Aldeões que comemoram** (evento 9): mobs que comemoram junto com o JNPC no Retorno triunfal; padrão aldeão e mercador ambulante (aldeões de mods pelo datapack) |
-| `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
-| `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
-| `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
-| `resources/data/i_still_here/tags/item/jnpc_tool_containers.json` | Itens que contam como **cinto de ferramentas**: o JNPC pega emprestadas as ferramentas guardadas neles (padrão: `toolbelt:belt`, opcional). |
-| `resources/data/i_still_here/jnpc_hunt_targets/default.json` | Apelidos de animais da tarefa "caçar" ("vaca" → `minecraft:cow`, "animais" → `#i_still_here:jnpc_huntable`...). |
-| `resources/data/i_still_here/tags/block/jnpc_hand_breakable.json` | Blocos que o JNPC também quebra com a mão (tronco, terra, folhas, plantas), quando não tem ferramenta melhor. |
-| `resources/data/i_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:substrate_overworld`, que inclui o podzol do pinheiro gigante). |
-| `resources/data/i_still_here/tags/block/jnpc_diggable.json` | Blocos que podem ser "blocos de acesso" (pedras-base, terra, netherrack...): os únicos que o JNPC quebra para alcançar um veio escondido. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_huntable.json` | Animais caçáveis (vaca, porco, galinha, ovelha, coelho, coguvaca). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_hunt_unavailable.json` | Mobs que o livro recusa com "não é possível caçar ... no momento" (padrão: Phantom). |
-| `resources/data/i_still_here/tags/entity_type/jnpc_risk_ignored.json` | Monstros que **não** contam no perigo da área (Fase 4): chefes e o Warden (Wither, Dragão, Warden, Guardião Ancião). |
-| `resources/data/i_still_here/tags/worldgen/structure/jnpc_dragon_areas.json` | **Áreas de dragão** (estruturas): ninhos e cavernas de dragão do Ice and Fire (entradas opcionais). Os lugares da área de perigo que caem na planta dessas estruturas viram a "parte dragão" do perfil (`DangerProfile.dragonShare`); `DangerProfile.dragonAreas` guarda a parte de cada estrutura. Longe, há lutas contra dragão (`risk.dragon_encounters_per_hour`) com a mesma conta de dano dos outros monstros, usando o dragão de `jnpc_dragons`. |
-| `resources/data/i_still_here/jnpc_dragons/*.json` | **Dragões por estrutura** (Fase 5): para cada ninho ou caverna, o mob (`entity`), o NBT de idade e cor (`AgeTicks`, `Variant`), a loot table do corpo e quantas vezes ela é sorteada (`rolls`, como o jogador que colhe o corpo várias vezes) e itens extras (o coração). Lido por `DragonRules`. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_risk_own_rules.json` | Monstros com regras próprias de criação (slime, blaze, ghast, cubo de magma, piglins, hoglin): o perigo os confere com as regras normais do jogo, sem a conta de luz. |
-| `resources/data/i_still_here/tags/entity_type/jnpc_unknown_lands_mobs.json` | Monstros das "terras desconhecidas" (área que não pôde ser olhada): zumbi, esqueleto, aranha e creeper. |
-| `resources/data/i_still_here/tags/block/jnpc_chest_refused.json` | Tag dos blocos com inventário que **não** servem de Baú de Expedição (fornalhas, funil, suporte de poções, ejetor, compostor, estantes...). O host muda por datapack. |
-| `resources/data/i_still_here/tags/block/jnpc_expedition_blocks.json` | Blocos que a **expedição** recolhe no lugar (padrão: troncos e minérios `#c:ores`). |
-| `resources/data/i_still_here/tags/worldgen/biome/jnpc_expedition_ignored.json`, `.../structure/jnpc_expedition_ignored.json` | Biomas e estruturas que nunca viram lugar de expedição (padrão: `the_void` e a dimensão de armazenamento do AE2). |
+| `resources/im_still_here.mixins.json` | Lista os mixins do mod. **Todo mixin novo precisa entrar aqui**, senão é ignorado. `defaultRequire: 1` = se um mixin não encaixar no jogo, o jogo para com erro (melhor que falhar em silêncio). |
+| `resources/data/im_still_here/recipe/to_do_list.json` | Receita do livro To Do List: livro + pena + carne (tag `animal_meat`), sem forma, cabe na grade 2x2. |
+| `resources/data/im_still_here/tags/item/animal_meat.json` | Tag "carne de animal": junta as tags `c:foods/raw_meat` e `c:foods/cooked_meat` (carnes de outros mods entram sozinhas). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_flee_from.json` | Tag dos mobs dos quais o JNPC foge: `#minecraft:illager` + ravager (a bruxa fica fora) e, desde 2026-12-08, a górgona e o ciclope do Ice and Fire (opcionais). O host muda por datapack. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_long_sight_targets.json` | Mobs que o JNPC nota de longe e ataca primeiro (`JnpcCombat.LONG_SIGHT_TARGETS`): ghast e blaze. Ele tenta chegar perto para atirar melhor; sem caminho, atira em parábola. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_avoid_gaze.json` | Mobs para cujo rosto o JNPC não olha (`GazeGuard.AVOID_GAZE`): a górgona do Ice and Fire (opcional). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_rush_targets.json` | Mobs que o JNPC ataca correndo até eles, só de espada, quando o miram (`JnpcCombat.RUSH_TARGETS`): a cocatriz do Ice and Fire (opcional). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_sprint_jump_from.json` | Mobs dos quais o JNPC foge correndo e pulando (`RaiderAvoidance.SPRINT_JUMP_FROM`): o ciclope do Ice and Fire (opcional). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_ranged_priority.json` | Mobs contra os quais o JNPC prefere arco ou besta (`JnpcCombat.RANGED_PRIORITY`): blaze, esqueleto wither, ghast. Perto demais, ele recua para atirar; sem arma de longe, luta normal. |
+| `resources/data/im_still_here/tags/potion/jnpc_blocked.json` | Tag das poções que o JNPC nunca joga (vazia por padrão). O host acrescenta por datapack. |
+| `resources/data/im_still_here/tags/block/jnpc_crops.json`, `jnpc_tall_plants.json`, `jnpc_stem_fruits.json` | Plantas que a patrulha colhe: plantações por idade (trigo, cenoura, batata, beterraba, verruga do Nether), plantas altas cortadas a partir do 2º bloco (cana, bambu, cacto) e frutos de caule (melão, abóbora, só quando presos a um caule). O host muda por datapack. |
+| `resources/data/im_still_here/tags/block/jnpc_extra_plants.json`, `jnpc_pickable_plants.json` | Plantas extras, colhidas por último e sem replantio: quebradas (cacau maduro; flor-tocha e jarro só em terra arada) e colhidas com o botão direito (frutas doces e brilhantes, a planta fica). O host muda por datapack. |
+| `resources/data/im_still_here/tags/block/jnpc_food_plants.json` | Quais dessas plantas dão comida: com o JNPC sem comida, elas vêm primeiro na colheita. |
+| `resources/data/im_still_here/tags/item/jnpc_inedible.json` | Comidas que o JNPC nunca come (maçã dourada, carne podre, olho de aranha...). |
+| `resources/data/im_still_here/jnpc_targets/default.json` | Apelidos de minerar/coletar ("carvão" → `#c:ores/coal`, "madeira" → `#minecraft:logs`...). |
+| `resources/data/im_still_here/jnpc_messages/default.json` | **Falas do JNPC** no chat, por motivo (`starvation`, `full_bag_leave`, `follow_going_home`, `follow_cannot_go`, `inactivity`). Na Fase 6, os textos do Pedido de Socorro: `sos_whisper` (`{direction}` vira a direção), `sos_directions` (lista fixa das 8 direções, na ordem norte, nordeste, leste...), `sos_thanks` e `sos_reward` (`{jnpc}` vira o nome do JNPC); no evento 10 (Saudação), `greeting`, `greeting_again` e `greeting_reply` (`{player}` vira o nome do jogador saudado); no evento 3, `treasure_map_notice` (aviso do mapa do tesouro; `{place}`, `{x}`, `{z}`). O Acampamento (evento 4) não tem aviso no chat. O host soma frases com arquivos em `data/<namespace>/jnpc_messages/` ou troca as do mod com `"replace": true`; `{nick}` vira o nome. Lidas pelo `JnpcMessages`. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_ambush_mobs.json` | **Monstros da emboscada** do Pedido de Socorro (Fase 6): zumbis, esqueletos, aranhas, bruxa, esqueleto wither e blaze (sem creeper e sem illagers). Só os que o perigo do lugar permite aparecem. |
+| `resources/data/im_still_here/tags/item/jnpc_ambush_helmets.json` | Capacetes sorteados para os monstros da emboscada que queimam no sol, de dia (padrão: capacete de couro; chance de cair 0%). |
+| `resources/data/im_still_here/jnpc_journal/default.json` | **Trechos do Diário de Expedição** (Fase 6, evento 2), por chave (`header`, `opening.short`, `items.some`, `expedition.departure`, `event.sos.success`, `death.lost`...), cada uma com várias versões e lacunas (`{count}`, `{list}`, `{mob}`, `{place}`, `{x} {y} {z}`, `{nick}`...). A versão `<chave>.one` vale quando o número é 1. Acampamento (evento 4): `event.camp.rested`, `event.camp.attacked` (com `{place}`, `{minutes}`, `{hearts}`) e as versões `_full` (sem vida recuperada). O host soma trechos em `data/<namespace>/jnpc_journal/` ou troca os do mod com `"replace": true`. Lidos pelo `JournalTexts`. |
+| `resources/data/im_still_here/loot_table/events/treasure_map.json` | **Mapa do tesouro** (Fase 6, evento 3, tipo `chest`): um mapa vazio com a função do jogo `minecraft:exploration_map` (tesouro enterrado, X vermelho, `search_radius` 50 chunks) e o nome "Mapa do tesouro". O raio da busca e o destino se mudam aqui, não na config. |
+| `resources/data/im_still_here/tags/worldgen/structure/jnpc_treasure_map_places.json` | **Onde o complemento do Mapa do tesouro pode acontecer**: `#minecraft:shipwreck` e `#minecraft:ocean_ruin`. Estruturas de mods entram por datapack. |
+| `resources/data/im_still_here/tags/item/jnpc_brushes.json` | **Pincéis da Escavação** (evento 7): o pincel do jogo e a tag comum `c:tools/brush` (pincéis de mods). |
+| `resources/data/im_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json` | **Lugares subterrâneos sem tempestade** (evento 5): minas abandonadas, cidade antiga, fortaleza e câmaras de provação. |
+| `resources/data/im_still_here/tags/worldgen/structure/jnpc_golem_villages.json` | **Vilas com golem** (evento 8): estruturas que contam como vila para a Ajuda do golem; padrão `#minecraft:village` (some vilas de mods aqui). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_celebrating_villagers.json` | **Aldeões que comemoram** (evento 9): mobs que comemoram junto com o JNPC no Retorno triunfal; padrão aldeão e mercador ambulante (aldeões de mods pelo datapack) |
+| `resources/data/im_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
+| `resources/data/im_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
+| `resources/data/im_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
+| `resources/data/im_still_here/tags/item/jnpc_tool_containers.json` | Itens que contam como **cinto de ferramentas**: o JNPC pega emprestadas as ferramentas guardadas neles (padrão: `toolbelt:belt`, opcional). |
+| `resources/data/im_still_here/jnpc_hunt_targets/default.json` | Apelidos de animais da tarefa "caçar" ("vaca" → `minecraft:cow`, "animais" → `#im_still_here:jnpc_huntable`...). |
+| `resources/data/im_still_here/tags/block/jnpc_hand_breakable.json` | Blocos que o JNPC também quebra com a mão (tronco, terra, folhas, plantas), quando não tem ferramenta melhor. |
+| `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:substrate_overworld`, que inclui o podzol do pinheiro gigante). |
+| `resources/data/im_still_here/tags/block/jnpc_diggable.json` | Blocos que podem ser "blocos de acesso" (pedras-base, terra, netherrack...): os únicos que o JNPC quebra para alcançar um veio escondido. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_huntable.json` | Animais caçáveis (vaca, porco, galinha, ovelha, coelho, coguvaca). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_hunt_unavailable.json` | Mobs que o livro recusa com "não é possível caçar ... no momento" (padrão: Phantom). |
+| `resources/data/im_still_here/tags/entity_type/jnpc_risk_ignored.json` | Monstros que **não** contam no perigo da área (Fase 4): chefes e o Warden (Wither, Dragão, Warden, Guardião Ancião). |
+| `resources/data/im_still_here/tags/worldgen/structure/jnpc_dragon_areas.json` | **Áreas de dragão** (estruturas): ninhos e cavernas de dragão do Ice and Fire (entradas opcionais). Os lugares da área de perigo que caem na planta dessas estruturas viram a "parte dragão" do perfil (`DangerProfile.dragonShare`); `DangerProfile.dragonAreas` guarda a parte de cada estrutura. Longe, há lutas contra dragão (`risk.dragon_encounters_per_hour`) com a mesma conta de dano dos outros monstros, usando o dragão de `jnpc_dragons`. |
+| `resources/data/im_still_here/jnpc_dragons/*.json` | **Dragões por estrutura** (Fase 5): para cada ninho ou caverna, o mob (`entity`), o NBT de idade e cor (`AgeTicks`, `Variant`), a loot table do corpo e quantas vezes ela é sorteada (`rolls`, como o jogador que colhe o corpo várias vezes) e itens extras (o coração). Lido por `DragonRules`. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_risk_own_rules.json` | Monstros com regras próprias de criação (slime, blaze, ghast, cubo de magma, piglins, hoglin): o perigo os confere com as regras normais do jogo, sem a conta de luz. |
+| `resources/data/im_still_here/tags/entity_type/jnpc_unknown_lands_mobs.json` | Monstros das "terras desconhecidas" (área que não pôde ser olhada): zumbi, esqueleto, aranha e creeper. |
+| `resources/data/im_still_here/tags/block/jnpc_chest_refused.json` | Tag dos blocos com inventário que **não** servem de Baú de Expedição (fornalhas, funil, suporte de poções, ejetor, compostor, estantes...). O host muda por datapack. |
+| `resources/data/im_still_here/tags/block/jnpc_expedition_blocks.json` | Blocos que a **expedição** recolhe no lugar (padrão: troncos e minérios `#c:ores`). |
+| `resources/data/im_still_here/tags/worldgen/biome/jnpc_expedition_ignored.json`, `.../structure/jnpc_expedition_ignored.json` | Biomas e estruturas que nunca viram lugar de expedição (padrão: `the_void` e a dimensão de armazenamento do AE2). |
 
-### `src/main/java/dev/istillhere`
+### `src/main/java/dev/imstillhere`
 
-Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.java` (nascer e sumir) e `ai/JnpcBrain.java` (o que o JNPC faz a cada tick).
+Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.java` (nascer e sumir) e `ai/JnpcBrain.java` (o que o JNPC faz a cada tick).
 
 **Raiz, configuração, comandos e rede**
 
 | Arquivo | Papel |
 |---|---|
-| `IStillHere.java` | **Classe `@Mod` (entrada do mod).** Registra a config e os attachments e liga todos os eventos. Comece a leitura por aqui. |
-| `config/IStillHereConfig.java` | **A configuração do host** (`config/i_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5) e `events` (Fase 6), com padrão, limites e comentário. |
-| `command/IStillHereCommand.java` | Comandos `/istillhere` (e a forma curta `/ish`, a mesma árvore registrada com dois nomes) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos, event, journal, status e allList; só OP). Lista completa em `DEBUG_TOOLS.md`. |
-| `command/ConfigCommand.java` | `/istillhere <área> [chave] [valor]`: mostra e muda a configuração, validando e gravando no arquivo. |
+| `ImStillHere.java` | **Classe `@Mod` (entrada do mod).** Registra a config e os attachments e liga todos os eventos. Comece a leitura por aqui. |
+| `config/ImStillHereConfig.java` | **A configuração do host** (`config/im_still_here-server.toml`): todas as chaves das áreas `follow`, `potions`, `patrol`, `raids`, `hunger`, `gather`, `far` e `risk` (as duas últimas da Fase 4), mais `combat`, `hunt`, `balance` e `radar` (Fase 5) e `events` (Fase 6), com padrão, limites e comentário. |
+| `command/ImStillHereCommand.java` | Comandos `/ish` (o único nome desde 2026-12-12) `list`, `clear` e `debug ...` (tools, tp, walk, restart, hunger, speed, starve, bag, depositfail, fillbag, overflow, break, setchest, huntcheck, pillarblocks, na Fase 4 farclock, risk e combat, na Fase 5 bagitem, worktime, packitem, sleep e places, e na Fase 6 sos, event, journal, status e allList; só OP). Lista completa em `DEBUG_TOOLS.md`. |
+| `command/ConfigCommand.java` | `/ish <área> [chave] [valor]`: mostra e muda a configuração, validando e gravando no arquivo. |
 | `network/ModNetwork.java` | Canal de rede obrigatório: é o que impede um cliente sem o mod de entrar. |
 
 **`jnpc/`: o jogador falso**
@@ -131,7 +131,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `jnpc/ApothMobs.java` | **Elites e invasores do Apotheosis longe** (Fase 5): lê os dados do Apotheosis (elites, invasores, raridades, chances por nível de mundo) como JSON, lê o nível de mundo do dono pelo nome do attachment e põe os bônus na cópia do monstro que o `FarCombat` mede. Sem o Apotheosis, não faz nada. |
 | `jnpc/JnpcMessages.java` | Lê as falas do JNPC dos arquivos `jnpc_messages` (reload listener, também no `/reload`) e sorteia uma frase por motivo. Motivo sem frase = o JNPC fica calado. |
 | `jnpc/JnpcPresence.java` | **O JNPC "não está presente"** (Fase 5, etapa 6): nenhum Phantom por causa dele (evento `PlayerSpawnPhantomsEvent`) e a lista sem JNPCs usada pelos mixins do `/list` e do menu de servidores. |
-| `jnpc/RadarExport.java` | **O radar** (ferramenta de debug, fora do jogo e do release): com `radar.enabled`, grava a cada `radar.interval_seconds` um retrato em JSON (`<mundo>/i_still_here/radar/radar.json`, troca atômica) com jogadores, JNPCs (ao vivo, longe ou viajando), bases, tarefas e fila; opções de privacidade (coordenadas deslocadas, nomes anônimos) e histórico em `history.jsonl`. Na Fase 6, cada JNPC leva o campo `event` (Pedido de Socorro em andamento, "acampando (previsto)" ou "nenhum") e a contagem de eventos da sessão contra o teto. A página que desenha é `tools/radar/radar.html`. |
+| `jnpc/RadarExport.java` | **O radar** (ferramenta de debug, fora do jogo e do release): com `radar.enabled`, grava a cada `radar.interval_seconds` um retrato em JSON (`<mundo>/im_still_here/radar/radar.json`, troca atômica) com jogadores, JNPCs (ao vivo, longe ou viajando), bases, tarefas e fila; opções de privacidade (coordenadas deslocadas, nomes anônimos) e histórico em `history.jsonl`. Na Fase 6, cada JNPC leva o campo `event` (Pedido de Socorro em andamento, "acampando (previsto)" ou "nenhum") e a contagem de eventos da sessão contra o teto. A página que desenha é `tools/radar/radar.html`. |
 | `jnpc/ActivityLog.java` | **Log de ações do radar:** as últimas 12 ações de cada JNPC, em português, só na memória (troca de ação pelo `JnpcBrain`, itens e mobs mortos pela `ExpeditionBag`, golpes pelo `CombatEvents`, comida pelo `JnpcHunger`, viagens e ida para longe pelo `JnpcManager`, resumo longe pelo `FarClock`, morte pelo `JnpcDeath`). Repetições seguidas com a mesma chave se juntam numa linha. |
 | `jnpc/ExpeditionPlaces.java` | **Os lugares da expedição:** desbloqueio quando o jogador real pisa num bioma ou estrutura (a "foto": perigo, blocos, animais, baús e blocos suspeitos, inclusive os do Lootr; `lootIn` olha o bloco suspeito antes do baú), a marca nos blocos suspeitos colocados à mão (`onBlockPlaced`), a contagem dos blocos suspeitos refeita quando um jogador pisa de novo no lugar (`refreshBrushables`, no máximo a cada `expedition.photo_refresh_minutes`), busca pelo texto do livro, lugar mais perto da base, sorteio das terras desconhecidas, dificuldade e recompensa, a ficha do trabalho e do perigo da linha "expedição", tempo de trabalho e login do dono no meio. |
 | `jnpc/JnpcXpOrbs.java` | As orbes de XP ignoram o JNPC e vão para um jogador real próximo (senão ficariam girando em volta dele). `onPickupXp` cancela o XP que chega ao JNPC por ímãs de mods (Simple Magnets), que tocam a orbe direto. |
@@ -141,7 +141,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 
 | Arquivo | Papel |
 |---|---|
-| `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/i_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe o "lugar de antes" de quem apareceu num pedido da situação B e a permissão do Acampamento de cada JNPC longe (`CampGate`). Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
+| `data/EventSavedData.java` | **Dados dos eventos** (Fase 6; SavedData `world/data/im_still_here/events.dat`): o estado de eventos de cada JNPC, os Pedidos de Socorro em andamento, o cooldown de cada ajudante, as recompensas esperando o ajudante entrar, o kit de aviso (chifre e foguetes) de cada JNPC longe o "lugar de antes" de quem apareceu num pedido da situação B e a permissão do Acampamento de cada JNPC longe (`CampGate`). Fica no mundo, não no `.dat`, porque o JNPC longe não tem entidade. |
 | `data/JnpcEventState.java` | O estado de eventos de um JNPC numa sessão: quantos eventos já teve, quantos de cada tipo, quando cada evento pode voltar (cooldown, que passa de uma sessão para a outra), o bônus de menos dano nas lutas longe e os registros para o Diário. |
 | `data/CampGate.java` | **Permissão do Acampamento** (Fase 6, evento 4) de uma sessão longe: se as regras comuns deixaram acampar (decidido na saída para longe, para a previsão e o cálculo de verdade darem o mesmo resultado), se o comando de teste forçou, e a janela prevista (começo e fim no relógio do mundo, para o radar). Gravada no `events.dat` (`camps`); `PENDING` = forçado esperando a próxima sessão longe. |
 | `data/StormGate.java` | **A tempestade de uma sessão longe** (Fase 6, evento 5), no `events.dat`: de qual sessão e sessão longe é, a hora da chegada ao lugar, se é neve, até quando a trovoada atual já foi sorteada e a janela gravada (começo e fim, no relógio do servidor ligado), se foi forçada e se o Diário já registrou. |
@@ -161,8 +161,9 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `data/ExpeditionState.java` | O andamento da expedição em curso (linha, lugar, destino, fase GOING/DONE/RETURNING, tempo trabalhado, se é às terras desconhecidas). Attachment `expedition_state` no `.dat`. |
 | `data/ExpeditionCatalog.java` | **Catálogo do mundo** (SavedData `expedition_catalog.dat`): todos os lugares desbloqueados por qualquer jogador; é dele que as terras desconhecidas sorteiam o destino. `updateBrushables` grava a contagem nova dos blocos suspeitos. |
 | `data/PendingReplant.java` | Uma árvore 2x2 reservada: onde plantar as 4 mudas e de qual espécie (gravada na ficha até a bolsa ter as mudas; esquecida no login do jogador). |
-| `data/JnpcSavedData.java` | A lista de fichas, salva em `world/data/i_still_here/jnpcs.dat`. Também a **fila de JNPCs** (Fase 5, etapa 5): fichas de quem deslogou com o limite cheio, em ordem de chegada. |
+| `data/JnpcSavedData.java` | A lista de fichas, salva em `world/data/im_still_here/jnpcs.dat`. Também a **fila de JNPCs** (Fase 5, etapa 5): fichas de quem deslogou com o limite cheio, em ordem de chegada. |
 | `data/ModAttachments.java` | Os dados que o mod pendura no jogador (gravados no `.dat` dele): "livro já entregue", a bolsa de expedição, os avisos do JNPC ao jogador e a marca da última sessão longe já aplicada (`FAR_CLOCK_APPLIED`, contra cobrança dupla) a árvore em corte (`TREE_CUT`, ver `TreeCut`) e o começo da sessão de trabalho (`WORK_SESSION_START`, ver `WorkPace`). Na Fase 6, os dados do Diário de Expedição (`JOURNAL_SESSION`, `JOURNAL_HISTORY`, `JOURNAL_EXPEDITION` e o livro pendente `JOURNAL_PENDING`) e a memória dos mapas do tesouro (`TREASURE_MAPS`). |
+| `data/LegacyNameMigration.java` | **Ponte do nome antigo** (2026-12-12): até o 0.6.0-alpha o mod se chamava I Still Here, com o ID `i_still_here`. Para um mundo antigo não perder nada, esta classe dá um apelido de registro (`addAlias`) com o nome antigo a cada attachment, copia `config/i_still_here-server.toml` e `world/data/i_still_here/*.dat` para o nome novo antes de o jogo lê-los (sem apagar os originais) e lê pelos dois nomes a pasta dos livros, a marca dos blocos suspeitos colocados e a etiqueta dos monstros da emboscada. Pode ser removida quando não houver mais mundos do 0.6.0-alpha (por exemplo, depois da 1.0). |
 
 **`book/` e `task/`: o livro e as tarefas**
 
@@ -229,9 +230,9 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `bag/OverflowChests.java` | O "baú de sobra" (criado perto do jogador quando a bolsa não cabe no inventário) e os **baús temporários** (criados pelo JNPC ao lado do Baú de Expedição que recusou, até `gather.max_temporary_chests`): só o jogador abre primeiro, ninguém quebra, somem quando vazios. |
 | `bag/ExpeditionChest.java` | **Baú de Expedição** (etapa 5): escolha com Shift + botão direito segurando o livro (o livro nunca abre nesse clique) e o depósito da bolsa pela capability de itens do NeoForge (pela face virada para o JNPC e, se ela recusar, pelo bloco inteiro). Na Fase 4, `depositByEvent`: o depósito com a permissão pelo evento de clique (sem abrir a tela), usado longe e no login do jogador. |
 | `bag/DropClaims.java` | "Reserva" por 5 s as posições acima de uma cana/bambu/cacto cortado: os pedaços de cima caem sozinhos (sem "quem quebrou" no evento) e, com a reserva, vão para a bolsa do JNPC. |
-| `bag/BackpackNotice.java` | **Aviso da mochila nunca aberta**: uma vez por segundo conta as mochilas sem armazenamento do jogador (`ContainerFood.isUnopenedContainer`) e avisa no chat quando a conta sobe. A mensagem é traduzível (`assets/i_still_here/lang`), para o cliente poder escondê-la. |
-| `client/IStillHereClient.java` | **Entrada do mod só no cliente** (`@Mod(dist = Dist.CLIENT)`): registra a config do cliente, liga a tela de config do NeoForge (Esc > Mods > I Still Here > Config) e esconde o aviso da mochila quando a opção está desligada. |
-| `client/IStillHereClientConfig.java` | **Config do cliente** (`config/i_still_here-client.toml`, no computador de cada jogador): `show_backpack_notice`. |
+| `bag/BackpackNotice.java` | **Aviso da mochila nunca aberta**: uma vez por segundo conta as mochilas sem armazenamento do jogador (`ContainerFood.isUnopenedContainer`) e avisa no chat quando a conta sobe. A mensagem é traduzível (`assets/im_still_here/lang`), para o cliente poder escondê-la. |
+| `client/ImStillHereClient.java` | **Entrada do mod só no cliente** (`@Mod(dist = Dist.CLIENT)`): registra a config do cliente, liga a tela de config do NeoForge (Esc > Mods > I'm Still Here > Config) e esconde o aviso da mochila quando a opção está desligada. |
+| `client/ImStillHereClientConfig.java` | **Config do cliente** (`config/im_still_here-client.toml`, no computador de cada jogador): `show_backpack_notice`. |
 | `bag/OwnerNotices.java` | Avisos que o JNPC deixa para o jogador ler no próximo login (no máximo 10), guardados num attachment do `.dat`. |
 
 **`event/`: os eventos da Fase 6**
@@ -362,7 +363,7 @@ se a conta terminou em morte, a punição (`JnpcDeath`). Depois a ficha é apaga
 - **Crash:** jogadores (falsos ou não) não ficam gravados nos chunks, então não sobra JNPC órfão. No reinício, a lista recria os JNPCs a partir do `.dat`, sem duplicar itens.
 - **Pior caso:** o servidor cai entre um logout e a gravação da lista. Aquele JNPC não volta, mas o jogador não perde nada.
 
-### `/istillhere clear <jogador>`
+### `/ish clear <jogador>`
 
 Usa o mesmo caminho de saída: `disconnect` → `handleDisconnection` → grava o `.dat` → tira da lista. O jogador recebe o estado no próximo login.
 
@@ -710,7 +711,7 @@ Diário: JournalBook.writeEvent → {item} traduzível e {count}; com 1 item, "e
 jogador real pisa numa estrutura → ExpeditionPlaces.onPlayerTick
   ├─ primeira vez: unlock → foto (lootIn: blocos suspeitos por loot table, antes dos baús; sem os marcados)
   └─ já conhecida: refreshBrushables (no máximo a cada photo_refresh_minutes) → conta de novo
-jogador coloca bloco suspeito → onBlockPlaced → marca "i_still_here:placed" (a foto ignora)
+jogador coloca bloco suspeito → onBlockPlaced → marca "im_still_here:placed" (a foto ignora)
 
 volta ao mundo ou login → FarClock.catchUp → ExplorationFind.tryFind → ExcavationEvent.tryExcavate
   ├─ tempo de trabalho > 0 + EventRules.canStart (ligado, teto, 1 por sessão, cooldown)
@@ -815,13 +816,13 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Quero mudar... | Onde |
 |---|---|
 | Versão do Minecraft ou do NeoForge | `gradle.properties` (as duas precisam combinar; veja https://projects.neoforged.net/neoforged/neoforge) |
-| Pacote Java (hoje provisório `dev.istillhere`) | `mod_group_id` no `gradle.properties`, as pastas em `src/main/java/`, o `package` de cada arquivo e o `package` no `i_still_here.mixins.json` |
-| Id do mod | `mod_id` no `gradle.properties` **e** `IStillHere.MOD_ID` |
+| Pacote Java (hoje provisório `dev.imstillhere`) | `mod_group_id` no `gradle.properties`, as pastas em `src/main/java/`, o `package` de cada arquivo e o `package` no `im_still_here.mixins.json` |
+| Id do mod | `mod_id` no `gradle.properties` **e** `ImStillHere.MOD_ID` |
 | Nome, descrição e licença do mod | `gradle.properties` (nome, licença) e `templates/META-INF/neoforge.mods.toml` (descrição) |
 | Nomes e pastas dos clientes de teste | bloco `runs` do `build.gradle` |
 | Quantos chunks o JNPC mantém carregados | `JnpcRecord.JNPC_VIEW_DISTANCE` (mínimo 2) |
 | Quanto esperar o jogador real sair antes de desistir | `JnpcManager.MAX_WAIT_TICKS_FOR_LOGOUT` |
-| **Qualquer número das regras** (alcances, vida, cooldown, raio, velocidade da viagem, fuga) | `config/i_still_here-server.toml` (comentado), ou no jogo: `/istillhere <área> <chave> <valor>`. Os padrões e faixas ficam em `IStillHereConfig` |
+| **Qualquer número das regras** (alcances, vida, cooldown, raio, velocidade da viagem, fuga) | `config/im_still_here-server.toml` (comentado), ou no jogo: `/ish <área> <chave> <valor>`. Os padrões e faixas ficam em `ImStillHereConfig` |
 | Custo de fome por atividade e o "sem comida" | config `hunger.work_cost`, `walk_cost`, `hunt_wait_cost`, `starving_level`, `starving_patrol_time`, `starving_idle_time` |
 | Comidas que o JNPC nunca come | datapack: tag `item/jnpc_inedible.json` (desde o fechamento da Fase 6, com a batata venenosa) |
 | Teto de eventos por sessão e as reservas | config `events.max_per_session` (3); a reserva de vaga em `EventRules.reservedSlots` e `event/EventSlots.java` |
@@ -857,9 +858,9 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Tempo de aproximação de graça na luta de arco longe | `FarCombat.RANGED_APPROACH_TICKS` (40 = 2 s) |
 | Margem do encontro no meio da viagem e busca do chão seguro | `FarSimulation.MEET_MARGIN`, `SAFE_GROUND_RADIUS`, `SAFE_GROUND_VERTICAL` |
 | Quem o JNPC pode atacar | `CombatTargets` |
-| De quem o JNPC foge | datapack: `data/i_still_here/tags/entity_type/jnpc_flee_from.json` |
-| Poções que o JNPC nunca joga | datapack: `data/i_still_here/tags/potion/jnpc_blocked.json` |
-| Blocos recusados como Baú de Expedição | datapack: `data/i_still_here/tags/block/jnpc_chest_refused.json` |
+| De quem o JNPC foge | datapack: `data/im_still_here/tags/entity_type/jnpc_flee_from.json` |
+| Poções que o JNPC nunca joga | datapack: `data/im_still_here/tags/potion/jnpc_blocked.json` |
+| Blocos recusados como Baú de Expedição | datapack: `data/im_still_here/tags/block/jnpc_chest_refused.json` |
 | Distância máxima até o Baú de Expedição | config `gather.chest_max_distance` (padrão 64) |
 | Animais caçáveis | datapack: tag de entidade `jnpc_huntable` |
 | Apelidos de animais da tarefa "caçar" | datapack: `data/<namespace>/jnpc_hunt_targets/*.json` |
@@ -881,15 +882,15 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Achado de exploração: chance por hora, cooldown, raio, ligar/desligar | config `events.exploration_find_chance` (0.06), `events.exploration_find_cooldown_hours` (6), `events.exploration_find_radius` (128), `events.exploration_find_enabled` |
 | Achado de exploração: textos do Diário | datapack: `jnpc_journal`, chaves `event.exploration_find.found` e `.found.one` |
 | Escavação: chance por hora, cooldown, raio, máximo de blocos, ligar/desligar | config `events.excavation_chance` (0.10), `events.excavation_cooldown_hours` (6), `events.excavation_radius` (128), `events.excavation_max_blocks` (3), `events.excavation_enabled` |
-| Escavação: quais itens contam como pincel | datapack: tag de item `i_still_here:jnpc_brushes` |
+| Escavação: quais itens contam como pincel | datapack: tag de item `im_still_here:jnpc_brushes` |
 | Escavação: textos do Diário | datapack: `jnpc_journal`, chaves `event.excavation.found` e `.found.one` (lacunas `{place}`, `{blocks}`, `{items}`) |
 | Ajuda do golem: chance por luta, cooldown, raio da vila, quanto do dano fica, ligar/desligar | config `events.golem_help_chance` (0.10), `events.golem_help_cooldown_hours` (4), `events.golem_help_radius` (96), `events.golem_help_damage_multiplier` (0.5), `events.golem_help_enabled` |
-| Ajuda do golem: quais estruturas são vila | datapack: tag de estrutura `i_still_here:jnpc_golem_villages` |
+| Ajuda do golem: quais estruturas são vila | datapack: tag de estrutura `im_still_here:jnpc_golem_villages` |
 | Ajuda do golem: textos do Diário | datapack: `jnpc_journal`, chaves `event.golem_help.helped`, `.base` e as versões `_full` (lacunas `{place}`, `{mob}`, `{hearts}`) |
 | Retorno triunfal: chance, cooldown, itens da expedição, pilhas da bolsa, foguetes, duração, testemunha, raio dos aldeões, ligar/desligar | config `events.triumphant_return_chance` (0.5), `_cooldown_hours` (2), `_min_items` (32), `_min_stacks` (4), `_max_rockets` (6), `_pause_seconds` (4), `_witness_distance` (64), `_villager_radius` (16), `_enabled` |
 | Saudação: chance, raio, cooldowns, limite, duração, agachos, quem ouve a fala, encarada, cumprimento do jogador, ligar/desligar | config `events.greeting_chance` (0.4), `_distance` (8), `_player_cooldown_minutes` (20), `_any_jnpc_cooldown_minutes` (1), `_max_per_session` (10), `_pause_seconds` (3), `_min_crouches` (2), `_max_crouches` (6), `_hear_distance` (16), `_stare_seconds` (5), `_stare_cooldown_minutes` (1), `_reply_crouches` (3), `_reply_window_seconds` (2), `_enabled` |
 | Saudação: falas e textos do Diário | datapack: `jnpc_messages`, motivos `greeting`, `greeting_again` e `greeting_reply` (lacuna `{player}`); `jnpc_journal`, chaves `event.greeting.greeting`, `.reply`, `.again` (com `.one`; lacunas `{player}`, `{count}`) e `older.greeting` |
-| Retorno triunfal: quais mobs comemoram junto | datapack: tag de entidade `i_still_here:jnpc_celebrating_villagers` |
+| Retorno triunfal: quais mobs comemoram junto | datapack: tag de entidade `im_still_here:jnpc_celebrating_villagers` |
 | Retorno triunfal: falas e textos do Diário | datapack: `jnpc_messages`, motivos `triumphant_return_expedition`, `_stacks` e `triumphant_return` (lacunas `{place}`, `{count}`); `jnpc_journal`, chaves `event.triumphant_return.*` (lacunas `{place}`, `{item}`, `{count}`, `{witnesses}`, `{rockets}`, `{villagers}`) |
 | De quanto em quanto tempo a contagem dos blocos suspeitos é refeita ao pisar no lugar | config `expedition.photo_refresh_minutes` (30) |
 | Se perder: chance, terras desconhecidas, tempo a mais, cooldown, ligar/desligar | config `events.mishap_lost_chance` (0.05), `events.mishap_lost_unknown_multiplier` (3), `events.mishap_lost_extra_min`/`_max` (0.25/0.75), `events.mishap_lost_min_minutes`/`_max_minutes` (2/30), `events.mishap_lost_cooldown_hours` (4), `events.mishap_lost_enabled` |
@@ -918,13 +919,13 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Folhas de mods sem `persistent` (propriedade `natural`) | `GatherBehavior.isNaturalLeaves` (`NATURAL_PROPERTY`) |
 | Frequência e tamanho da busca de plantas | constantes no topo de `HarvestWork` (`SCAN_INTERVAL_TICKS`, `SCAN_BLOCKS_PER_TICK`...) |
 | Quantos avisos guardar para o jogador | `OwnerNotices.MAX_NOTICES` (10, decidido no `DESIGN.md`) |
-| Ingredientes do livro To Do List | `data/i_still_here/recipe/to_do_list.json` e a tag `item/animal_meat.json` |
+| Ingredientes do livro To Do List | `data/im_still_here/recipe/to_do_list.json` e a tag `item/animal_meat.json` |
 | Palavras do livro (patrulhar, seguir, minerar, coletar, caçar...) | `TaskParser` |
 | Ordem do que o JNPC faz a cada tick | `JnpcBrain.tick` |
 | Tempos fixos menores (pausa da patrulha, distância do creeper, mira) | constantes no topo de cada classe de `ai/`, cada uma com comentário |
-| Permissão dos comandos | `Commands.LEVEL_GAMEMASTERS` em `IStillHereCommand.register` |
-| Textos dos comandos | `IStillHereCommand` e `ConfigCommand` |
-| JNPC no TAB, no limite ou nas mensagens de entrada e saída | apagar o mixin correspondente do `i_still_here.mixins.json` |
+| Permissão dos comandos | `Commands.LEVEL_GAMEMASTERS` em `ImStillHereCommand.register` |
+| Textos dos comandos | `ImStillHereCommand` e `ConfigCommand` |
+| JNPC no TAB, no limite ou nas mensagens de entrada e saída | apagar o mixin correspondente do `im_still_here.mixins.json` |
 | Exigir ou não o mod no cliente | `ModNetwork` (um pacote `optional()` deixaria entrar sem o mod) |
 | Versão do protocolo de rede do mod | `ModNetwork.PROTOCOL_VERSION` |
 
@@ -932,9 +933,9 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 
 ## 4. Como testar
 
-1. **Build:** `./gradlew build` (o `.jar` fica em `build/libs/i_still_here-<versão>.jar`).
+1. **Build:** `./gradlew build` (o `.jar` fica em `build/libs/im_still_here-<versão>.jar`).
 2. **Servidor:** `./gradlew runServer`. Na primeira vez, aceite a EULA em `run/eula.txt`; para contas sem login, `online-mode=false` em `run/server.properties`.
-3. **Clientes:** `./gradlew runClientAlice` e `./gradlew runClientBob` entram sozinhos em `localhost` com esses nomes. `./gradlew runClient` abre um cliente comum, no menu. `./gradlew runClientWatcher` (Fase 5) entra como "Watcher" só para assistir: no console, `gamerule spectators_generate_chunks false` e `gamemode spectator Watcher` (assim ele não carrega chunks nem conta como "perto"). Não feche a janela do Watcher com o servidor ligado: ele viraria um JNPC (remova com `/istillhere clear Watcher`).
+3. **Clientes:** `./gradlew runClientAlice` e `./gradlew runClientBob` entram sozinhos em `localhost` com esses nomes. `./gradlew runClient` abre um cliente comum, no menu. `./gradlew runClientWatcher` (Fase 5) entra como "Watcher" só para assistir: no console, `gamerule spectators_generate_chunks false` e `gamemode spectator Watcher` (assim ele não carrega chunks nem conta como "perto"). Não feche a janela do Watcher com o servidor ligado: ele viraria um JNPC (remova com `/ish clear Watcher`).
 4. **Skins:** no modo offline não há skin própria; o jogo escolhe uma skin padrão pelo UUID. Como o JNPC tem o mesmo UUID, a skin padrão bate.
 
 ### Teste automático (console por arquivo)
@@ -943,21 +944,21 @@ O servidor lê comandos de um arquivo, e derrubar o processo do cliente simula o
 
 ```
 tail -f run/console-in.txt | ./gradlew runServer      # num terminal (Git Bash)
-echo "istillhere list" >> run/console-in.txt           # manda um comando ao servidor
+echo "ish list" >> run/console-in.txt           # manda um comando ao servidor
 ```
 
-Comandos de teste do mod: `/istillhere debug walk <jogador> <x y z>` (anda até um bloco) e `/istillhere debug restart <jogador>` (relê o livro e recomeça da primeira linha, sem relogar o jogador). `/istillhere debug huntcheck <jogador>` lista os animais perto do JNPC e diz se cada um pode ser caçado ou por que não (não caça nada).
+Comandos de teste do mod: `/ish debug walk <jogador> <x y z>` (anda até um bloco) e `/ish debug restart <jogador>` (relê o livro e recomeça da primeira linha, sem relogar o jogador). `/ish debug huntcheck <jogador>` lista os animais perto do JNPC e diz se cada um pode ser caçado ou por que não (não caça nada).
 
 Comandos de teste da Fase 4:
-- `/istillhere debug risk <jogador>`: mostra o perigo da área (calculado agora, ou o gravado na ficha se o JNPC está longe).
-- `/istillhere debug combat <jogador> <minutos> [unknown]`: simula as lutas de N minutos com o JNPC no mundo, sem aplicar nada (com `unknown`, como terras desconhecidas). No fim, mostra os números de UMA luta contra cada monstro (golpes, dano tomado, desgaste), que não dependem do sorteio: troque um equipamento e rode de novo para comparar.
-- `/istillhere debug farclock <jogador> <minutos>`: adianta o relógio de um JNPC longe (como se tivesse passado esse tempo).
+- `/ish debug risk <jogador>`: mostra o perigo da área (calculado agora, ou o gravado na ficha se o JNPC está longe).
+- `/ish debug combat <jogador> <minutos> [unknown]`: simula as lutas de N minutos com o JNPC no mundo, sem aplicar nada (com `unknown`, como terras desconhecidas). No fim, mostra os números de UMA luta contra cada monstro (golpes, dano tomado, desgaste), que não dependem do sorteio: troque um equipamento e rode de novo para comparar.
+- `/ish debug farclock <jogador> <minutos>`: adianta o relógio de um JNPC longe (como se tivesse passado esse tempo).
 
 **Armadilhas de teste:** com o relógio do mundo parado (`gamerule advance_time false`), o perigo só noturno nunca gera lutas; mob com `NoAI` não cai (flutua onde nasceu).
 
 ### Roteiro da Fase 4 (critérios de aceite)
 
-1. **Fronteira:** Bob longe do JNPC da Alice → depois de `far.vanish_delay` s ele sai do mundo ("now data only"); Bob volta → ele reaparece onde estava e `istillhere list` mostra a tarefa.
+1. **Fronteira:** Bob longe do JNPC da Alice → depois de `far.vanish_delay` s ele sai do mundo ("now data only"); Bob volta → ele reaparece onde estava e `ish list` mostra a tarefa.
 2. **Relógio:** `debug farclock Alice 60` com o JNPC longe e o Bob voltando → a comida comida sai do inventário, na ordem certa.
 3. **Perigo e lutas:** `debug risk Alice` e `debug combat Alice 120` → monstros, chances, lutas e dano; à noite, a sessão longe aplica desgaste, drops e XP na bolsa.
 4. **Morte:** `debug combat` ou uma sessão longe longa sem armadura → "died ... a bolsa perdeu N%"; a Alice entra na base, com o aviso.
@@ -968,16 +969,16 @@ Comandos de teste da Fase 4:
 ### Roteiro da Fase 2 (critérios de aceite)
 
 1. **Livro:** Bob entra pela primeira vez → recebe o To Do List (uma vez só, mesmo morrendo). Escreve `patrulhar 8 ativo` e `seguir Alice` → o chat mostra o resumo; uma linha errada aparece em vermelho.
-2. **Patrulha:** com o livro do Bob, Bob sai → o JNPC anda dentro do raio em volta da cama; `/istillhere list` mostra "patrulhando (raio 8, ativo)".
+2. **Patrulha:** com o livro do Bob, Bob sai → o JNPC anda dentro do raio em volta da cama; `/ish list` mostra "patrulhando (raio 8, ativo)".
 3. **Seguir:** livro com `seguir Alice`, Alice online e perto → o JNPC anda atrás dela; ela entra num portal do Nether → ele atravessa o mesmo portal.
 4. **Desistência:** Alice vai para o End → "Não posso ir para lá."; Alice usa `/tp` longe → "Estou voltando para casa."; o JNPC volta a pé (perto) ou some e reaparece na base (longe).
-5. **Viagem:** `/istillhere list` mostra "viajando para casa (chega em N s)"; reinício no meio da viagem → chega no horário; o jogador entra durante a viagem → aparece na base.
+5. **Viagem:** `/ish list` mostra "viajando para casa (chega em N s)"; reinício no meio da viagem → chega no horário; o jogador entra durante a viagem → aparece na base.
 6. **Chão e conquistas:** itens, XP e flechas jogados no pé do JNPC ficam no chão; uma conquista dada ao JNPC não é gravada.
 7. **Combate:** zumbi dentro do raio da patrulha ativa → o JNPC pega a melhor espada e o mata; `damage <jnpc> 100` → o golpe é anulado e ele viaja para casa; vida abaixo de 30% → "recuando de ..."; creeper → flechas de longe (com arco) ou fuga.
 8. **Poções:** alvo seguido com pouca vida, pegando fogo ou no começo de uma luta → poção certa jogada nele; poção de veneno nunca é jogada.
 9. **Pillagers:** pillager à vista → "fugindo de Pillager"; preso numa caixa com ele → "cornered" no log e luta.
 10. **Mau Presságio:** JNPC com o efeito anda até uma vila → para na borda, mantém o efeito e não começa raid.
-11. **Config:** `/istillhere follow defend_range 20` muda e grava o arquivo; valor fora da faixa é recusado.
+11. **Config:** `/ish follow defend_range 20` muda e grava o arquivo; valor fora da faixa é recusado.
 
 ### Roteiro da Fase 1 (critérios de aceite)
 
@@ -985,7 +986,7 @@ Comandos de teste da Fase 4:
 2. **Login:** Alice entra de novo → log "JNPC of Alice removed (You logged in from another location)" e "state restored"; inventário, XP e posição iguais.
 3. **Reinício:** com o JNPC ativo, `stop` e `runServer` → "JNPC ... saved for server shutdown" e depois "Restoring 1 JNPC(s)".
 4. **Crash:** mate o processo do servidor com o JNPC ativo e ligue de novo → o JNPC volta.
-5. **Comandos:** `/istillhere list` mostra os JNPCs; `/istillhere clear Bob` remove o do Bob.
+5. **Comandos:** `/ish list` mostra os JNPCs; `/ish clear Bob` remove o do Bob.
 6. **Limite:** com `max-players=1` e um JNPC ativo, um jogador real ainda entra.
 7. **Mensagens:** o JNPC não gera "joined/left the game".
 8. **Visual (manual):** skin e equipamento visíveis para o Bob; o JNPC fora do TAB; dois JNPCs; entra e sai rápido.
@@ -1000,7 +1001,7 @@ Comandos de teste da Fase 4:
 | **MDK** | "Mod Development Kit": o projeto-modelo oficial do NeoForge, de onde este projeto partiu. |
 | **ModDevGradle** | Plugin do Gradle que baixa o Minecraft, aplica os patches do NeoForge, gera os fontes do jogo e cria as tarefas `run...`. |
 | **Nomes oficiais da Mojang** | Desde a 26.1, o jogo vem com os nomes legíveis das classes (`ServerPlayer`, não `class_3222`). |
-| **Classe `@Mod`** | A classe de entrada do mod (`IStillHere`). O NeoForge cria um objeto dela ao carregar o jogo. |
+| **Classe `@Mod`** | A classe de entrada do mod (`ImStillHere`). O NeoForge cria um objeto dela ao carregar o jogo. |
 | **Evento / event bus** | Um evento é um aviso de que algo aconteceu (jogador saiu, tick, servidor ligou). O event bus é o "quadro de avisos": o mod se inscreve com `addListener`. O `NeoForge.EVENT_BUS` traz os eventos do jogo; o bus do mod, os do carregamento (registros). |
 | **Tick** | Uma "batida" do servidor; são 20 por segundo. |
 | **Thread principal** | A linha de execução que roda os ticks. Mexer no mundo fora dela causa erros. A rede usa outras threads. |
