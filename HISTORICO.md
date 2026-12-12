@@ -670,6 +670,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** abrir o cliente de novo, que leu os 59 mods.
 **Lição:** com "Incompatible client" ou canal faltando, olhe primeiro a lista de mods no começo do log do cliente ("Mod List"), antes de desconfiar do código.
 
+### A batata venenosa (fechamento)
+**Problema:** num teste do evento 3, o JNPC comeu uma batata venenosa trazida do baú de suprimentos de um naufrágio.
+**Causa:** a lista de comidas que ele nunca come (tag `jnpc_inedible`) não tinha a batata venenosa. Antes da Fase 6, ele nunca tinha recebido uma.
+**Solução:** a batata entrou na tag. A regra é a mesma ao vivo, longe e na comida de dentro das mochilas.
+**Lição:** um evento que traz itens novos para a bolsa (baús de estruturas) também testa as regras antigas. Vale olhar o que ele faz com cada item que chega.
+
 ### O teto de eventos que passava de 3 (fechamento)
 **Problema:** no teste do fechamento, uma sessão terminou com 4 eventos e o teto era 3.
 **Causa:** o acampamento e a Ajuda do golem acontecem dentro da conta longe, mas só são contados quando ela é aplicada, na volta. Na saída, cada um olhava o teto como estava naquela hora e os dois eram liberados. Uma tempestade no meio também via o teto "vazio".

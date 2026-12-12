@@ -76,6 +76,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 
 ### Cena 8. Fome (Fase 3)
 - ✅ Come da comida que menos enche para a que mais enche, sem desperdício. Ferido, come antes para regenerar.
+- ✅ Nunca come comida que faz mal ou que vale guardar (maçã dourada, carne podre, olho de aranha, baiacu, batata venenosa, fruta do coro, ensopado suspeito). A lista é a tag `jnpc_inedible` e pode ser mudada por datapack. A batata venenosa entrou no fechamento da Fase 6.
 - ✅ Só come em segurança: fugindo, lutando ou atacado há pouco, espera o perigo passar, a menos que a vida esteja abaixo de 6 corações (`hunger.danger_eat_health`); aí come para a regeneração voltar e ele sobreviver.
 - ✅ Sem comida: patrulha 10 min, fica 2 min parado, fala uma frase dramática no chat e sai de vez.
 
