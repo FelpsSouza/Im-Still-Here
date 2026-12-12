@@ -586,7 +586,7 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 - **Jogador agachado (resposta A):** não recebe a saudação. Se o JNPC estiver no **campo de visão do jogador** (cone de ~60° do olhar dele, sem parede no meio) a até 8 blocos, o JNPC **para e o encara por 5 s** (`greeting_stare_seconds`) e volta à atividade. A encarada não gasta cooldown nem limite e não vai ao Diário; no máximo 1 por minuto para o mesmo jogador (`greeting_stare_cooldown_minutes`).
 - **O jogador cumprimenta primeiro:** agachar e levantar **3 vezes em até 2 s** (`greeting_reply_crouches`, `greeting_reply_window_seconds`), a até 8 blocos, com o JNPC enxergando-o: o JNPC **sempre responde** (sem chance, sem cooldown, fora do limite de 10; alterável em atualizações futuras). **Freio (pedido do usuário):** 1 resposta por jogador **por aparição** do JNPC (cada vez que ele entra no mundo: no logout, na volta do estado de dados ou depois de um reinício); a lista fica só na memória do JNPC no mundo. Se o JNPC nunca vira dados (alguém sempre perto), responde a esse jogador uma vez na sessão inteira.
 - **A bandeira (pedido do usuário no teste, 2026-12-12, substitui o freio acima para os dois casos):** quando o JNPC entra no mundo, a "bandeira de cumprimento" de cada jogador está **abaixada**: ele pode cumprimentar o jogador ou responder ao cumprimento dele. Feita **uma** das duas, a bandeira daquele jogador **levanta** e o JNPC não cumprimenta nem responde mais a ele (senão vira spam e atrapalha o trabalho do JNPC). A bandeira só **abaixa** quando o JNPC vira dados e volta ao mundo (também depois de um reinício). Os cooldowns e o limite da iniciativa continuam valendo por cima da bandeira; a encarada não mexe nela. O comando de teste passa por cima da bandeira.
-  - *Decisão do Claude (a confirmar):* a resposta também inicia o cooldown de 20 min da iniciativa para aquele jogador, para o JNPC não cumprimentar de novo logo depois de responder.
+  - *Decisão do Claude, confirmada pelo usuário no fechamento da Fase 6 (2026-12-12):* a resposta também inicia o cooldown de 20 min da iniciativa para aquele jogador, para o JNPC não cumprimentar de novo logo depois de responder. Motivo do usuário: evita "desaparecimentos forçados", em que o jogador faria o JNPC virar dados e voltar só para repetir o cumprimento.
 - **O que o JNPC faz** (**3 s**, `greeting_pause_seconds`): para, olha para o jogador, faz de **2 a 6 agachos** sorteados (`greeting_min_crouches`, `_max_crouches`) e **2 acenos** (balança o braço) no meio deles; **com escudo numa das mãos, levanta e abaixa o escudo** em momentos aleatórios, como os agachos; no fim diz a fala e volta **à mesma tarefa, de onde parou**. Atacado no meio, interrompe e se defende.
 - **Fala (resposta B):** motivos novos no `jnpc_messages`, com a lacuna `{player}`: `greeting` (primeira vez na sessão), `greeting_again` (quem já foi saudado nesta sessão) e `greeting_reply` (resposta ao cumprimento do jogador). Formato de chat de jogador, para todos os jogadores reais a até **16 blocos** (`greeting_hear_distance`). Sem frase, só o aceno.
 - **Diário (pedido do usuário: relato, não relatório):** registro `greeting` com o nome do jogador e o tipo (primeira, de novo, resposta). Trechos `event.greeting.*` no `jnpc_journal`, em primeira pessoa e bem-humorados: na primeira vez "encontrei o Bob..."; depois do cooldown "encontrei o Bob de novo..."; na resposta "o Bob me cumprimentou agachando e eu respondi...". Encontros repetidos com o mesmo jogador são contados juntos.
@@ -638,6 +638,22 @@ Observações:
 - o `checkArrivals` (aparecer direto na base com testemunha) quase nunca acontece: a distância de encontro é maior que os 64 blocos da testemunha, então o JNPC é sempre "encontrado no caminho", com o mesmo resultado;
 - a linha "ended: expired" sai duas vezes no log (o registro é gravado uma vez);
 - no Diário aparecem IDs crus ("village_taiga"), "Foi rapidinho" numa sessão de 22 min e "Guardei no Baú de Expedição" quando os itens foram para os baús temporários.
+
+**Respostas do usuário à primeira lista do fechamento (2026-12-12):**
+- **1.1** (resposta e cooldown da Saudação): mantida (ver o evento 10).
+- **1.2** árvore grande pela metade na volta do "longe" (evento 2) e as pendências do Mapa do tesouro (evento 3): "Atualizações futuras".
+- **1.3** linha do Acampamento (evento 4) no "Acompanhamento das fases": Tipo "Teste", prazo "Antes do release".
+- **Testes do grupo A que sobraram:** "Atualizações futuras".
+- **Saudação (grupo B) e testes com dois jogadores reais:** "Em observação", para análise em servidores de verdade depois do lançamento.
+- **Pedido de Socorro (grupo B):** a cura que engana o bônus e a comemoração depois do sucesso vão para o chat do evento 1, com testes.
+- **Pedidos feitos durante os eventos:** cada correção no chat do próprio evento, com um texto de partida para copiar e colar, um por evento (`PROMPTS_FASE_6.md`).
+- **Problemas achados nos testes:**
+  - gênero dos nomes no Diário ("um Aranha"): "Atualizações futuras";
+  - batata venenosa: entra na lista de comidas ignoradas (tag `jnpc_inedible`);
+  - IDs crus no Diário: "Atualizações futuras";
+  - "Guardei no Baú de Expedição" com os itens nos baús temporários: investigar e corrigir agora;
+  - "7 monstros anunciados, 4 vivos": investigar;
+  - fotos antigas das estruturas: "Atualizações futuras".
 
 **Corrigido no fechamento (pedido do usuário: "corrija os três"), testado no mundo natural em 2026-12-12:**
 1. **O teto de eventos estourava (4 de 3).** O acampamento e a Ajuda do golem eram liberados na saída para longe, cada um olhando o teto daquela hora, e só eram contados na volta; uma tempestade no meio também passava.
