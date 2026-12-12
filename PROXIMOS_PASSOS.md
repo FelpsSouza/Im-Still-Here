@@ -574,6 +574,35 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 6. `/ish debug event 9 <jogador>` e `DEBUG_TOOLS.md`.
 7. Testes e fechamento.
 
+### Evento 10: Saudação (decisões do usuário, 2026-12-11)
+
+**A ideia:** ao vivo, um jogador real passa perto do JNPC: ele para, olha, agacha e acena como um jogador, diz uma fala e volta ao que fazia. O jogador também pode cumprimentar primeiro (agachando), e o JNPC responde.
+
+- **Só ao vivo** (o JNPC no mundo): sem sorteio longe, sem semente da sessão longe e fora da previsão do fim.
+- **Gatilho (o JNPC cumprimenta):** um jogador real **entra** no raio de **8 blocos** (`greeting_distance`; quem já estava parado perto não dispara de novo), com o JNPC **enxergando-o** (linha de visão). Conferido 1 vez por segundo.
+- **Quem não é saudado:** espectador, invisível (poção), outro JNPC (o Encontro entre JNPCs é futuro), quem atacou este JNPC na sessão e **o jogador que o JNPC está seguindo** (`seguir X`: o JNPC não cumprimenta o X, mas cumprimenta o Y que encontram no caminho; depois volta a seguir o X).
+- **Estado do JNPC:** não saúda em combate, fugindo (pillagers, monstros "de medo"), na emboscada do Pedido de Socorro, comemorando (evento 9), com vida baixa ou viajando.
+- **Chance e limites (quando o JNPC começa):** **40%** por aproximação (`greeting_chance`); cooldown **por jogador** de **20 min** de servidor ligado (`greeting_player_cooldown_minutes`); **1 min** entre saudações de **qualquer** JNPC ao mesmo jogador (`greeting_any_jnpc_cooldown_minutes`; vários JNPCs numa base não cumprimentam ao mesmo tempo); no máximo **10 por sessão** (`greeting_max_per_session`). **Fora do teto de eventos por sessão** (resposta C: só cosmético, não ocupa a vaga dos outros eventos).
+- **Jogador agachado (resposta A):** não recebe a saudação. Se o JNPC estiver no **campo de visão do jogador** (cone de ~60° do olhar dele, sem parede no meio) a até 8 blocos, o JNPC **para e o encara por 5 s** (`greeting_stare_seconds`) e volta à atividade. A encarada não gasta cooldown nem limite e não vai ao Diário; no máximo 1 por minuto para o mesmo jogador (`greeting_stare_cooldown_minutes`).
+- **O jogador cumprimenta primeiro:** agachar e levantar **3 vezes em até 2 s** (`greeting_reply_crouches`, `greeting_reply_window_seconds`), a até 8 blocos, com o JNPC enxergando-o: o JNPC **sempre responde** (sem chance, sem cooldown, fora do limite de 10; alterável em atualizações futuras). **Freio (pedido do usuário):** 1 resposta por jogador **por aparição** do JNPC (cada vez que ele entra no mundo: no logout, na volta do estado de dados ou depois de um reinício); a lista fica só na memória do JNPC no mundo. Se o JNPC nunca vira dados (alguém sempre perto), responde a esse jogador uma vez na sessão inteira.
+  - *Decisão do Claude (a confirmar):* a resposta também inicia o cooldown de 20 min da iniciativa para aquele jogador, para o JNPC não cumprimentar de novo logo depois de responder.
+- **O que o JNPC faz** (**3 s**, `greeting_pause_seconds`): para, olha para o jogador, faz de **2 a 6 agachos** sorteados (`greeting_min_crouches`, `_max_crouches`) e **2 acenos** (balança o braço) no meio deles; **com escudo numa das mãos, levanta e abaixa o escudo** em momentos aleatórios, como os agachos; no fim diz a fala e volta **à mesma tarefa, de onde parou**. Atacado no meio, interrompe e se defende.
+- **Fala (resposta B):** motivos novos no `jnpc_messages`, com a lacuna `{player}`: `greeting` (primeira vez na sessão), `greeting_again` (quem já foi saudado nesta sessão) e `greeting_reply` (resposta ao cumprimento do jogador). Formato de chat de jogador, para todos os jogadores reais a até **16 blocos** (`greeting_hear_distance`). Sem frase, só o aceno.
+- **Diário (pedido do usuário: relato, não relatório):** registro `greeting` com o nome do jogador e o tipo (primeira, de novo, resposta). Trechos `event.greeting.*` no `jnpc_journal`, em primeira pessoa e bem-humorados: na primeira vez "encontrei o Bob..."; depois do cooldown "encontrei o Bob de novo..."; na resposta "o Bob me cumprimentou agachando e eu respondi...". Encontros repetidos com o mesmo jogador são contados juntos.
+- **Radar:** uma linha no log a cada saudação. Sem aviso no chat do jogador do JNPC.
+- **Config (área `events`):** `greeting_enabled`, `_chance` (0.4), `_distance` (8), `_player_cooldown_minutes` (20), `_any_jnpc_cooldown_minutes` (1), `_max_per_session` (10), `_pause_seconds` (3), `_min_crouches` (2), `_max_crouches` (6), `_hear_distance` (16), `_stare_seconds` (5), `_stare_cooldown_minutes` (1), `_reply_crouches` (3), `_reply_window_seconds` (2).
+- **Debug:** `/ish debug event 10 <jogador>` força a próxima aproximação (pula chance, cooldowns e limite; ainda exige o raio e a visão); usado de novo, mostra o último resultado ou o motivo.
+
+#### Plano do evento 10 (um commit por etapa; confirmado em 2026-12-11)
+
+1. Registro das decisões (este texto).
+2. Config `events.greeting_*` e as falas `greeting`, `greeting_again` e `greeting_reply`.
+3. Quando acontece: `event/Greeting.java` (aproximação, visão, exceções, estado do JNPC, cooldowns gravados, chance), a encarada e os 3 agachos do jogador.
+4. O aceno: `ai/GreetBehavior.java` (olhar, agachos, acenos, escudo, fala; modo encarar) e a volta à mesma tarefa.
+5. Registro `greeting`, trechos do Diário e linha do radar.
+6. `/ish debug event 10 <jogador>` e `DEBUG_TOOLS.md`.
+7. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
