@@ -1617,9 +1617,38 @@ public final class IStillHereCommand {
 		// O fim do intervalo da caça (etapa 6b) também é um tick do relógio do mundo: anda junto, senão a
 		// caça longe "esperaria" o intervalo de novo depois do adiantamento.
 		long huntReadyAt = far.huntReadyAt() > 0L ? Math.max(1L, far.huntReadyAt() - shift) : 0L;
-		data.put(far.withFar(far.farPos().orElseThrow(), far.farSince() - shift).withFarEndsAt(endsAt).withHuntReadyAt(huntReadyAt));
+		long newFarSince = far.farSince() - shift;
+		data.put(far.withFar(far.farPos().orElseThrow(), newFarSince).withFarEndsAt(endsAt).withHuntReadyAt(huntReadyAt));
+		// Fase 6, fechamento (achado no teste): as permissões gravadas desta sessão longe (acampamento, Ajuda do
+		// golem e tempestade) são procuradas pelo farSince da ficha. Sem levá-las junto, a conta da volta não as
+		// achava: a tempestade já contada no teto sumia da conta e do Diário, e o acampamento e o golem eram
+		// decididos de novo. Só a chave muda; as janelas (relógio do mundo) ficam onde estavam.
+		rekeyFarGates(source.getServer(), far.uuid(), far.farSince(), newFarSince);
 		source.sendSuccess(() -> Component.literal("Relógio longe de " + name + " adiantado em " + minutes + " min."), true);
 		return 1;
+	}
+
+	/**
+	 * Muda a sessão longe a que valem as permissões gravadas de um JNPC (acampamento, Ajuda do golem e
+	 * tempestade), de {@code oldFarSince} para {@code newFarSince}. Usado só pelo {@link #debugFarClock}, que
+	 * muda o farSince da ficha. Uma permissão de outra sessão longe (ou o "forçado" esperando, PENDING) fica
+	 * como está.
+	 *
+	 * @param server      o servidor
+	 * @param uuid        o UUID do jogador do JNPC
+	 * @param oldFarSince o farSince antigo da ficha
+	 * @param newFarSince o farSince novo
+	 */
+	private static void rekeyFarGates(MinecraftServer server, java.util.UUID uuid, long oldFarSince, long newFarSince) {
+		dev.istillhere.data.EventSavedData events = dev.istillhere.data.EventSavedData.get(server);
+		events.camp(uuid).filter(gate -> gate.farSince() == oldFarSince).ifPresent(gate -> events.putCamp(uuid,
+				new dev.istillhere.data.CampGate(newFarSince, gate.allowed(), gate.forced(), gate.windowStart(), gate.windowEnd())));
+		events.golem(uuid).filter(gate -> gate.farSince() == oldFarSince).ifPresent(gate -> events.putGolem(uuid,
+				new dev.istillhere.data.GolemGate(newFarSince, gate.allowed(), gate.forced(), gate.village(), gate.realVillage(),
+						gate.predicted())));
+		events.storm(uuid).filter(gate -> gate.farSince() == oldFarSince).ifPresent(gate -> events.putStorm(uuid,
+				new dev.istillhere.data.StormGate(gate.session(), newFarSince, gate.arrivalTick(), gate.snow(), gate.rolledUntil(),
+						gate.windowStart(), gate.windowEnd(), gate.forced(), gate.recorded())));
 	}
 
 	/**
