@@ -59,7 +59,7 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 			"cover", "header", "opening.short", "opening.medium", "opening.long",
 			"task.patrol", "task.gather", "task.hunt", "task.follow", "task.expedition", "task.none",
 			"items.none", "items.some", "blocks.some", "monsters.none", "monsters.few", "monsters.many", "animals.some",
-			"food.none", "food.some", "deposits.some", "far.some", "trips.home",
+			"food.none", "food.some", "deposits.some", "deposits.temporary", "far.some", "trips.home",
 			"expedition.departure", "expedition.departure_unknown", "expedition.work", "expedition.loot_none", "expedition.loot_some",
 			"expedition.chests", "expedition.fights_none", "expedition.fights_some", "expedition.return_home",
 			"expedition.return_interrupted", "expedition.return_died",

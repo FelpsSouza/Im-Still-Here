@@ -670,6 +670,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** abrir o cliente de novo, que leu os 59 mods.
 **Lição:** com "Incompatible client" ou canal faltando, olhe primeiro a lista de mods no começo do log do cliente ("Mod List"), antes de desconfiar do código.
 
+### "Guardei no Baú de Expedição" (fechamento)
+**Problema:** o Diário dizia que os itens foram para o Baú de Expedição quando eles tinham ido para os baús temporários ao lado dele.
+**Causa:** os dois depósitos usam a mesma função (`ExpeditionChest.deposit`), e ela avisava o Diário sem dizer qual baú era. Cada baú temporário ainda contava como mais uma "ida" ao baú.
+**Solução:** a função passa a dizer se o baú é temporário. O Diário conta esses itens à parte, com o trecho `deposits.temporary`, e não conta uma ida a mais.
+**Lição:** quando uma função é reaproveitada para um caso parecido, confira o que ela avisa aos outros. O aviso pode estar falando só do caso original.
+
 ### A batata venenosa (fechamento)
 **Problema:** num teste do evento 3, o JNPC comeu uma batata venenosa trazida do baú de suprimentos de um naufrágio.
 **Causa:** a lista de comidas que ele nunca come (tag `jnpc_inedible`) não tinha a batata venenosa. Antes da Fase 6, ele nunca tinha recebido uma.

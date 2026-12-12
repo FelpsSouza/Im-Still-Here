@@ -322,7 +322,7 @@ public final class ExpeditionChest {
 
 		try {
 			// Pega o inventário de novo, depois de abrir: é o "da hora" que vale.
-			return moveBag(jnpc, level, pos, face, keep);
+			return moveBag(jnpc, level, pos, face, keep, temporary);
 		} finally {
 			jnpc.closeContainer();
 		}
@@ -365,7 +365,7 @@ public final class ExpeditionChest {
 		if (event.isCanceled() || event.getUseBlock() == TriState.FALSE) {
 			return new Result("o clique no baú foi recusado (área protegida ou bloqueado)", 0, 0);
 		}
-		return moveBag(player, level, pos, face, keep);
+		return moveBag(player, level, pos, face, keep, false);
 	}
 
 	/**
@@ -376,9 +376,11 @@ public final class ExpeditionChest {
 	 * @param pos    o baú
 	 * @param face   por qual face os itens entram (se o bloco recusar, tenta pelo bloco inteiro)
 	 * @param keep   itens que ficam na bolsa: item → quantos
+	 * @param temporary {@code true} se o baú é um baú temporário (o Diário conta à parte)
 	 * @return o resultado
 	 */
-	private static Result moveBag(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, Map<Item, Integer> keep) {
+	private static Result moveBag(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, Map<Item, Integer> keep,
+			boolean temporary) {
 		ResourceHandler<ItemResource> handler = level.getCapability(Capabilities.Item.BLOCK, pos, face);
 		if (handler == null) {
 			handler = level.getCapability(Capabilities.Item.BLOCK, pos, null); // o bloco inteiro
@@ -416,8 +418,9 @@ public final class ExpeditionChest {
 			transaction.commit();
 		}
 		ExpeditionBag.set(player, new ExpeditionBag(left, bag.xp()));
-		// Diário de Expedição (Fase 6, evento 2): todo depósito passa por aqui (ao vivo e pela conta longe).
-		dev.istillhere.journal.JournalRecorder.onDeposit(player, deposited);
+		// Diário de Expedição (Fase 6, evento 2): todo depósito passa por aqui (ao vivo e pela conta longe). O baú
+		// temporário é contado à parte (fechamento da Fase 6): o texto do Baú de Expedição não serve para ele.
+		dev.istillhere.journal.JournalRecorder.onDeposit(player, deposited, temporary);
 		int leftCount = left.stream().mapToInt(ItemStack::getCount).sum() - kept;
 		return new Result(null, deposited, leftCount);
 	}

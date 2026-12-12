@@ -340,17 +340,36 @@ public final class JournalRecorder {
 	 *
 	 * @param player    quem tem a bolsa
 	 * @param deposited quantos itens foram guardados (0: nada é contado)
+	 * @param temporary {@code true} se foi num baú temporário (ao lado do Baú de Expedição cheio ou recusado):
+	 *                  conta só os itens, à parte, e não conta como uma ida ao baú (é a mesma viagem)
 	 */
-	public static void onDeposit(ServerPlayer player, int deposited) {
+	public static void onDeposit(ServerPlayer player, int deposited, boolean temporary) {
+		if (deposited <= 0) {
+			return;
+		}
 		JournalSession session = active(player);
-		if (session != null && deposited > 0) {
-			session.totals().deposits++;
-			session.totals().depositedItems += deposited;
+		if (session != null) {
+			count(session.totals(), deposited, temporary);
 		}
 		ExpeditionLog log = expedition(player);
-		if (log != null && deposited > 0) {
-			log.totals().deposits++;
-			log.totals().depositedItems += deposited;
+		if (log != null) {
+			count(log.totals(), deposited, temporary);
+		}
+	}
+
+	/**
+	 * Soma um depósito nos totais (da sessão ou do log da expedição).
+	 *
+	 * @param totals    os totais
+	 * @param deposited quantos itens foram guardados
+	 * @param temporary {@code true} se foi num baú temporário
+	 */
+	private static void count(JournalSession.Totals totals, int deposited, boolean temporary) {
+		if (temporary) {
+			totals.temporaryItems += deposited;
+		} else {
+			totals.deposits++;
+			totals.depositedItems += deposited;
 		}
 	}
 

@@ -329,6 +329,11 @@ public final class JournalBook {
 			pages.addCounted("deposits.some", session.totals().deposits, random, with(base, "count", number(session.totals().deposits),
 					"items", number(session.totals().depositedItems)));
 		}
+		// Os baús temporários (fechamento da Fase 6): o Baú de Expedição encheu ou recusou e os itens ficaram ao
+		// lado dele. Contados à parte, para o livro não dizer que tudo foi para o Baú de Expedição.
+		if (session.totals().temporaryItems > 0) {
+			pages.addPiece("deposits.temporary", random, with(base, "items", number(session.totals().temporaryItems)));
+		}
 		if (session.farTicks() >= TICKS_PER_MINUTE) {
 			pages.addPiece("far.some", random, with(base, "duration", Component.literal(duration(session.farTicks()))));
 		}

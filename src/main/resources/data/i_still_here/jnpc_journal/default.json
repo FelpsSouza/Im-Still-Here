@@ -104,6 +104,10 @@
     "deposits.some.one": [
       "Fiz uma viagem ao Baú de Expedição e deixei {items} itens lá."
     ],
+    "deposits.temporary": [
+      "O Baú de Expedição não deu conta: guardei {items} itens num baú temporário ao lado dele.",
+      "Sem lugar no Baú de Expedição, deixei {items} itens num baú temporário do lado. Ele some quando ficar vazio."
+    ],
     "far.some": [
       "Passei {duration} longe de todo mundo, onde ninguém via.",
       "Trabalhei {duration} longe dos olhos dos outros."

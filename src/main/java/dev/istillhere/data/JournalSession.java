@@ -332,7 +332,8 @@ public final class JournalSession {
 				Codec.INT.optionalFieldOf("xp", 0).forGetter(totals -> totals.xp),
 				Codec.INT.optionalFieldOf("far_fights", 0).forGetter(totals -> totals.farFights),
 				Codec.INT.optionalFieldOf("deposits", 0).forGetter(totals -> totals.deposits),
-				Codec.INT.optionalFieldOf("deposited_items", 0).forGetter(totals -> totals.depositedItems)
+				Codec.INT.optionalFieldOf("deposited_items", 0).forGetter(totals -> totals.depositedItems),
+				Codec.INT.optionalFieldOf("temporary_items", 0).forGetter(totals -> totals.temporaryItems)
 		).apply(instance, Totals::new));
 
 		/** Blocos quebrados (ao vivo e pela conta longe). */
@@ -343,14 +344,16 @@ public final class JournalSession {
 		public int xp;
 		/** Lutas pela conta longe (as ao vivo aparecem nos mobs derrotados). */
 		public int farFights;
-		/** Depósitos no Baú de Expedição (ou nos baús temporários) que guardaram algum item. */
+		/** Depósitos no Baú de Expedição que guardaram algum item (os baús temporários ficam de fora). */
 		public int deposits;
 		/** Itens guardados nesses depósitos. */
 		public int depositedItems;
+		/** Itens guardados nos baús temporários (ao lado do Baú de Expedição cheio ou recusado). */
+		public int temporaryItems;
 
 		/** Totais zerados. */
 		public Totals() {
-			this(0, 0, 0, 0, 0, 0);
+			this(0, 0, 0, 0, 0, 0, 0);
 		}
 
 		/**
@@ -362,14 +365,16 @@ public final class JournalSession {
 		 * @param farFights      lutas longe
 		 * @param deposits       depósitos com algum item
 		 * @param depositedItems itens depositados
+		 * @param temporaryItems itens guardados nos baús temporários
 		 */
-		public Totals(int blocks, int food, int xp, int farFights, int deposits, int depositedItems) {
+		public Totals(int blocks, int food, int xp, int farFights, int deposits, int depositedItems, int temporaryItems) {
 			this.blocks = blocks;
 			this.food = food;
 			this.xp = xp;
 			this.farFights = farFights;
 			this.deposits = deposits;
 			this.depositedItems = depositedItems;
+			this.temporaryItems = temporaryItems;
 		}
 	}
 
