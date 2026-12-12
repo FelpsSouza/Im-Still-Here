@@ -101,12 +101,28 @@ public record JnpcEventState(long session, int eventsThisSession, Map<String, In
 	 * @return a cópia
 	 */
 	public JnpcEventState withStarted(String event, long readyAt) {
+		return this.withStarted(event, readyAt, true);
+	}
+
+	/**
+	 * Cópia com o evento contado nesta sessão e o cooldown dele marcado, escolhendo se ele ocupa espaço no
+	 * teto da sessão (events.max_per_session).
+	 *
+	 * <p>Por que existe: o Retorno triunfal (evento 9) é só cosmético e fica fora do teto (decisão do
+	 * usuário, 2026-12-11): ele conta só para o próprio limite de 1 por sessão e o próprio cooldown.
+	 *
+	 * @param event      o id do evento
+	 * @param readyAt    quando ele pode acontecer de novo (relógio do mundo)
+	 * @param countsCap  {@code true} = também soma no total de eventos da sessão (o teto)
+	 * @return a cópia
+	 */
+	public JnpcEventState withStarted(String event, long readyAt, boolean countsCap) {
 		Map<String, Integer> counts = new HashMap<>(this.countsThisSession);
 		counts.merge(event, 1, Integer::sum);
 		Map<String, Long> ready = new HashMap<>(this.readyAt);
 		ready.put(event, readyAt);
-		return new JnpcEventState(this.session, this.eventsThisSession + 1, Map.copyOf(counts), Map.copyOf(ready), this.farDamageReduction,
-				this.records);
+		return new JnpcEventState(this.session, this.eventsThisSession + (countsCap ? 1 : 0), Map.copyOf(counts), Map.copyOf(ready),
+				this.farDamageReduction, this.records);
 	}
 
 	/**

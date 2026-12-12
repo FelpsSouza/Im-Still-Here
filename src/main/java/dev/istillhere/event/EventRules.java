@@ -92,6 +92,40 @@ public final class EventRules {
 	}
 
 	/**
+	 * Como {@link #canStart}, mas sem o teto da sessão (events.max_per_session): para eventos que ficam fora
+	 * dele, como o Retorno triunfal (evento 9, só cosmético). Valem o "ligado", o limite do próprio evento
+	 * na sessão e o cooldown.
+	 *
+	 * @param server         o servidor
+	 * @param record         a ficha do JNPC
+	 * @param event          o id do evento
+	 * @param enabled        a chave events.&lt;evento&gt;_enabled
+	 * @param maxThisSession quantas vezes este evento pode acontecer numa sessão
+	 * @param now            o relógio do mundo agora (Overworld)
+	 * @return {@code true} se pode começar
+	 */
+	public static boolean canStartOutsideCap(MinecraftServer server, JnpcRecord record, String event, boolean enabled, int maxThisSession,
+			long now) {
+		if (!enabled) {
+			return false;
+		}
+		JnpcEventState state = state(server, record);
+		return state.countThisSession(event) < maxThisSession && now >= state.readyAt(event);
+	}
+
+	/**
+	 * Como {@link #markStarted}, mas sem ocupar espaço no teto da sessão (ver {@link #canStartOutsideCap}).
+	 *
+	 * @param server  o servidor
+	 * @param record  a ficha do JNPC
+	 * @param event   o id do evento
+	 * @param readyAt quando ele pode acontecer de novo (relógio do mundo)
+	 */
+	public static void markStartedOutsideCap(MinecraftServer server, JnpcRecord record, String event, long readyAt) {
+		EventSavedData.get(server).putJnpc(record.uuid(), state(server, record).withStarted(event, readyAt, false));
+	}
+
+	/**
 	 * Marca que um evento começou: conta na sessão (para o teto) e grava o cooldown.
 	 *
 	 * <p>ORDEM: chame no momento em que o evento nasce (mesmo que depois ele expire sem ninguém chegar),

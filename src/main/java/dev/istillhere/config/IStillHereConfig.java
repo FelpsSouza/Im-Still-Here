@@ -641,6 +641,24 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_GOLEM_HELP_RADIUS;
 	/** events.golem_help_damage_multiplier: multiplica o dano que o JNPC toma na luta em que o golem ajuda. */
 	public static final ModConfigSpec.DoubleValue EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER;
+	/** events.triumphant_return_enabled: liga ou desliga o Retorno triunfal (evento 9). */
+	public static final ModConfigSpec.BooleanValue EVENTS_TRIUMPHANT_RETURN_ENABLED;
+	/** events.triumphant_return_chance: chance do Retorno triunfal em cada chegada à base que cumpre as condições. */
+	public static final ModConfigSpec.DoubleValue EVENTS_TRIUMPHANT_RETURN_CHANCE;
+	/** events.triumphant_return_cooldown_hours: horas de servidor ligado entre dois Retornos triunfais do mesmo JNPC. */
+	public static final ModConfigSpec.DoubleValue EVENTS_TRIUMPHANT_RETURN_COOLDOWN_HOURS;
+	/** events.triumphant_return_min_items: itens mínimos trazidos por uma expedição para ela ser "boa". */
+	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_MIN_ITEMS;
+	/** events.triumphant_return_min_stacks: pilhas cheias mínimas de um mesmo item na bolsa, na volta de um trabalho longe. */
+	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_MIN_STACKS;
+	/** events.triumphant_return_max_rockets: máximo de foguetes do JNPC soltos na comemoração. */
+	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_MAX_ROCKETS;
+	/** events.triumphant_return_pause_seconds: quanto dura a comemoração (segundos). */
+	public static final ModConfigSpec.DoubleValue EVENTS_TRIUMPHANT_RETURN_PAUSE_SECONDS;
+	/** events.triumphant_return_witness_distance: distância máxima (blocos) de um jogador real para a comemoração acontecer. */
+	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE;
+	/** events.triumphant_return_villager_radius: raio (blocos) dos aldeões que comemoram junto. */
+	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_VILLAGER_RADIUS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1410,6 +1428,33 @@ public final class IStillHereConfig {
 		EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER = register(builder
 				.comment("Ajuda do golem: o dano que o JNPC toma na luta com o golem é multiplicado por isto (0.5 = metade; soma com o bônus do Pedido de Socorro).")
 				.defineInRange("golem_help_damage_multiplier", 0.5, 0.0, 1.0));
+		EVENTS_TRIUMPHANT_RETURN_ENABLED = register(builder
+				.comment("Retorno triunfal (evento 9): ao vivo, o JNPC chega à base depois de uma boa exploração e, com um jogador real por perto, comemora (saltos agachando, chifre, foguetes e uma fala); os aldeões perto comemoram junto. Não conta para o teto de eventos por sessão (max_per_session).")
+				.define("triumphant_return_enabled", true));
+		EVENTS_TRIUMPHANT_RETURN_CHANCE = register(builder
+				.comment("Retorno triunfal: chance em cada chegada ao vivo à base que cumpre as condições de boa exploração. No máximo 1 por sessão.")
+				.defineInRange("triumphant_return_chance", 0.5, 0.0, 1.0));
+		EVENTS_TRIUMPHANT_RETURN_COOLDOWN_HOURS = register(builder
+				.comment("Retorno triunfal: horas (com o servidor ligado) entre dois Retornos triunfais do mesmo JNPC.")
+				.defineInRange("triumphant_return_cooldown_hours", 2.0, 0.0, 10000.0));
+		EVENTS_TRIUMPHANT_RETURN_MIN_ITEMS = register(builder
+				.comment("Retorno triunfal: itens mínimos trazidos por uma expedição para ela contar como boa (também conta se teve outro evento ou foi nas terras desconhecidas).")
+				.defineInRange("triumphant_return_min_items", 32, 1, 100000));
+		EVENTS_TRIUMPHANT_RETURN_MIN_STACKS = register(builder
+				.comment("Retorno triunfal: na volta para casa de um trabalho longe (minerar, coletar, caçar...), pilhas cheias mínimas de UM mesmo item na bolsa de expedição (pilha cheia = o tamanho máximo daquele item). Viagem de depósito não conta.")
+				.defineInRange("triumphant_return_min_stacks", 4, 1, 1000));
+		EVENTS_TRIUMPHANT_RETURN_MAX_ROCKETS = register(builder
+				.comment("Retorno triunfal: máximo de foguetes do JNPC soltos em sequência na comemoração (os foguetes são gastos; sem foguetes, só o chifre).")
+				.defineInRange("triumphant_return_max_rockets", 6, 0, 64));
+		EVENTS_TRIUMPHANT_RETURN_PAUSE_SECONDS = register(builder
+				.comment("Retorno triunfal: quanto dura a comemoração, em segundos (os saltos, o chifre, os foguetes e a fala cabem nela).")
+				.defineInRange("triumphant_return_pause_seconds", 4.0, 2.0, 30.0));
+		EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE = register(builder
+				.comment("Retorno triunfal: só acontece com um jogador real a até esta distância (blocos) do JNPC na chegada; a fala vai para os jogadores nessa distância. 64 = a distância em que o foguete chega ao cliente.")
+				.defineInRange("triumphant_return_witness_distance", 64, 8, 256));
+		EVENTS_TRIUMPHANT_RETURN_VILLAGER_RADIUS = register(builder
+				.comment("Retorno triunfal: os aldeões (tag i_still_here:jnpc_celebrating_villagers) a até esta distância (blocos) comemoram junto; 0 = nenhum.")
+				.defineInRange("triumphant_return_villager_radius", 16, 0, 64));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");

@@ -20,7 +20,8 @@
  * O ESTADO DO RITMO (próximo aviso, avisos que faltam na rajada, próximo sussurro) fica só na memória: um
  * reinício só recomeça o ritmo.
  *
- * CONEXÕES: chamado pelo SosEvents.tick (1 vez por segundo). Gasta foguetes do inventário do JNPC quando
+ * CONEXÕES: chamado pelo SosEvents.tick (1 vez por segundo). O chifre e o foguete em si ficam no EventSignals
+ * (separado no evento 9, que usa os mesmos sinais). Gasta foguetes do inventário do JNPC quando
  * ele está no mundo; com ele em dados, conta no kit do pedido (SosEvent.Kit) e o SosEvents tira os
  * foguetes do inventário quando ele aparece.
  */
@@ -36,21 +37,12 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.InstrumentComponent;
-import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,18 +50,6 @@ import org.jetbrains.annotations.Nullable;
  * Os avisos do Pedido de Socorro. Só métodos estáticos.
  */
 public final class SosAlerts {
-
-	/** Até onde o foguete de verdade chega aos clientes (clientTrackingRange(4) = 4 chunks = 64 blocos). */
-	private static final double ROCKET_TRACKING_BLOCKS = 64.0;
-
-	/** Até onde o som distante dos fogos é tocado (o mesmo alcance do chifre de bode). */
-	private static final double FAR_BLAST_RANGE = 256.0;
-
-	/**
-	 * Volume do som distante: o cliente do jogo toca a explosão distante com volume 20 (o alcance de um
-	 * som é 16 x volume blocos), conferido no FireworkRocketEntity da 26.1.2.
-	 */
-	private static final float FAR_BLAST_VOLUME = 20.0F;
 
 	/** Altura (blocos) acima dos pés de onde sai o som e o foguete. */
 	private static final double ALERT_HEIGHT = 1.5;
@@ -157,10 +137,10 @@ public final class SosAlerts {
 	 */
 	private static @Nullable Boolean alert(MinecraftServer server, ServerLevel level, SosEvent event, @Nullable JnpcPlayer jnpc, Vec3 source,
 			boolean lastHorn) {
-		Holder<Instrument> horn = jnpc != null ? hornOf(jnpc) : event.kit.horn().orElse(null);
-		boolean hasRocket = jnpc != null ? rocketSlot(jnpc) >= 0 : event.kit.rocketsLeft() > 0;
+		Holder<Instrument> horn = jnpc != null ? EventSignals.hornOf(jnpc) : event.kit.horn().orElse(null);
+		boolean hasRocket = jnpc != null ? EventSignals.rocketSlot(jnpc) >= 0 : event.kit.rocketsLeft() > 0;
 		if (horn != null && (!hasRocket || !lastHorn)) {
-			playHorn(level, jnpc, source, horn.value());
+			EventSignals.playHorn(level, jnpc, source.add(0.0, ALERT_HEIGHT, 0.0), horn.value());
 			return true;
 		}
 		if (hasRocket) {
@@ -171,27 +151,9 @@ public final class SosAlerts {
 	}
 
 	/**
-	 * Toca o chifre, como o jogo faz (InstrumentItem.play): o som do instrumento com volume = alcance / 16.
-	 *
-	 * @param level      a dimensão
-	 * @param jnpc       o JNPC, se está no mundo (o som "sai" dele e ele faz a animação de tocar)
-	 * @param source     de onde sai o som
-	 * @param instrument o instrumento
-	 */
-	private static void playHorn(ServerLevel level, @Nullable JnpcPlayer jnpc, Vec3 source, Instrument instrument) {
-		float volume = instrument.range() / 16.0F;
-		level.playSound(null, source.x, source.y + ALERT_HEIGHT, source.z, instrument.soundEvent().value(), SoundSource.RECORDS, volume, 1.0F);
-		if (jnpc != null) {
-			jnpc.swing(InteractionHand.MAIN_HAND, true);
-			// O mesmo aviso de "jogo" que o chifre de verdade dá (sensores de sculk percebem).
-			level.gameEvent(GameEvent.INSTRUMENT_PLAY, source, GameEvent.Context.of(jnpc));
-		}
-	}
-
-	/**
-	 * Solta um foguete do JNPC: o de verdade sobe do lugar (visto a até 64 blocos) e quem está mais longe
-	 * ouve o som de explosão distante. O foguete é gasto: do inventário, com o JNPC no mundo; senão, contado
-	 * no kit do pedido.
+	 * Solta um foguete do JNPC (EventSignals.fireRocket: o de verdade sobe do lugar, visto a até 64 blocos,
+	 * e quem está mais longe ouve a explosão distante). O foguete é gasto: do inventário, com o JNPC no
+	 * mundo; senão, contado no kit do pedido.
 	 *
 	 * @param server o servidor
 	 * @param level  a dimensão
@@ -202,27 +164,16 @@ public final class SosAlerts {
 	private static void launchRocket(MinecraftServer server, ServerLevel level, SosEvent event, @Nullable JnpcPlayer jnpc, Vec3 source) {
 		ItemStack rocket;
 		if (jnpc != null) {
-			int slot = rocketSlot(jnpc);
-			// split(1): tira 1 foguete da pilha do inventário (a pilha diminui; nada é criado).
-			rocket = jnpc.getInventory().getItem(slot).split(1);
+			rocket = EventSignals.takeRocket(jnpc);
+			if (rocket == null) {
+				return; // não deveria acontecer: alert() só chama com foguete no inventário
+			}
 		} else {
 			rocket = event.kit.rocket().copyWithCount(1);
 			event.kit = event.kit.withOneUsed();
 			EventSavedData.get(server).setDirty();
 		}
-		// O foguete de verdade só se o chunk está carregado (alguém perto); longe, só o som distante.
-		if (level.getChunkSource().getChunkNow((int) Math.floor(source.x) >> 4, (int) Math.floor(source.z) >> 4) != null) {
-			level.addFreshEntity(new FireworkRocketEntity(level, source.x, source.y + ALERT_HEIGHT, source.z, rocket));
-		}
-		Holder<net.minecraft.sounds.SoundEvent> blast = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR);
-		for (ServerPlayer player : level.players()) {
-			double distance = player.position().distanceTo(source);
-			if (player instanceof JnpcPlayer || distance <= ROCKET_TRACKING_BLOCKS || distance > FAR_BLAST_RANGE) {
-				continue;
-			}
-			player.connection.send(new ClientboundSoundPacket(blast, SoundSource.AMBIENT, source.x, source.y + ALERT_HEIGHT + 20.0, source.z,
-					FAR_BLAST_VOLUME, 0.95F + level.getRandom().nextFloat() * 0.1F, level.getRandom().nextLong()));
-		}
+		EventSignals.fireRocket(level, source.add(0.0, ALERT_HEIGHT, 0.0), rocket, 20.0);
 	}
 
 	/**
@@ -268,37 +219,6 @@ public final class SosAlerts {
 	private static final String[] DEFAULT_DIRECTIONS = {"norte", "nordeste", "leste", "sudeste", "sul", "sudoeste", "oeste", "noroeste"};
 
 	/**
-	 * O instrumento do primeiro chifre no inventário do JNPC (qualquer item com o componente de instrumento).
-	 *
-	 * @param jnpc o JNPC
-	 * @return o instrumento, ou {@code null}
-	 */
-	private static @Nullable Holder<Instrument> hornOf(JnpcPlayer jnpc) {
-		for (ItemStack stack : jnpc.getInventory()) {
-			InstrumentComponent instrument = stack.get(DataComponents.INSTRUMENT);
-			if (instrument != null) {
-				return instrument.instrument();
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * O espaço do inventário com um foguete (qualquer item com o componente de fogos).
-	 *
-	 * @param jnpc o JNPC
-	 * @return o número do espaço, ou -1
-	 */
-	private static int rocketSlot(JnpcPlayer jnpc) {
-		for (int i = 0; i < jnpc.getInventory().getContainerSize(); i++) {
-			if (jnpc.getInventory().getItem(i).has(DataComponents.FIREWORKS)) {
-				return i;
-			}
-		}
-		return -1;
-	}
-
-	/**
 	 * Tira do inventário do JNPC os foguetes gastos enquanto ele era dados (situação B). Chamado quando ele
 	 * aparece no ponto do pedido. Se ele tiver menos que o contado (o jogador não pode mexer no inventário
 	 * do JNPC, mas um mod poderia), tira o que houver: nunca fica negativo, nada é criado.
@@ -309,7 +229,7 @@ public final class SosAlerts {
 	static void consumeRockets(JnpcPlayer jnpc, int count) {
 		int left = count;
 		while (left > 0) {
-			int slot = rocketSlot(jnpc);
+			int slot = EventSignals.rocketSlot(jnpc);
 			if (slot < 0) {
 				return;
 			}
