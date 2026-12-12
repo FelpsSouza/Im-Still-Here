@@ -117,6 +117,19 @@ public final class TriumphantReturn {
 		return item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal("coisas"));
 	}
 
+	/**
+	 * Comando de teste (/ish debug event 9 &lt;jogador&gt;): força o Retorno triunfal na próxima chegada ao vivo
+	 * do JNPC (pula a chance, o cooldown e as condições de boa exploração; ainda exige alguém perto). Não conta
+	 * para o limite da sessão nem para o cooldown. Só na memória.
+	 *
+	 * @param uuid o UUID do jogador do JNPC
+	 * @return o último resultado (para o comando mostrar), se houver
+	 */
+	public static Optional<String> force(UUID uuid) {
+		FORCED.add(uuid);
+		return Optional.ofNullable(LAST_RESULT.get(uuid));
+	}
+
 	// ------------------------------------------------------------------------------------------
 	// Avisos de chegada
 	// ------------------------------------------------------------------------------------------

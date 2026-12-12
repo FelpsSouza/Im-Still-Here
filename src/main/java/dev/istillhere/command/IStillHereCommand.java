@@ -539,6 +539,14 @@ public final class IStillHereCommand {
 			}
 			return debugGolemHelp(source, jnpcName);
 		}
+		if (number == 9) {
+			// Retorno triunfal: força na próxima chegada ao vivo à base (precisa do nome; vale também no console).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 9 <jogador> (o JNPC que vai comemorar a volta)."));
+				return 0;
+			}
+			return debugTriumphantReturn(source, jnpcName);
+		}
 		if (number == 5) {
 			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
 			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
@@ -716,6 +724,34 @@ public final class IStillHereCommand {
 		source.sendSuccess(() -> Component.literal("Escavação forçada para o JNPC de " + jnpcName
 				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
 				+ last.map(text -> " Última escavação forçada: " + text + ".").orElse("")), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 9 &lt;jogador&gt;: força o Retorno triunfal na próxima chegada ao vivo à base,
+	 * pulando a chance, o cooldown e as condições de boa exploração (TriumphantReturn.force). Continuam
+	 * valendo: a chegada ao vivo depois de uma viagem para casa e um jogador real a até
+	 * events.triumphant_return_witness_distance blocos. Vale também com o jogador online (ainda sem JNPC).
+	 *
+	 * <p>O resultado sai no log ("Triumphant return of ...") e, se houve comemoração, no log do radar e no
+	 * Diário. Usar o comando de novo mostra o último resultado (ou o motivo de não ter havido) e marca de novo.
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC nem jogador com esse nome
+	 */
+	private static int debugTriumphantReturn(CommandSourceStack source, String jnpcName) {
+		Optional<JnpcRecord> record = JnpcSavedData.get(source.getServer()).findByName(jnpcName);
+		ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+		java.util.UUID uuid = record.map(JnpcRecord::uuid).orElse(online == null || online instanceof JnpcPlayer ? null : online.getUUID());
+		if (uuid == null) {
+			source.sendFailure(Component.literal("Nenhum JNPC nem jogador online chamado " + jnpcName + "."));
+			return 0;
+		}
+		Optional<String> last = dev.istillhere.event.TriumphantReturn.force(uuid);
+		source.sendSuccess(() -> Component.literal("Retorno triunfal forçado para o JNPC de " + jnpcName
+				+ ": vale para a próxima chegada ao vivo à base (com alguém perto; resultado no log)."
+				+ last.map(text -> " Último resultado: " + text + ".").orElse("")), false);
 		return 1;
 	}
 
