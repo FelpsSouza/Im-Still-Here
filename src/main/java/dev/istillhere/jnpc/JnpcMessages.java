@@ -95,10 +95,22 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	/** Ver {@link #TRIUMPHANT_RETURN}. */
 	public static final String TRIUMPHANT_RETURN_STACKS = "triumphant_return_stacks";
 
+	/**
+	 * Motivos (Saudação, Fase 6, evento 10): a fala do JNPC ao cumprimentar um jogador, para os jogadores
+	 * perto. {@code greeting}: a primeira saudação àquele jogador na sessão; {@code greeting_again}: um
+	 * jogador já saudado nesta sessão; {@code greeting_reply}: a resposta ao cumprimento do jogador (agachar
+	 * várias vezes). Lacuna: {player} (o nome de quem foi saudado). Sem frase, o JNPC só acena.
+	 */
+	public static final String GREETING = "greeting";
+	/** Ver {@link #GREETING}. */
+	public static final String GREETING_AGAIN = "greeting_again";
+	/** Ver {@link #GREETING}. */
+	public static final String GREETING_REPLY = "greeting_reply";
+
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
 	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
 			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN,
-			TRIUMPHANT_RETURN_EXPEDITION, TRIUMPHANT_RETURN_STACKS);
+			TRIUMPHANT_RETURN_EXPEDITION, TRIUMPHANT_RETURN_STACKS, GREETING, GREETING_AGAIN, GREETING_REPLY);
 
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";
@@ -114,6 +126,9 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 
 	/** Marca, na fala do Retorno triunfal, onde entra a quantidade de itens. */
 	public static final String COUNT_PLACEHOLDER = "{count}";
+
+	/** Marca, na fala da Saudação, onde entra o nome do jogador saudado. */
+	public static final String PLAYER_PLACEHOLDER = "{player}";
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
 	public static final Identifier ID = Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_messages");

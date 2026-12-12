@@ -659,6 +659,34 @@ public final class IStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE;
 	/** events.triumphant_return_villager_radius: raio (blocos) dos aldeões que comemoram junto. */
 	public static final ModConfigSpec.IntValue EVENTS_TRIUMPHANT_RETURN_VILLAGER_RADIUS;
+	/** events.greeting_enabled: liga ou desliga a Saudação (evento 10). */
+	public static final ModConfigSpec.BooleanValue EVENTS_GREETING_ENABLED;
+	/** events.greeting_chance: chance de o JNPC cumprimentar um jogador que chega perto. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_CHANCE;
+	/** events.greeting_distance: raio (blocos) em que o jogador que chega é notado. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_DISTANCE;
+	/** events.greeting_player_cooldown_minutes: minutos entre duas saudações do mesmo JNPC ao mesmo jogador. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_PLAYER_COOLDOWN_MINUTES;
+	/** events.greeting_any_jnpc_cooldown_minutes: minutos entre saudações de qualquer JNPC ao mesmo jogador. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_ANY_JNPC_COOLDOWN_MINUTES;
+	/** events.greeting_max_per_session: máximo de saudações começadas pelo JNPC numa sessão. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_MAX_PER_SESSION;
+	/** events.greeting_pause_seconds: quanto dura a saudação (segundos). */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_PAUSE_SECONDS;
+	/** events.greeting_min_crouches: menor número de agachos da saudação. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_MIN_CROUCHES;
+	/** events.greeting_max_crouches: maior número de agachos da saudação. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_MAX_CROUCHES;
+	/** events.greeting_hear_distance: distância (blocos) dos jogadores que recebem a fala. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_HEAR_DISTANCE;
+	/** events.greeting_stare_seconds: quanto dura a encarada no jogador agachado (segundos). */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_STARE_SECONDS;
+	/** events.greeting_stare_cooldown_minutes: minutos entre duas encaradas no mesmo jogador. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_STARE_COOLDOWN_MINUTES;
+	/** events.greeting_reply_crouches: agachos rápidos do jogador que contam como cumprimento. */
+	public static final ModConfigSpec.IntValue EVENTS_GREETING_REPLY_CROUCHES;
+	/** events.greeting_reply_window_seconds: tempo (segundos) para o jogador fazer esses agachos. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_REPLY_WINDOW_SECONDS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1455,6 +1483,48 @@ public final class IStillHereConfig {
 		EVENTS_TRIUMPHANT_RETURN_VILLAGER_RADIUS = register(builder
 				.comment("Retorno triunfal: os aldeões (tag i_still_here:jnpc_celebrating_villagers) a até esta distância (blocos) comemoram junto; 0 = nenhum.")
 				.defineInRange("triumphant_return_villager_radius", 16, 0, 64));
+		EVENTS_GREETING_ENABLED = register(builder
+				.comment("Saudação (evento 10): ao vivo, um jogador real chega perto do JNPC e ele para, olha, agacha, acena e diz uma fala (falas greeting, greeting_again e greeting_reply do jnpc_messages). Não conta para o teto de eventos por sessão (max_per_session).")
+				.define("greeting_enabled", true));
+		EVENTS_GREETING_CHANCE = register(builder
+				.comment("Saudação: chance de o JNPC cumprimentar um jogador que entra no raio (greeting_distance). Quando é o jogador que cumprimenta primeiro (agachando), o JNPC sempre responde.")
+				.defineInRange("greeting_chance", 0.4, 0.0, 1.0));
+		EVENTS_GREETING_DISTANCE = register(builder
+				.comment("Saudação: raio, em blocos, em que o JNPC nota o jogador que chega (também vale para a encarada e para o cumprimento do jogador).")
+				.defineInRange("greeting_distance", 8, 2, 32));
+		EVENTS_GREETING_PLAYER_COOLDOWN_MINUTES = register(builder
+				.comment("Saudação: minutos (com o servidor ligado) entre duas saudações do mesmo JNPC ao mesmo jogador.")
+				.defineInRange("greeting_player_cooldown_minutes", 20.0, 0.0, 100000.0));
+		EVENTS_GREETING_ANY_JNPC_COOLDOWN_MINUTES = register(builder
+				.comment("Saudação: minutos entre saudações de QUALQUER JNPC ao mesmo jogador (para vários JNPCs numa base não cumprimentarem ao mesmo tempo).")
+				.defineInRange("greeting_any_jnpc_cooldown_minutes", 1.0, 0.0, 100000.0));
+		EVENTS_GREETING_MAX_PER_SESSION = register(builder
+				.comment("Saudação: máximo de saudações começadas pelo JNPC numa sessão (as respostas ao cumprimento do jogador ficam fora).")
+				.defineInRange("greeting_max_per_session", 10, 0, 1000));
+		EVENTS_GREETING_PAUSE_SECONDS = register(builder
+				.comment("Saudação: quanto dura a saudação, em segundos (os agachos, os acenos, o escudo e a fala cabem nela).")
+				.defineInRange("greeting_pause_seconds", 3.0, 1.0, 30.0));
+		EVENTS_GREETING_MIN_CROUCHES = register(builder
+				.comment("Saudação: menor número de agachos (sorteado entre min e max a cada saudação).")
+				.defineInRange("greeting_min_crouches", 2, 0, 20));
+		EVENTS_GREETING_MAX_CROUCHES = register(builder
+				.comment("Saudação: maior número de agachos (se menor que o mínimo, vale o mínimo).")
+				.defineInRange("greeting_max_crouches", 6, 0, 20));
+		EVENTS_GREETING_HEAR_DISTANCE = register(builder
+				.comment("Saudação: a fala vai, no formato de chat de jogador, para os jogadores reais a até esta distância (blocos).")
+				.defineInRange("greeting_hear_distance", 16, 2, 256));
+		EVENTS_GREETING_STARE_SECONDS = register(builder
+				.comment("Saudação: um jogador agachado não é cumprimentado; se o JNPC estiver no campo de visão dele, o JNPC o encara por estes segundos e volta à atividade.")
+				.defineInRange("greeting_stare_seconds", 5.0, 0.0, 60.0));
+		EVENTS_GREETING_STARE_COOLDOWN_MINUTES = register(builder
+				.comment("Saudação: minutos entre duas encaradas do mesmo JNPC no mesmo jogador agachado.")
+				.defineInRange("greeting_stare_cooldown_minutes", 1.0, 0.0, 100000.0));
+		EVENTS_GREETING_REPLY_CROUCHES = register(builder
+				.comment("Saudação: quantas vezes o jogador agacha e levanta, rápido, para o JNPC entender como um cumprimento e responder (1 resposta por jogador cada vez que o JNPC entra no mundo).")
+				.defineInRange("greeting_reply_crouches", 3, 1, 20));
+		EVENTS_GREETING_REPLY_WINDOW_SECONDS = register(builder
+				.comment("Saudação: em quantos segundos os agachos do jogador precisam acontecer para contar como cumprimento.")
+				.defineInRange("greeting_reply_window_seconds", 2.0, 0.5, 10.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/i_still_here/radar/radar.json.").push("radar");

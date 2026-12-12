@@ -68,6 +68,21 @@
     "triumphant_return": [
       "Voltei! Que viagem!",
       "Cheguei em casa! Alguém sentiu a minha falta?"
+    ],
+    "greeting": [
+      "Opa, {player}! Tudo certo por aí?",
+      "E aí, {player}! Bom te ver por aqui.",
+      "Olá, {player}! Não repara a bagunça, estou trabalhando."
+    ],
+    "greeting_again": [
+      "De novo por aqui, {player}?",
+      "{player}! Já estava sentindo a sua falta.",
+      "Olha o {player} aí outra vez!"
+    ],
+    "greeting_reply": [
+      "Opa, {player}! Também te vi!",
+      "Cumprimento recebido, {player}! Agachadinha de volta!",
+      "Ei, {player}! Olá para você também!"
     ]
   }
 }
