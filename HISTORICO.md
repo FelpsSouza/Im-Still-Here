@@ -652,6 +652,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** `onBlockDrops` e `onLivingDrops` não agem durante a conta longe (`FarEvents.isSimulating()`). Quem guarda, conta e anota é quem chamou (`FarWork`, `FarCombat`). O comentário do `FarEvents`, que dizia "longe, é o jogador real", foi corrigido.
 **Lição:** quando um mesmo código roda com dois "donos" diferentes (aqui, jogador real ou JNPC), teste os dois caminhos. E desconfie de um contador zerado com o resultado certo: algum outro caminho está fazendo o trabalho sem avisar.
 
+### A expedição que terminava no encontro do caminho (evento 9)
+**Problema:** com a contagem corrigida, a volta da expedição continuou recusada. A conta era a das pilhas da bolsa, não a da expedição.
+**Causa:** um jogador encontrou o JNPC no caminho de volta. O fim da expedição (o log fechado como "voltou para casa") foi registrado nesse encontro, e o JNPC andou o resto. Na chegada a pé, o cérebro já não sabia que ela vinha de uma expedição.
+**Solução:** na chegada, o `TriumphantReturn` pergunta ao próprio log da expedição: acabou em casa, nesta sessão e ainda não foi avaliada numa chegada? Uma marca na memória (`EVALUATED_EXPEDITIONS`) impede avaliar a mesma volta duas vezes.
+**Lição:** quando um fato pode acontecer em mais de um momento (aqui, o fim da expedição: no encontro ou na chegada), guarde-o num lugar só e leia de lá. Não dependa de quem estava olhando no instante.
+
 ---
 
 ## Lições gerais

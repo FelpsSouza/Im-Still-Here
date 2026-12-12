@@ -41,6 +41,7 @@ import dev.istillhere.bag.ExpeditionBag;
 import dev.istillhere.config.IStillHereConfig;
 import dev.istillhere.data.EventRecord;
 import dev.istillhere.data.ExpeditionLog;
+import dev.istillhere.data.JournalSession;
 import dev.istillhere.data.JnpcRecord;
 import dev.istillhere.data.JnpcSavedData;
 import dev.istillhere.data.ModAttachments;
@@ -85,6 +86,13 @@ public final class TriumphantReturn {
 
 	/** O último resultado de cada JNPC, para o comando de teste mostrar (só na memória). */
 	private static final Map<UUID, String> LAST_RESULT = new HashMap<>();
+
+	/**
+	 * A expedição (startTick do log) que cada JNPC já teve avaliada numa chegada, para a mesma volta não
+	 * ser avaliada duas vezes (por exemplo, recusada pela chance e avaliada de novo numa volta seguinte da
+	 * mesma sessão). Só na memória: depois de um reinício, a pior coisa é uma segunda avaliação.
+	 */
+	private static final Map<UUID, Long> EVALUATED_EXPEDITIONS = new HashMap<>();
 
 	/** Só métodos estáticos. */
 	private TriumphantReturn() {
@@ -180,6 +188,13 @@ public final class TriumphantReturn {
 			// Ninguém viu: nada acontece, nada é gasto (o forçado espera a próxima chegada).
 			result(jnpc, "none (nobody within " + IStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get() + " blocks on arrival)");
 			return;
+		}
+		// A expedição também vale quando o fim dela foi registrado ANTES desta chegada: um jogador encontrou o
+		// JNPC no caminho de volta (o log fecha ali) e ele andou o resto até a base (achado nos testes de
+		// 2026-12-11). Por isso a pergunta vai ao log: acabou em casa, nesta sessão, e ainda não foi avaliado.
+		expeditionHome = expeditionHome || unevaluatedExpedition(jnpc);
+		if (expeditionHome) {
+			EVALUATED_EXPEDITIONS.put(jnpc.getUUID(), jnpc.getData(ModAttachments.JOURNAL_EXPEDITION.get()).startTick());
 		}
 		Haul haul = expeditionHome ? expeditionHaul(jnpc, server, record.get()) : stacksHaul(jnpc);
 		if (!forced) {
@@ -306,8 +321,22 @@ public final class TriumphantReturn {
 	}
 
 	/**
+	 * Se a última expedição do JNPC terminou em casa nesta sessão e ainda não foi avaliada numa chegada.
+	 *
+	 * @param jnpc o JNPC
+	 * @return {@code true} se esta chegada é a volta dessa expedição
+	 */
+	private static boolean unevaluatedExpedition(JnpcPlayer jnpc) {
+		ExpeditionLog log = jnpc.getData(ModAttachments.JOURNAL_EXPEDITION.get());
+		JournalSession session = jnpc.getData(ModAttachments.JOURNAL_SESSION.get());
+		return log.exists() && ExpeditionLog.HOME.equals(log.outcome()) && session.active()
+				&& log.sessionId() == session.sessionId()
+				&& !Long.valueOf(log.startTick()).equals(EVALUATED_EXPEDITIONS.get(jnpc.getUUID()));
+	}
+
+	/**
 	 * A expedição que acabou de terminar foi boa? Lê o log da expedição (ExpeditionLog, já encerrado como
-	 * "voltou para casa" pelo finishReturn).
+	 * "voltou para casa" pelo finishReturn, nesta chegada ou no encontro no caminho).
 	 *
 	 * @param jnpc   o JNPC
 	 * @param server o servidor
