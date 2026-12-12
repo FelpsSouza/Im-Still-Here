@@ -133,6 +133,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `jnpc/ActivityLog.java` | **Log de ações do radar:** as últimas 12 ações de cada JNPC, em português, só na memória (troca de ação pelo `JnpcBrain`, itens e mobs mortos pela `ExpeditionBag`, golpes pelo `CombatEvents`, comida pelo `JnpcHunger`, viagens e ida para longe pelo `JnpcManager`, resumo longe pelo `FarClock`, morte pelo `JnpcDeath`). Repetições seguidas com a mesma chave se juntam numa linha. |
 | `jnpc/ExpeditionPlaces.java` | **Os lugares da expedição:** desbloqueio quando o jogador real pisa num bioma ou estrutura (a "foto": perigo, blocos, animais, baús e blocos suspeitos, inclusive os do Lootr; `lootIn` olha o bloco suspeito antes do baú), a marca nos blocos suspeitos colocados à mão (`onBlockPlaced`), a contagem dos blocos suspeitos refeita quando um jogador pisa de novo no lugar (`refreshBrushables`, no máximo a cada `expedition.photo_refresh_minutes`), busca pelo texto do livro, lugar mais perto da base, sorteio das terras desconhecidas, dificuldade e recompensa, a ficha do trabalho e do perigo da linha "expedição", tempo de trabalho e login do dono no meio. |
 | `jnpc/JnpcXpOrbs.java` | As orbes de XP ignoram o JNPC e vão para um jogador real próximo (senão ficariam girando em volta dele). `onPickupXp` cancela o XP que chega ao JNPC por ímãs de mods (Simple Magnets), que tocam a orbe direto. |
+| `jnpc/StatusViewer.java` | **Debug Status Viewer** (ferramenta de debug, `/ish debug status`): mostra acima de cada JNPC, só para quem ligou, o nick, a vida, a fome, a ação e a chance de vencer a luta. O texto é um "Text Display" que existe só nos pacotes de rede mandados para aquele cliente: nada entra no mundo nem é gravado. |
 
 **`data/`: o que fica salvo**
 
@@ -145,6 +146,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `data/GolemGate.java` | **Permissão da Ajuda do golem** (Fase 6, evento 8) de uma sessão longe, no `events.dat`: se as regras comuns deixaram, se o comando de teste forçou, a vila conhecida perto do trabalho ou se a base é vila de verdade. Decidida na saída para longe, para a previsão do fim e a conta de verdade darem o mesmo resultado. |
 | `data/TreasureMapMemory.java` | **Memória dos mapas do tesouro** do jogador (attachment `treasure_maps`): os tesouros já mapeados (até 50, contra mapas repetidos) e o tesouro mais perto de cada lugar já procurado (até 50, para não repetir a busca, que trava o servidor de 0,4 a 1,4 s). |
 | `data/EventRecord.java` | Um registro de evento para o Diário de Expedição: qual evento, como acabou, quando e um detalhe. |
+| `data/DeadJnpc.java` | **Ficha de morto** (ferramenta de debug): quando o JNPC morre, guarda quem era, onde e como morreu, para o `/ish debug resurrect` trazê-lo de volta e o `/ish debug allList` mostrar. Gravada pelo `JnpcManager.processDeaths` no `JnpcSavedData`; some no login do jogador ou na ressurreição. |
 | `data/JournalSession.java` | O **registro de uma sessão** do JNPC para o Diário (attachment `journal_session` no `.dat`): número da sessão, semente do sorteio, dia Minecraft, duração, totais (blocos, comida, XP, lutas longe, depósitos), contadores por tipo (tarefas, itens, mobs, viagens), morte, eventos, avisos e árvores pela metade. **Armadilha:** o codec tem 15 campos (máximo 16); dado novo entra num record aninhado, como o `Totals`. |
 | `data/JournalHistory.java` | O **histórico** do Diário (attachment `journal_history`): o número da edição e as últimas sessões, a mais nova primeiro (`events.journal_sessions`). |
 | `data/ExpeditionLog.java` | O **log da última expedição** (attachment `journal_expedition`), sobrescrito pela seguinte: lugar, distância, tempo de trabalho, itens, mobs, baús e como acabou (em casa, morte, interrompida). |
@@ -235,6 +237,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | Arquivo | Papel |
 |---|---|
 | `event/EventRules.java` | **Regras comuns a todos os eventos**: teto por sessão (`events.max_per_session`), cooldown e contagem de cada evento, registros para o Diário e o bônus de menos dano nas lutas longe (lido pelo `FarClock`). A sessão do JNPC é identificada pela hora de criação da ficha (`JnpcRecord.createdAtMillis`). |
+| `event/EventSlots.java` | **As vagas do teto de eventos dentro de uma conta longe** (fechamento da Fase 6): o acampamento e a Ajuda do golem dividem as vagas que sobram (`EventRules.slotsForSimulation`); o primeiro a acontecer no tempo da conta pega a vaga. O que a previsão calculou vira reserva (`CampGate.windowEnd`, `GolemGate.predicted`), contada pelo `EventRules.reservedSlots` no `canStart` dos outros eventos. |
 | `event/SosEvent.java` | Um **Pedido de Socorro** guardado como dados: de quem, situação (A, encontro; B, longe), fase (esperando ou em luta), ponto, jogador escolhido, prazo, monstros, ajudantes, dano tomado, o lugar de antes (`Restore`) e o kit de aviso (`Kit`). |
 | `event/SosEvents.java` | **O Pedido de Socorro**: nascimento (A em `onMeet`, B em `startFar`), revelação a 48 blocos, emboscada (`startAmbush`: monstros do perigo do lugar pela tag, quantidade pela dificuldade, capacete de dia, `EventHooks.finalizeMobSpawn` para os mods agirem), fins (sucesso, abandono, morte, login do jogador do JNPC, expiração), recompensa e bônus, e a volta ao lugar de antes. Chamado 1 vez por segundo pelo `JnpcManager`. |
 | `event/CampEvent.java` | **O Acampamento** (evento 4): a permissão da sessão longe (`gate`, `rememberPrediction`), o planejador usado dentro do `FarClock.simulate` (`Planner`: sorteio por noite com a semente da sessão, janela até o fim da noite, lutas filtradas por `events.camp_fight_multiplier`, contagem de vida e comida), a aplicação na volta (`onApplied`: teto, cooldown, registro `camp` para o Diário, linha do radar), o modo forçado do `/ish debug event 4` (`force`) e o "acampando agora?" do radar (`campingNow`). |
@@ -781,6 +784,28 @@ JnpcBrain.tick: fuga/poção/combate assumem → greeting.cancel; senão greetin
 Diário: JournalBook.writeGreeting → primeiro encontro (greeting ou reply) + "de novo" (again)
 ```
 
+### Teto de eventos e reservas (Fase 6, fechamento)
+
+```
+EventRules.canStart(evento)            ← todo evento que conta no teto pergunta aqui
+  ├─ ligado, limite do próprio evento na sessão, cooldown
+  └─ eventos já contados + vagas reservadas (reservedSlots) < events.max_per_session
+
+saída para longe (FarClock.predictEnd)
+  ├─ GolemHelpEvent.rememberGate: permissão do golem (canStart com o relógio de farSince)
+  ├─ simulate: EventSlots = teto − eventos contados; acampamento e golem dividem as vagas
+  ├─ CampEvent.rememberPrediction: janela prevista = reserva do acampamento
+  └─ GolemHelpEvent.rememberPrediction: predicted = reserva do golem
+com o JNPC longe: tempestade (MishapEvents.tick) e Pedido de Socorro contam as reservas
+volta (FarClock.catchUp)
+  ├─ simulate de verdade (as mesmas vagas) → as reservas viram as da conta de verdade
+  ├─ Achado e Escavação (canStart já vê as reservas certas)
+  └─ CampEvent.onApplied / GolemHelpEvent.onApplied: markStarted conta o evento e a reserva é apagada
+fora do teto: Retorno triunfal e Saudação (canStartOutsideCap / markStartedOutsideCap)
+```
+
+Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a causa (`SosEvents.onLivingDeath`), e o monstro que sai do mundo sem morrer sai da lista e do total (`SosEvents.dropVanishedMobs`), para a emboscada não ficar presa.
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -796,7 +821,9 @@ Diário: JournalBook.writeGreeting → primeiro encontro (greeting ou reply) + "
 | Quanto esperar o jogador real sair antes de desistir | `JnpcManager.MAX_WAIT_TICKS_FOR_LOGOUT` |
 | **Qualquer número das regras** (alcances, vida, cooldown, raio, velocidade da viagem, fuga) | `config/i_still_here-server.toml` (comentado), ou no jogo: `/istillhere <área> <chave> <valor>`. Os padrões e faixas ficam em `IStillHereConfig` |
 | Custo de fome por atividade e o "sem comida" | config `hunger.work_cost`, `walk_cost`, `hunt_wait_cost`, `starving_level`, `starving_patrol_time`, `starving_idle_time` |
-| Comidas que o JNPC nunca come | datapack: tag `item/jnpc_inedible.json` |
+| Comidas que o JNPC nunca come | datapack: tag `item/jnpc_inedible.json` (desde o fechamento da Fase 6, com a batata venenosa) |
+| Teto de eventos por sessão e as reservas | config `events.max_per_session` (3); a reserva de vaga em `EventRules.reservedSlots` e `event/EventSlots.java` |
+| Texto do Diário para os baús temporários | datapack: chave `deposits.temporary` no `jnpc_journal` (lacuna `{items}`) |
 | Mobs que o livro avisa que não podem ser caçados no momento | datapack: tag `entity_type/jnpc_hunt_unavailable.json` |
 | Raio de minerar/coletar/caçar, blocos de acesso, ferramenta mínima, espaços da bolsa | config `gather.default_radius`, `max_radius`, `access_blocks`, `min_tool_durability`, `bag_slots` |
 | Apelidos de minerar/coletar | datapack: `data/<namespace>/jnpc_targets/*.json` |
@@ -1018,4 +1045,5 @@ Comandos de teste da Fase 4:
 | **Reload listener** | "Leitor" de arquivos de dados que o jogo chama ao abrir o mundo e no `/reload` (os apelidos usam um). |
 | **Aparição** | Cada vez que o JNPC entra no mundo como entidade (no logout, na volta do estado de dados ou depois de um reinício). Cada aparição tem um `JnpcBrain` novo, com a memória da Saudação vazia. |
 | **Bandeira de cumprimento** | Regra da Saudação (evento 10): por jogador, "abaixada" quando o JNPC aparece; levanta depois de um cumprimento ou de uma resposta e só abaixa na próxima aparição. É a lista `Greeting.Memory.greeted`. |
+| **Reserva de vaga (teto de eventos)** | Vaga do teto de eventos por sessão guardada para um evento que a previsão da saída para longe calculou (acampamento, Ajuda do golem), mas que só é contado na volta. Os eventos que nascem no meio da sessão longe (tempestade, Pedido de Socorro) contam as reservas. |
 | **`TODO(faseN)`** | Marcação no código de algo que será feito na fase N. |
