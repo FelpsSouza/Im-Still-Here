@@ -211,9 +211,11 @@ public final class CampEvent {
 	 * @param record         a ficha do JNPC (sessão longe, lugar)
 	 * @param clockAtStart   relógio do dia do Overworld no começo da sessão longe (o mesmo do FarCombat)
 	 * @param expeditionLine {@code true} se a linha do livro que roda longe é uma expedição
+	 * @param slots          as vagas do teto de eventos desta conta, divididas com a Ajuda do golem (ver EventSlots)
 	 * @return o planejador, ou {@code null}
 	 */
-	public static @Nullable Planner planner(ServerPlayer player, JnpcRecord record, long clockAtStart, boolean expeditionLine) {
+	public static @Nullable Planner planner(ServerPlayer player, JnpcRecord record, long clockAtStart, boolean expeditionLine,
+			EventSlots slots) {
 		MinecraftServer server = player.level().getServer();
 		if (server == null || !expeditionLine) {
 			return null;
@@ -239,7 +241,7 @@ public final class CampEvent {
 		}
 		boolean advanceTime = player.level().getGameRules().get(GameRules.ADVANCE_TIME);
 		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
-		return new Planner(seed, clockAtStart, advanceTime, gate.forced());
+		return new Planner(seed, clockAtStart, advanceTime, gate.forced(), slots);
 	}
 
 	/**
@@ -292,14 +294,18 @@ public final class CampEvent {
 		private int eaten;
 		/** Lutas durante o acampamento. */
 		private int fights;
+		/** As vagas do teto de eventos desta conta (divididas com a Ajuda do golem). */
+		private final EventSlots slots;
 
 		/**
 		 * @param seed         semente da sessão longe com o sal do acampamento
 		 * @param clockAtStart relógio do dia no começo da sessão longe
 		 * @param advanceTime  se o dia anda
 		 * @param forced       se o comando de teste forçou
+		 * @param slots        as vagas do teto de eventos desta conta
 		 */
-		Planner(long seed, long clockAtStart, boolean advanceTime, boolean forced) {
+		Planner(long seed, long clockAtStart, boolean advanceTime, boolean forced, EventSlots slots) {
+			this.slots = slots;
 			this.seed = seed;
 			this.clockAtStart = clockAtStart;
 			this.advanceTime = advanceTime;
@@ -349,6 +355,11 @@ public final class CampEvent {
 			// Um sorteio por noite, sempre o mesmo para a mesma noite da mesma sessão longe.
 			double roll = RandomSource.create(this.seed ^ (night * NIGHT_MIX)).nextDouble();
 			if (!this.forced && roll >= IStillHereConfig.EVENTS_CAMP_CHANCE.get()) {
+				return;
+			}
+			// O teto de eventos: a Ajuda do golem desta mesma conta pode ter pegado a última vaga (ver EventSlots).
+			// Sem vaga, esta noite não tem acampamento; a próxima noite sorteia de novo. O forçado não usa vaga.
+			if (!this.forced && !this.slots.take()) {
 				return;
 			}
 			this.start = t;

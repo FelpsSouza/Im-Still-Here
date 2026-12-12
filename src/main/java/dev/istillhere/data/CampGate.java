@@ -26,7 +26,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * @param allowed     {@code true} se as regras comuns deixaram o acampamento acontecer nesta sessão longe
  * @param forced      {@code true} se o comando de teste forçou o acampamento (pula a chance, o cooldown e o teto)
  * @param windowStart começo previsto do acampamento no relógio do mundo (0 = nenhum previsto)
- * @param windowEnd   fim previsto do acampamento no relógio do mundo (0 = nenhum previsto)
+ * @param windowEnd   fim previsto do acampamento no relógio do mundo (0 = nenhum previsto). Uma janela gravada (e
+ *                    não forçada) é também a "reserva" de uma vaga do teto de eventos (EventRules.reservedSlots;
+ *                    ver EventSlots)
  */
 public record CampGate(long farSince, boolean allowed, boolean forced, long windowStart, long windowEnd) {
 

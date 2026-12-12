@@ -86,9 +86,50 @@ public final class EventRules {
 			return false;
 		}
 		JnpcEventState state = state(server, record);
-		return state.eventsThisSession() < IStillHereConfig.EVENTS_MAX_PER_SESSION.get()
+		// O teto conta também as vagas já reservadas pela previsão da sessão longe atual (acampamento e Ajuda
+		// do golem, que só são contados na volta). Sem isso, uma tempestade ou um Pedido de Socorro no meio da
+		// sessão longe passava o teto (ver EventSlots).
+		return state.eventsThisSession() + reservedSlots(server, record) < IStillHereConfig.EVENTS_MAX_PER_SESSION.get()
 				&& state.countThisSession(event) < maxThisSession
 				&& now >= state.readyAt(event);
+	}
+
+	/**
+	 * Quantas vagas do teto a previsão da sessão longe atual já reservou: o acampamento previsto (janela
+	 * gravada no CampGate) e a Ajuda do golem prevista (GolemGate.predicted). Só contam as permissões desta
+	 * sessão longe (mesmo farSince da ficha) e as que não foram forçadas pelo comando de teste (essas ficam
+	 * fora do teto). Com o JNPC no mundo, as permissões da última sessão longe já foram apagadas na volta (ou
+	 * são de outro farSince): o resultado é 0.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC (dá o farSince)
+	 * @return 0, 1 ou 2
+	 */
+	public static int reservedSlots(MinecraftServer server, JnpcRecord record) {
+		EventSavedData data = EventSavedData.get(server);
+		int reserved = 0;
+		if (data.camp(record.uuid()).filter(gate -> gate.farSince() == record.farSince() && !gate.forced() && gate.windowEnd() > 0L)
+				.isPresent()) {
+			reserved++;
+		}
+		if (data.golem(record.uuid()).filter(gate -> gate.farSince() == record.farSince() && !gate.forced() && gate.predicted())
+				.isPresent()) {
+			reserved++;
+		}
+		return reserved;
+	}
+
+	/**
+	 * As vagas do teto que sobram para os eventos de dentro da conta longe (acampamento e Ajuda do golem): o
+	 * teto menos os eventos já contados na sessão do JNPC. As reservas NÃO são descontadas: elas são do
+	 * próprio cálculo (na volta, a conta de verdade refaz a da previsão e precisa das mesmas vagas).
+	 *
+	 * @param server o servidor
+	 * @param record a ficha do JNPC
+	 * @return as vagas (0 ou mais)
+	 */
+	public static int slotsForSimulation(MinecraftServer server, JnpcRecord record) {
+		return Math.max(0, IStillHereConfig.EVENTS_MAX_PER_SESSION.get() - state(server, record).eventsThisSession());
 	}
 
 	/**

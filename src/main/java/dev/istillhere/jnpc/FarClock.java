@@ -289,15 +289,19 @@ public final class FarClock {
 
 		// Fase 6, evento 4: o acampamento. null = nesta sessão longe não pode haver (sem permissão, fora da
 		// expedição no lugar, ou numa dimensão sem dia e noite). Ver CampEvent.
+		// Fase 6, fechamento: as vagas do teto de eventos que sobram nesta sessão do JNPC, divididas entre o
+		// acampamento e a Ajuda do golem (o primeiro a acontecer no tempo da conta pega a vaga). Ver EventSlots.
+		dev.istillhere.event.EventSlots slots = new dev.istillhere.event.EventSlots(
+				dev.istillhere.event.EventRules.slotsForSimulation(player.level().getServer(), record));
 		dev.istillhere.event.CampEvent.Planner camp = idle ? null
-				: dev.istillhere.event.CampEvent.planner(player, record, clockAtStart, workLimit != Long.MAX_VALUE);
+				: dev.istillhere.event.CampEvent.planner(player, record, clockAtStart, workLimit != Long.MAX_VALUE, slots);
 		// Fase 6, evento 5: a tempestade gravada desta sessão longe (null = nenhuma). Ver MishapEvents.
 		dev.istillhere.event.MishapEvents.StormPlan storm = idle ? null
 				: dev.istillhere.event.MishapEvents.stormPlan(player.level().getServer(), record);
 		// Fase 6, evento 8: a Ajuda do golem (null = nesta sessão longe não pode haver: sem permissão ou sem
 		// vila perto do trabalho). Ver GolemHelpEvent.
 		dev.istillhere.event.GolemHelpEvent.Planner golem = idle ? null
-				: dev.istillhere.event.GolemHelpEvent.planner(player, record);
+				: dev.istillhere.event.GolemHelpEvent.planner(player, record, slots);
 		double campHealCost = IStillHereConfig.EVENTS_CAMP_HEAL_COST_FACTOR.get();
 		int campHealInterval = IStillHereConfig.EVENTS_CAMP_HEAL_INTERVAL_TICKS.get();
 		long limit = Math.min(ticks, inactivityAt);
@@ -672,6 +676,9 @@ public final class FarClock {
 		// Fase 6, evento 4: grava a permissão do acampamento desta sessão longe (o cálculo de verdade, na volta,
 		// usa a mesma) e a janela prevista (para o radar dizer "acampando" com o JNPC em dados).
 		dev.istillhere.event.CampEvent.rememberPrediction(player.level().getServer(), record, start, result.camp());
+		// Fase 6, fechamento: a ajuda prevista reserva a vaga dela no teto de eventos (ver EventSlots): a
+		// tempestade e o Pedido de Socorro que nascerem com o JNPC longe contam a reserva.
+		dev.istillhere.event.GolemHelpEvent.rememberPrediction(player.level().getServer(), record, result.golem());
 		return result.end() == End.NONE ? 0L : start + result.simulatedTicks();
 	}
 
@@ -702,6 +709,12 @@ public final class FarClock {
 		long clockNow = player.level().getOverworldClockTime();
 		long clockAtStart = player.level().getGameRules().get(GameRules.ADVANCE_TIME) ? clockNow - elapsed : clockNow;
 		Result result = simulate(player, farRecord, elapsed, clockAtStart);
+		// Fase 6, fechamento: as reservas de vaga do teto (ver EventSlots) passam a ser as da conta de verdade.
+		// ANTES do Achado e da Escavação, logo abaixo: eles olham o teto, e um acampamento ou uma ajuda que a
+		// previsão esperava, mas que não aconteceu (ex.: o jogador entrou antes da noite), não pode tirar a vaga
+		// deles. Os onApplied de cada evento, mais abaixo, contam o evento e apagam a reserva.
+		dev.istillhere.event.CampEvent.rememberPrediction(player.level().getServer(), farRecord, session, result.camp());
+		dev.istillhere.event.GolemHelpEvent.rememberPrediction(player.level().getServer(), farRecord, result.golem());
 		apply(player, result);
 		// As idas ao baú por causa dos drops das lutas (Fase 5, etapa 2) saem do tempo de trabalho.
 		long fightTrips = FarCombat.apply(player, result.fights(), farRecord);

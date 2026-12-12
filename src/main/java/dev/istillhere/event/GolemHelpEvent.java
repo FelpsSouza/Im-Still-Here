@@ -132,7 +132,7 @@ public final class GolemHelpEvent {
 			village = knownVillage(player, work.get());
 			real = village.isEmpty() && !onExpedition(player) && isRealVillage(server, work.get());
 		}
-		return new GolemGate(record.farSince(), allowed, forced, village, real);
+		return new GolemGate(record.farSince(), allowed, forced, village, real, false);
 	}
 
 	/**
@@ -176,7 +176,7 @@ public final class GolemHelpEvent {
 			data.putGolem(uuid, stored.get().withForced()); // longe: vale para a sessão longe atual
 		} else {
 			// No mundo (ou longe sem a permissão gravada): o gate() da próxima conta lê este "forçado".
-			data.putGolem(uuid, new GolemGate(GolemGate.PENDING, false, true, Optional.empty(), false));
+			data.putGolem(uuid, new GolemGate(GolemGate.PENDING, false, true, Optional.empty(), false, false));
 		}
 		return last;
 	}
@@ -330,9 +330,10 @@ public final class GolemHelpEvent {
 	 *
 	 * @param player o jogador da conta (o JNPC, ou o jogador no login)
 	 * @param record a ficha do JNPC (sessão longe)
+	 * @param slots  as vagas do teto de eventos desta conta, divididas com o acampamento (ver EventSlots)
 	 * @return o planejador, ou {@code null}
 	 */
-	public static @Nullable Planner planner(ServerPlayer player, JnpcRecord record) {
+	public static @Nullable Planner planner(ServerPlayer player, JnpcRecord record, EventSlots slots) {
 		MinecraftServer server = player.level().getServer();
 		if (server == null) {
 			return null;
@@ -342,7 +343,24 @@ public final class GolemHelpEvent {
 			return null;
 		}
 		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
-		return new Planner(gate, seed);
+		return new Planner(gate, seed, slots);
+	}
+
+	/**
+	 * Grava na permissão desta sessão longe se a previsão do fim calculou uma ajuda (a reserva da vaga do teto;
+	 * ver EventSlots). Chamado pelo FarClock.predictEnd logo depois da previsão.
+	 *
+	 * @param server o servidor
+	 * @param record a ficha da sessão longe (com farSince)
+	 * @param help   a ajuda prevista, ou {@code null}
+	 */
+	public static void rememberPrediction(MinecraftServer server, JnpcRecord record, @Nullable Help help) {
+		if (server == null) {
+			return;
+		}
+		EventSavedData data = EventSavedData.get(server);
+		data.golem(record.uuid()).filter(gate -> gate.farSince() == record.farSince())
+				.ifPresent(gate -> data.putGolem(record.uuid(), gate.withPredicted(help != null && !help.forced())));
 	}
 
 	/**
@@ -380,14 +398,18 @@ public final class GolemHelpEvent {
 		private float avoided;
 		/** Depois de uma morte, nada mais é sorteado (a conta já parou, mas por segurança). */
 		private boolean over;
+		/** As vagas do teto de eventos desta conta (divididas com o acampamento). */
+		private final EventSlots slots;
 
 		/**
 		 * @param gate a permissão e a vila
-		 * @param seed semente da sessão longe com o sal da Ajuda do golem
+		 * @param seed  semente da sessão longe com o sal da Ajuda do golem
+		 * @param slots as vagas do teto de eventos desta conta
 		 */
-		Planner(GolemGate gate, long seed) {
+		Planner(GolemGate gate, long seed, EventSlots slots) {
 			this.gate = gate;
 			this.random = RandomSource.create(seed);
+			this.slots = slots;
 		}
 
 		/**
@@ -408,6 +430,12 @@ public final class GolemHelpEvent {
 			if (!this.gate.forced() && roll >= IStillHereConfig.EVENTS_GOLEM_HELP_CHANCE.get()) {
 				return 1.0;
 			}
+			// O teto de eventos: o acampamento desta mesma conta pode ter pegado a última vaga (ver EventSlots).
+			// Sem vaga, o golem não ajuda nesta luta; a próxima luta sorteia de novo (o acampamento não devolve
+			// a vaga, então, na prática, não ajuda mais nesta conta). A forçada não usa vaga.
+			if (!this.gate.forced() && !this.slots.take()) {
+				return 1.0;
+			}
 			double multiplier = IStillHereConfig.EVENTS_GOLEM_HELP_DAMAGE_MULTIPLIER.get();
 			this.at = t;
 			this.foe = foeId;
@@ -424,6 +452,9 @@ public final class GolemHelpEvent {
 		public void onDeath(long t) {
 			this.over = true;
 			if (this.at == t) {
+				if (!this.gate.forced()) {
+					this.slots.giveBack(); // a ajuda desfeita não conta: a vaga volta
+				}
 				this.at = -1L;
 				this.foe = null;
 				this.avoided = 0.0F;

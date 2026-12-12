@@ -31,8 +31,11 @@ import net.minecraft.resources.Identifier;
  * @param village     o ID da estrutura de vila conhecida perto do trabalho (tag jnpc_golem_villages), se houver
  * @param realVillage {@code true} se, sem estrutura conhecida, o ponto de trabalho na base é uma vila de
  *                    verdade para o jogo (ServerLevel.isVillage: camas, sino ou locais de trabalho de aldeões)
+ * @param predicted   {@code true} se a previsão do fim (FarClock.predictEnd) calculou uma ajuda nesta sessão longe:
+ *                    é a "reserva" de uma vaga do teto de eventos (EventRules.reservedSlots; ver EventSlots)
  */
-public record GolemGate(long farSince, boolean allowed, boolean forced, Optional<Identifier> village, boolean realVillage) {
+public record GolemGate(long farSince, boolean allowed, boolean forced, Optional<Identifier> village, boolean realVillage,
+		boolean predicted) {
 
 	/** Valor de farSince do "forçado" esperando a próxima sessão longe (o relógio do mundo nunca é negativo). */
 	public static final long PENDING = -1L;
@@ -43,7 +46,8 @@ public record GolemGate(long farSince, boolean allowed, boolean forced, Optional
 			Codec.BOOL.optionalFieldOf("allowed", false).forGetter(GolemGate::allowed),
 			Codec.BOOL.optionalFieldOf("forced", false).forGetter(GolemGate::forced),
 			Identifier.CODEC.optionalFieldOf("village").forGetter(GolemGate::village),
-			Codec.BOOL.optionalFieldOf("real_village", false).forGetter(GolemGate::realVillage)
+			Codec.BOOL.optionalFieldOf("real_village", false).forGetter(GolemGate::realVillage),
+			Codec.BOOL.optionalFieldOf("predicted", false).forGetter(GolemGate::predicted)
 	).apply(instance, GolemGate::new));
 
 	/** @return {@code true} se há uma vila perto do trabalho (conhecida ou de verdade) */
@@ -57,6 +61,16 @@ public record GolemGate(long farSince, boolean allowed, boolean forced, Optional
 	 * @return a cópia
 	 */
 	public GolemGate withForced() {
-		return new GolemGate(this.farSince, this.allowed, true, this.village, this.realVillage);
+		return new GolemGate(this.farSince, this.allowed, true, this.village, this.realVillage, this.predicted);
+	}
+
+	/**
+	 * Cópia com o resultado da previsão (a reserva da vaga do teto).
+	 *
+	 * @param predicted {@code true} se a previsão calculou uma ajuda (não forçada)
+	 * @return a cópia
+	 */
+	public GolemGate withPredicted(boolean predicted) {
+		return new GolemGate(this.farSince, this.allowed, this.forced, this.village, this.realVillage, predicted);
 	}
 }
