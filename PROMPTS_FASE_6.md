@@ -20,6 +20,8 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 
 **Próximo: o fechamento da Fase 6** (texto de partida no fim deste arquivo).
 
+**Depois do fechamento:** as pendências de cada evento (pedidos do usuário e análises) são feitas num chat próprio por evento, com os textos de partida da seção "Pendências por evento", no fim deste arquivo (decisão do usuário no fechamento, 2026-12-12).
+
 ---
 
 ## Evento 1: Pedido de Socorro
@@ -208,6 +210,175 @@ O que fazer neste chat:
    decidir para começar a Fase 7 (Cliente: GUIs e materiais personalizados), incluindo se a Fase 7
    ganha um branch novo (neoforge-fase7) e como seguir o trabalho dela (fase inteira num chat ou por
    partes, como na Fase 6).
+
+Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
+não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
+CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+push é meu); nunca faça commit do PRIORIDADES.md.
+
+---
+
+## Pendências por evento (depois do fechamento da Fase 6)
+
+Um chat por evento (decisão do usuário, 2026-12-12). Abra um chat novo, na pasta do projeto, e cole o bloco do evento (o texto entre as linhas `---`).
+
+### Evento 1: Pedido de Socorro
+
+---
+
+Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 1: PEDIDO DE SOCORRO. Antes de começar, confirme comigo em qual branch
+trabalhar (neoforge-fase6 ou o da fase em andamento).
+
+Antes de tudo, leia:
+- CLAUDE.md (regras do projeto e de trabalho)
+- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 1 e
+  o "Fechamento da Fase 6"
+- DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
+- GUIA_DO_CODIGO.md, para achar no código: os eventos (SosEvents, SosEvent, SosAlerts), a comemoração do evento 9 (CelebrateBehavior) e o dano na emboscada (SosEvents.onLivingDamagePost)
+
+Pendências deste evento:
+- Pedido do usuário: conferir se curar o JNPC na emboscada (poção de cura do ajudante) "engana" o
+  bônus, como se ele não tivesse tomado o dano que tomou; e os corações de absorção (maçã dourada,
+  poção de absorção), que hoje não contam.
+- Pedido do usuário: uma comemoração e uma pequena espera depois do sucesso, antes de o JNPC ir embora
+  e voltar às tarefas (fala, aceno, chifre ou fogo). Dá para reaproveitar a comemoração do Retorno
+  triunfal (CelebrateBehavior).
+- Testes que ficaram (o usuário quer fazê-los neste chat): o jogador do JNPC entrando com 50% ou mais
+  e com menos de 50% dos monstros mortos (no fechamento, o JNPC de diamante venceu a emboscada antes de
+  um cliente entrar: use um JNPC mais fraco ou mais monstros); a cura e a absorção acima.
+- Sugestão anotada: emboscada mais rara de dia (hoje a frequência é a mesma da noite; uma chave de
+  config).
+- Revisão: o nascimento dos monstros da emboscada com mods que os alteram (elites do Apotheosis).
+
+O que fazer neste chat:
+1. Para cada item acima, mostre o que o código faz hoje e a sua recomendação (fazer agora, mudar a
+   regra ou deixar como está), e espere as minhas respostas.
+2. Depois, um plano curto (etapas, um commit por etapa), esperando a minha confirmação.
+3. Desenvolva etapa por etapa, com ./gradlew build passando.
+4. Uma sessão de testes (runServer + clientes) antes de fechar.
+5. No fechamento: grave as decisões no PROXIMOS_PASSOS.md e atualize DESIGN.md (inclusive o
+   "Acompanhamento das fases"), GUIA_DO_CODIGO.md, FUNCIONALIDADES.md e HISTORICO.md.
+
+Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
+não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
+CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+push é meu); nunca faça commit do PRIORIDADES.md.
+
+---
+
+### Evento 5: Contratempos
+
+---
+
+Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 5: CONTRATEMPOS (tempestade e se perder). Antes de começar, confirme comigo em qual branch
+trabalhar (neoforge-fase6 ou o da fase em andamento).
+
+Antes de tudo, leia:
+- CLAUDE.md (regras do projeto e de trabalho)
+- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 5 e
+  o "Fechamento da Fase 6"
+- DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
+- GUIA_DO_CODIGO.md, para achar no código: os contratempos (MishapEvents, StormGate), a conta longe (FarClock) e o acampamento (CampEvent)
+
+Pendências deste evento:
+- Análise: tempestade nas outras tarefas longe (hoje só na expedição, trabalhando no lugar).
+- Reavaliar: um limite compartilhado entre os dois tipos (opção A: 1 contratempo por sessão e um
+  cooldown só); hoje cada tipo tem o seu.
+- Achado no fechamento: uma trovoada que começa durante o acampamento nunca vira tempestade, nem a
+  parte que dura depois do fim do acampamento (está de acordo com "os dois nunca juntos"; decidir se
+  a parte que sobra deve valer).
+
+O que fazer neste chat:
+1. Para cada item acima, mostre o que o código faz hoje e a sua recomendação (fazer agora, mudar a
+   regra ou deixar como está), e espere as minhas respostas.
+2. Depois, um plano curto (etapas, um commit por etapa), esperando a minha confirmação.
+3. Desenvolva etapa por etapa, com ./gradlew build passando.
+4. Uma sessão de testes (runServer + clientes) antes de fechar.
+5. No fechamento: grave as decisões no PROXIMOS_PASSOS.md e atualize DESIGN.md (inclusive o
+   "Acompanhamento das fases"), GUIA_DO_CODIGO.md, FUNCIONALIDADES.md e HISTORICO.md.
+
+Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
+não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
+CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+push é meu); nunca faça commit do PRIORIDADES.md.
+
+---
+
+### Evento 9: Retorno triunfal
+
+---
+
+Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 9: RETORNO TRIUNFAL. Antes de começar, confirme comigo em qual branch
+trabalhar (neoforge-fase6 ou o da fase em andamento).
+
+Antes de tudo, leia:
+- CLAUDE.md (regras do projeto e de trabalho)
+- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 9 e
+  o "Fechamento da Fase 6"
+- DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
+- GUIA_DO_CODIGO.md, para achar no código: a comemoração (TriumphantReturn, CelebrateBehavior), a volta para a base (ReturnHomeBehavior, FarSimulation.checkArrivals e meetOnTheWay) e o teto de eventos (EventRules)
+
+Pendências deste evento:
+- Análise (decisão do usuário: "analisar"): o Retorno triunfal fora do teto de eventos por sessão.
+- Achado não repetido: 4 foguetes que sumiram uma vez entre o logout e a chegada (3 tentativas depois
+  não repetiram).
+- Achado no fechamento: aparecer direto na base no fim da viagem com uma testemunha perto
+  (checkArrivals) quase nunca acontece, porque a distância de encontro no caminho é maior que os 64
+  blocos da testemunha: o JNPC é sempre "encontrado no caminho" antes (o resultado é o mesmo).
+
+O que fazer neste chat:
+1. Para cada item acima, mostre o que o código faz hoje e a sua recomendação (fazer agora, mudar a
+   regra ou deixar como está), e espere as minhas respostas.
+2. Depois, um plano curto (etapas, um commit por etapa), esperando a minha confirmação.
+3. Desenvolva etapa por etapa, com ./gradlew build passando.
+4. Uma sessão de testes (runServer + clientes) antes de fechar.
+5. No fechamento: grave as decisões no PROXIMOS_PASSOS.md e atualize DESIGN.md (inclusive o
+   "Acompanhamento das fases"), GUIA_DO_CODIGO.md, FUNCIONALIDADES.md e HISTORICO.md.
+
+Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
+não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
+CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+push é meu); nunca faça commit do PRIORIDADES.md.
+
+---
+
+### Evento 10: Saudação
+
+---
+
+Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 10: SAUDAÇÃO. Antes de começar, confirme comigo em qual branch
+trabalhar (neoforge-fase6 ou o da fase em andamento).
+
+Antes de tudo, leia:
+- CLAUDE.md (regras do projeto e de trabalho)
+- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 10 e
+  o "Fechamento da Fase 6"
+- DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
+- GUIA_DO_CODIGO.md, para achar no código: o cumprimento (Greeting, GreetBehavior), o cérebro do JNPC ao vivo (JnpcBrain) e as falas (JnpcMessages)
+
+Pendências deste evento:
+- Análise: o JNPC "sempre responde" ao cumprimento do jogador (só a bandeira o segura); rever se
+  precisa de mais regras.
+- Em observação (decisão do usuário no fechamento): os testes com dois JNPCs perto, o jogador que
+  ataca o JNPC, o limite de 10 por sessão e o seguir (precisa de dois jogadores reais) ficam para
+  análise em servidores de verdade, depois do lançamento. Neste chat, só se o usuário pedir.
+
+O que fazer neste chat:
+1. Para cada item acima, mostre o que o código faz hoje e a sua recomendação (fazer agora, mudar a
+   regra ou deixar como está), e espere as minhas respostas.
+2. Depois, um plano curto (etapas, um commit por etapa), esperando a minha confirmação.
+3. Desenvolva etapa por etapa, com ./gradlew build passando.
+4. Uma sessão de testes (runServer + clientes) antes de fechar.
+5. No fechamento: grave as decisões no PROXIMOS_PASSOS.md e atualize DESIGN.md (inclusive o
+   "Acompanhamento das fases"), GUIA_DO_CODIGO.md, FUNCIONALIDADES.md e HISTORICO.md.
 
 Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
 não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
