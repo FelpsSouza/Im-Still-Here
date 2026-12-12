@@ -1,0 +1,88 @@
+{
+  "replace": false,
+  "messages": {
+    "starvation": [
+      "Minha barriga ronca mais alto que um Ghast. Vou embora procurar comida de verdade...",
+      "Não aguento mais. Sem comida, sem forças. Adeus, mundo cruel.",
+      "Patrulhei a base inteira e não achei nem uma migalha de pão. Estou indo.",
+      "Se alguém me encontrar desmaiado, digam que a culpa foi da falta de bife.",
+      "A fome venceu esta batalha. Volto quando o Jogador lembrar de mim.",
+      "Meu estômago desistiu antes de mim. Fui.",
+      "Trabalhei até a última caloria. Agora preciso descansar... bem longe daqui."
+    ],
+    "full_bag_leave": [
+      "Vou sair em busca de materiais em terras distantes para criar um lugar onde possa guardar meus pertences.",
+      "Minha bolsa está abarrotada. Juro que volto com um baú do tamanho de uma montanha!",
+      "Não tenho mais onde guardar nada. Vou atrás de madeira para construir meu próprio baú.",
+      "Com a bolsa quase estourando, sigo para terras distantes em busca de um lugar seguro para meus tesouros.",
+      "Cansei de carregar tudo nas costas. Vou procurar um canto para guardar minhas coisas."
+    ],
+    "inactivity": [
+      "Um dia inteiro sem notícias do Jogador. Vou descansar um pouco longe daqui.",
+      "Já fiz o que podia por hoje. Até a próxima aventura!",
+      "Faz tempo que ninguém aparece. Vou guardar minhas ferramentas e tirar uma folga.",
+      "Trabalhei o dia todo. Quando o Jogador voltar, conto tudo o que aconteceu."
+    ],
+    "follow_going_home": [
+      "Estou voltando para casa."
+    ],
+    "follow_cannot_go": [
+      "Não posso ir para lá."
+    ],
+    "sos_whisper": [
+      "Você escuta sons de alguém lutando pela própria vida a {direction} de onde você está...",
+      "Gritos e o tinir de uma espada ecoam de algum lugar a {direction} daqui...",
+      "Alguém parece estar em perigo a {direction} de onde você está..."
+    ],
+    "sos_directions": [
+      "norte",
+      "nordeste",
+      "leste",
+      "sudeste",
+      "sul",
+      "sudoeste",
+      "oeste",
+      "noroeste"
+    ],
+    "sos_thanks": [
+      "Ufa! Obrigado pela ajuda. Achei que não sairia dessa.",
+      "Valeu, amigo! Sem você eu virava comida de zumbi.",
+      "Devo uma a você. Agora preciso voltar ao trabalho."
+    ],
+    "sos_reward": [
+      "Como agradecimento por ajudar {jnpc}, você recebeu uma recompensa."
+    ],
+    "treasure_map_notice": [
+      "Seu personagem trouxe da expedição ({place}) um mapa do tesouro: o X fica perto de {x}, {z}. O mapa está na bolsa."
+    ],
+    "triumphant_return_expedition": [
+      "Voltei! {place} foi uma aventura e tanto, e ainda trouxe {count} itens na bolsa!",
+      "Cheguei, cheguei! Quem disse que eu não voltava do {place}? {count} itens provam o contrário!",
+      "Lar, doce lar! O {place} rendeu {count} itens e umas boas histórias."
+    ],
+    "triumphant_return_stacks": [
+      "Olha só isso: {count} de {place}! Pode me chamar de profissional.",
+      "Voltei com {count} de {place}. A bolsa está pesada, mas o coração está leve!",
+      "Missão cumprida: {count} de {place} direto para casa!"
+    ],
+    "triumphant_return": [
+      "Voltei! Que viagem!",
+      "Cheguei em casa! Alguém sentiu a minha falta?"
+    ],
+    "greeting": [
+      "Opa, {player}! Tudo certo por aí?",
+      "E aí, {player}! Bom te ver por aqui.",
+      "Olá, {player}! Não repara a bagunça, estou trabalhando."
+    ],
+    "greeting_again": [
+      "De novo por aqui, {player}?",
+      "{player}! Já estava sentindo a sua falta.",
+      "Olha o {player} aí outra vez!"
+    ],
+    "greeting_reply": [
+      "Opa, {player}! Também te vi!",
+      "Cumprimento recebido, {player}! Agachadinha de volta!",
+      "Ei, {player}! Olá para você também!"
+    ]
+  }
+}
