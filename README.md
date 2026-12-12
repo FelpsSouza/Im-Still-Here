@@ -4,7 +4,7 @@
 
 Quando um jogador sai do servidor, o personagem dele **continua no mundo** como um NPC, o **JNPC**. Ele faz as tarefas que o jogador escreveu num livro, por um tempo limitado pela comida que leva: patrulhar a base, seguir um amigo, minerar, coletar ou caçar. Quando o jogador volta, o JNPC some e o jogador continua exatamente de onde o personagem parou, com o que ele juntou.
 
-> **Status: em desenvolvimento (alfa).** As **Fases 1 a 6 estão prontas** em NeoForge 26.1.2, incluindo os 10 eventos da Fase 6 (Pedido de Socorro, Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação). A próxima é a Fase 7 (telas e visual próprio no cliente). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. Não use em servidores de produção ainda.
+> **Status: primeiro release Alpha.** Esta é a primeira versão jogável do mod, em NeoForge 26.1.2: as **Fases 1 a 6 estão prontas**, incluindo os 10 eventos (veja [Eventos](#eventos)). Ainda não há telas nem visual próprio (Fase 7), e alguns casos ainda não foram testados em servidores de verdade. Experimente num mundo de teste ou com backup e conte o que achou nas [issues](https://github.com/FelpsSouza/Im-Still-Here/issues). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge.
 
 ---
 
@@ -126,6 +126,25 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 
 ---
 
+## Eventos
+
+De vez em quando, algo acontece com o JNPC enquanto você está fora. Os eventos são **raros**: cada um tem a sua chance e um tempo de espera (cooldown), e no máximo **3 por sessão** contam (`events.max_per_session`). O Retorno triunfal e a Saudação ficam fora desse limite. Tudo pode ser ajustado ou desligado na área `events` da config.
+
+| Evento | Onde | O que acontece |
+|---|---|---|
+| **Pedido de Socorro** | Longe | O JNPC é emboscado por monstros. Ele chama ajuda com o chifre, foguetes e um sussurro no chat com a direção. É uma luta de verdade: se ele sobreviver, quem acertou os monstros ganha uma recompensa (loot table `events/sos_reward`) e ele leva um bônus de rendimento. |
+| **Diário de Expedição** | Sempre | No login, você recebe um livro que só o JNPC escreve: o que ele fez, coletou, enfrentou e os eventos da sessão. Os textos ficam em datapack (`jnpc_journal`). |
+| **Mapa do tesouro** | Expedição | Em naufrágios e ruínas do oceano, os mapas dos baús apontam para perto do lugar, sem repetir tesouro. |
+| **Acampamento** | Longe | Numa noite da expedição, ele acampa até o amanhecer: luta menos e se cura mais rápido, gastando metade da comida. |
+| **Contratempos** | Expedição e viagem | Numa trovoada de verdade, ele se abriga e pausa o trabalho. Na viagem, ele pode se perder e demorar mais, sobretudo nas terras desconhecidas. |
+| **Achado de exploração** | Longe | Perto de uma estrutura conhecida, ele acha um baú esquecido e traz uma pilha de itens (loot table real do baú, com a sorte dele). |
+| **Escavação** | Longe | Perto de uma estrutura com blocos suspeitos, ele escava de 1 a 3 com o pincel (loot tables de arqueologia reais). O pincel se gasta. |
+| **Ajuda do golem** | Longe | Perto de uma vila, um golem de ferro entra numa luta e o JNPC toma metade do dano nela. |
+| **Retorno triunfal** | Ao vivo | Na volta de uma boa expedição, com alguém por perto, ele comemora na base: saltos, chifre, foguetes e uma fala. Os aldeões comemoram junto. |
+| **Saudação** | Ao vivo | Quando um jogador passa perto, ele para, olha, agacha, acena e diz uma fala. Você também pode cumprimentar primeiro, agachando 3 vezes em 2 s: ele sempre responde. |
+
+---
+
 ## Roadmap
 
 | Fase | Objetivo | Status |
@@ -135,8 +154,8 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 | 3. Coleta | Minerar, coletar e caçar, Baú de Expedição, fome, colheita e árvores | ✅ Concluída |
 | 4. Longe | Simulação preguiçosa, perigo da área, combate esperado, morte, arco e besta | ✅ Concluída |
 | 5. Equilíbrio | Anti-farm, limite de JNPCs, configuração completa e compatibilidade com o All The Mods 11 | ✅ Concluída |
-| 6. Eventos | 10 eventos raros: Pedido de Socorro (com avisos por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | 🚧 Em andamento (4 de 10) |
-| 7. Cliente | Telas e visuais próprios | Planejada |
+| 6. Eventos | 10 eventos raros: Pedido de Socorro (com avisos por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | ✅ Concluída (primeiro release Alpha) |
+| 7. Cliente | Telas e visuais próprios | 🚧 Próxima |
 
 A lista completa do que já funciona e do que está planejado fica em [FUNCIONALIDADES.md](FUNCIONALIDADES.md). As regras de cada fase estão no [DESIGN.md](DESIGN.md).
 
@@ -151,20 +170,20 @@ A lista completa do que já funciona e do que está planejado fica em [FUNCIONAL
 
 O mod é **obrigatório no servidor e no cliente**: jogadores sem o mod não entram no servidor. Coloque o `.jar` na pasta `mods/` dos dois lados.
 
-> Ainda não há versão publicada. Para testar, compile a partir do código (abaixo).
+> O `.jar` do release Alpha fica na página de [Releases](https://github.com/FelpsSouza/Im-Still-Here/releases) do GitHub, quando publicado. Você também pode compilar a partir do código (abaixo).
 
 ---
 
 ## Comandos (só operadores)
 
-| Comando | O que faz |
-|---|---|
 Todos os comandos também existem na forma curta **`/ish`** (ex.: `/ish list`).
 
+| Comando | O que faz |
+|---|---|
 | `/istillhere list` | Lista os JNPCs (no mundo, longe ou viajando), o que estão fazendo, a fome, a bolsa, o ritmo, quanto falta para irem embora e a fila de espera. |
 | `/istillhere clear <jogador>` | Remove o JNPC de um jogador com segurança; o estado volta ao jogador no próximo login. |
 | `/istillhere <área> [chave] [valor]` | Mostra ou muda a configuração, sem reiniciar (ver abaixo). |
-| `/istillhere debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places` e `sos`. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
+| `/istillhere debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places`, `sos`, `event`, `cooldowns`, `journal`, `status`, `resurrect` e `allList`. `/ish debug status on` mostra acima de cada JNPC, só para você, a vida, a fome, a ação e a chance de vencer a luta. `/ish debug resurrect` traz de volta um JNPC que morreu. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
 
 ### Radar dos JNPCs (ferramenta de debug, fora do jogo)
 
@@ -205,6 +224,7 @@ Os operadores também podem mudar os valores no jogo, sem reiniciar:
 | `balance` | `extra_wear`, `efficiency`, `fatigue_step_hours`, `fatigue_per_step`, `min_performance`, `inactivity_hours`, `max_jnpcs` |
 | `expedition` | `work_minutes`, `scan_radius`, `unknown_distance`, `places_per_region`, `min_place_distance`, `max_places`, `place_difficulty`, `danger_reward_bonus`, `loot_cooldown_hours`, `check_seconds`, `catalog_max_places`, `unknown_difficulty_multiplier`, `unknown_reward_multiplier` |
 | `radar` | `enabled`, `interval_seconds`, `hide_coordinates`, `show_names`, `include_players`, `history` |
+| `events` | `max_per_session` e as chaves de cada evento, com o prefixo dele: `sos_`, `journal_`, `treasure_map_`, `camp_`, `mishap_storm_`, `mishap_lost_`, `exploration_find_`, `excavation_`, `golem_help_`, `triumphant_return_`, `greeting_` (cada um tem `_enabled`, `_chance` e o cooldown) |
 
 ### Datapacks
 
@@ -220,13 +240,6 @@ Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em 
 | `tags/block/jnpc_expedition_blocks`, `tags/worldgen/biome/jnpc_expedition_ignored`, `tags/worldgen/structure/jnpc_expedition_ignored` | Blocos que a expedição recolhe (padrão: troncos e minérios) e biomas ou estruturas que nunca viram lugar de expedição. |
 | `tags/item/jnpc_inedible`, `jnpc_pillar_blocks`, `jnpc_no_square_replant` | Comidas que ele nunca come, blocos da torre e das pontes, e mudas que nunca são plantadas em 2x2. |
 
-**Exemplo: mais blocos para a torre.** A torre usa a tag `i_still_here:jnpc_pillar_blocks` (padrão: terra, pedregulho, pedras, deepslate, netherrack, pedra negra, pedra do End e todas as tábuas). Para somar blocos sem mexer no mod, crie num datapack o arquivo `data/i_still_here/tags/item/jnpc_pillar_blocks.json`:
-
-```json
-{ "replace": false, "values": ["minecraft:sandstone", "#minecraft:wool"] }
-```
-
-`"replace": false` soma à lista do mod; `true` a substitui. Use só blocos que não caem (areia e cascalho cairiam) e que o JNPC consegue quebrar de volta. Depois, `/reload`.
 | `tags/entity_type/jnpc_flee_from`, `jnpc_huntable` | Mobs dos quais ele foge (pillagers e, do Ice and Fire, a górgona e o ciclope) e animais que ele pode caçar. |
 | `tags/entity_type/jnpc_ranged_priority` | Mobs contra os quais ele prefere arco ou besta e recua para atirar (padrão: blaze, esqueleto wither, ghast). |
 | `tags/entity_type/jnpc_long_sight_targets` | Mobs que ele nota de longe (até `combat.long_sight_distance`) e ataca primeiro, sem esperar ser provocado (padrão: ghast e blaze). |
@@ -238,14 +251,26 @@ Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em 
 | `jnpc_dragons/*.json` | Dragões de cada estrutura (ninho e caverna do Ice and Fire): o mob, a idade e a cor (NBT), a loot table do corpo e quantas vezes ela é sorteada, e itens extras (o coração). Entradas de mods ausentes são ignoradas. |
 | `tags/potion/jnpc_blocked` | Poções que ele nunca joga. |
 | `tags/enchantment/jnpc_avoided_weapon_enchantments` | Encantamentos que fazem o JNPC evitar a arma fora do "seguir" (padrão: Conhecimento das Eras do Apothic Enchanting, que troca os drops por XP). |
+| `jnpc_journal/*.json` | Os trechos de texto do Diário de Expedição (vários por situação, sorteados). |
+| `loot_table/events/sos_reward`, `treasure_map` | A recompensa de quem ajuda no Pedido de Socorro e o tesouro do Mapa do tesouro. |
+| `tags/entity_type/jnpc_ambush_mobs`, `jnpc_celebrating_villagers`, `tags/item/jnpc_ambush_helmets`, `jnpc_brushes` | Os eventos: monstros que podem emboscar, aldeões que comemoram o Retorno triunfal, capacetes dos monstros da emboscada de dia e pincéis da Escavação. |
+| `tags/worldgen/structure/jnpc_treasure_map_places`, `jnpc_golem_villages`, `jnpc_storm_sheltered` | Os lugares do Mapa do tesouro, as vilas da Ajuda do golem e os lugares abrigados da tempestade. |
+
+**Exemplo: mais blocos para a torre.** A torre usa a tag `i_still_here:jnpc_pillar_blocks` (padrão: terra, pedregulho, pedras, deepslate, netherrack, pedra negra, pedra do End e todas as tábuas). Para somar blocos sem mexer no mod, crie num datapack o arquivo `data/i_still_here/tags/item/jnpc_pillar_blocks.json`:
+
+```json
+{ "replace": false, "values": ["minecraft:sandstone", "#minecraft:wool"] }
+```
+
+`"replace": false` soma à lista do mod; `true` a substitui. Use só blocos que não caem (areia e cascalho cairiam) e que o JNPC consegue quebrar de volta. Depois, `/reload`.
 
 ---
 
 ## Compilar a partir do código
 
 ```powershell
-git clone https://github.com/FelpsSouza/I-Still-Here.git
-cd I-Still-Here
+git clone https://github.com/FelpsSouza/Im-Still-Here.git
+cd Im-Still-Here
 ./gradlew build
 ```
 
@@ -267,6 +292,7 @@ O `.jar` fica em `build/libs/`.
 | [GUIA_DO_CODIGO.md](GUIA_DO_CODIGO.md) | Mapa do código: o que cada arquivo faz, o fluxo principal, onde mudar cada regra e um glossário. |
 | [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md) | Estado atual, decisões da fase em andamento, testes feitos e próximos passos. |
 | [HISTORICO.md](HISTORICO.md) | Problemas encontrados no desenvolvimento, as causas, as soluções e as lições. |
+| [PROMPTS_FASE_6.md](PROMPTS_FASE_6.md) | Os textos de partida de cada evento da Fase 6 e das pendências de cada um. |
 | [STORYLINE.md](STORYLINE.md) | A história do desenvolvimento fase por fase e o mapa dos testes pendentes. |
 | [CLAUDE.md](CLAUDE.md) | Instruções usadas no desenvolvimento assistido por IA (Claude Code). |
 
