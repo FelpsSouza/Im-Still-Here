@@ -311,8 +311,11 @@ public final class Greeting {
 		boolean again = metThisSession(server, record.get(), player.getUUID());
 		// ORDEM: o limite da sessão e os cooldowns são marcados AGORA, no começo do gesto (como nos outros
 		// eventos): se uma luta interromper o aceno, a saudação já contou e não recomeça no segundo seguinte.
-		EventRules.markStartedOutsideCap(server, record.get(), EVENT_ID, now);
-		markCooldowns(server, record.get(), player.getUUID(), now);
+		// O forçado (comando de teste) não conta para o limite nem para os cooldowns, como nos outros eventos.
+		if (!forced) {
+			EventRules.markStartedOutsideCap(server, record.get(), EVENT_ID, now);
+			markCooldowns(server, record.get(), player.getUUID(), now);
+		}
 		start(server, jnpc, brain, player, again ? Kind.AGAIN : Kind.FIRST, record.get(), forced);
 		return true;
 	}
@@ -665,13 +668,15 @@ public final class Greeting {
 	// ------------------------------------------------------------------------------------------
 
 	/**
-	 * Liga o modo forçado para o JNPC de um jogador (/ish debug event 10).
+	 * Liga o modo forçado para o JNPC de um jogador (/ish debug event 10) e devolve o último resultado anotado
+	 * (o da vez anterior), para o comando mostrar.
 	 *
 	 * @param jnpc o UUID do jogador do JNPC
+	 * @return o último resultado, se houver
 	 */
-	public static void force(UUID jnpc) {
+	public static Optional<String> force(UUID jnpc) {
 		FORCED.add(jnpc);
-		LAST_RESULT.remove(jnpc);
+		return Optional.ofNullable(LAST_RESULT.get(jnpc));
 	}
 
 	/**

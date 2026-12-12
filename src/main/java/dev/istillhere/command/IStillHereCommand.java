@@ -556,6 +556,14 @@ public final class IStillHereCommand {
 			}
 			return debugTriumphantReturn(source, jnpcName);
 		}
+		if (number == 10) {
+			// Saudação: força na próxima aproximação de um jogador ao JNPC no mundo (precisa do nome; vale no console).
+			if (jnpcName == null) {
+				source.sendFailure(Component.literal("Use /ish debug event 10 <jogador> (o JNPC que vai cumprimentar)."));
+				return 0;
+			}
+			return debugGreeting(source, jnpcName);
+		}
 		if (number == 5) {
 			// Contratempos: precisa do nome e do tipo (vale também no console, como o acampamento).
 			source.sendFailure(Component.literal("Use /ish debug event 5 <jogador> <tempestade|perder>."));
@@ -733,6 +741,32 @@ public final class IStillHereCommand {
 		source.sendSuccess(() -> Component.literal("Escavação forçada para o JNPC de " + jnpcName
 				+ ": sai na próxima conta longe (volta ao mundo ou login; resultado no log)."
 				+ last.map(text -> " Última escavação forçada: " + text + ".").orElse("")), false);
+		return 1;
+	}
+
+	/**
+	 * /istillhere debug event 10 &lt;jogador&gt;: força a Saudação na próxima aproximação de um jogador real ao
+	 * JNPC no mundo, pulando a chance, os cooldowns e o limite da sessão (Greeting.force). Continuam valendo: o
+	 * jogador ENTRAR no raio events.greeting_distance (quem já está perto precisa sair e voltar), o JNPC
+	 * enxergá-lo, o jogador não estar agachado nem invisível e o JNPC estar livre (sem luta, comemoração...).
+	 *
+	 * <p>O resultado sai no log ("Greeting of JNPC ...") e, se houve saudação, no log do radar e no Diário.
+	 * Usar o comando de novo mostra o último resultado (ou o motivo de não ter havido) e marca de novo.
+	 *
+	 * @param source   quem digitou
+	 * @param jnpcName o nome do jogador do JNPC
+	 * @return 1 se ficou marcado, 0 se não há JNPC no mundo com esse nome
+	 */
+	private static int debugGreeting(CommandSourceStack source, String jnpcName) {
+		ServerPlayer online = source.getServer().getPlayerList().getPlayerByName(jnpcName);
+		if (!(online instanceof JnpcPlayer jnpc)) {
+			source.sendFailure(Component.literal("Nenhum JNPC no mundo chamado " + jnpcName + " (a Saudação só acontece ao vivo)."));
+			return 0;
+		}
+		Optional<String> last = dev.istillhere.event.Greeting.force(jnpc.getUUID());
+		source.sendSuccess(() -> Component.literal("Saudação forçada para o JNPC de " + jnpcName
+				+ ": vale para o próximo jogador que chegar a até " + IStillHereConfig.EVENTS_GREETING_DISTANCE.get()
+				+ " blocos (resultado no log)." + last.map(text -> " Último resultado: " + text + ".").orElse("")), false);
 		return 1;
 	}
 
