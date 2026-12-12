@@ -716,7 +716,7 @@ public final class JournalBook {
 	 * @param id   o id
 	 * @return o nome
 	 */
-	private static Component placeName(String kind, String id) {
+	public static Component placeName(String kind, String id) {
 		Identifier parsed = id.isEmpty() ? null : Identifier.tryParse(id);
 		if (parsed == null) {
 			return Component.literal("um lugar sem nome");

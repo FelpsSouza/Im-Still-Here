@@ -35,6 +35,7 @@
 package dev.istillhere.event;
 
 import dev.istillhere.IStillHere;
+import dev.istillhere.ai.CelebrateBehavior;
 import dev.istillhere.ai.JnpcBrain;
 import dev.istillhere.bag.ExpeditionBag;
 import dev.istillhere.config.IStillHereConfig;
@@ -46,11 +47,15 @@ import dev.istillhere.data.ModAttachments;
 import dev.istillhere.jnpc.JnpcPlayer;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import dev.istillhere.journal.JournalBook;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -89,10 +94,27 @@ public final class TriumphantReturn {
 	 * O que a chegada trouxe de bom: para a fala ({@code {place}}, {@code {count}}) e o Diário.
 	 *
 	 * @param expedition {@code true} = boa expedição; {@code false} = trabalho longe com muitas pilhas
+	 * @param placeKind  "biome" ou "structure" (expedição), ou vazio (pilhas)
 	 * @param place      o lugar da expedição (ID do bioma ou estrutura) ou o ID do item das pilhas
 	 * @param count      itens trazidos pela expedição, ou a quantidade do item das pilhas
 	 */
-	public record Haul(boolean expedition, String place, int count) {
+	public record Haul(boolean expedition, String placeKind, String place, int count) {
+	}
+
+	/**
+	 * O nome do lugar da expedição (como no Diário) ou do item das pilhas (nome traduzível do jogo), para a
+	 * lacuna {place} da fala.
+	 *
+	 * @param haul o que a chegada trouxe
+	 * @return o nome
+	 */
+	public static Component placeName(Haul haul) {
+		if (haul.expedition()) {
+			return JournalBook.placeName(haul.placeKind(), haul.place());
+		}
+		Identifier id = haul.place().isEmpty() ? null : Identifier.tryParse(haul.place());
+		Optional<Item> item = id == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(id);
+		return item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal("coisas"));
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -164,14 +186,18 @@ public final class TriumphantReturn {
 		}
 		if (haul == null) {
 			// Forçado sem boa exploração: a fala e o Diário ainda precisam de algo para contar.
-			haul = expeditionHome ? new Haul(true, expeditionPlace(jnpc), 0) : new Haul(false, "", 0);
+			haul = expeditionHome ? new Haul(true, expeditionKind(jnpc), expeditionPlace(jnpc), 0) : new Haul(false, "", "", 0);
 		}
 		FORCED.remove(jnpc.getUUID());
 		start(brain, record.get(), witness, haul, forced);
 	}
 
 	/**
-	 * Começa a comemoração. TODO(fase6, evento 9, etapa 4): o CelebrateBehavior.
+	 * Começa a comemoração: marca o evento (1 por sessão e o cooldown, fora do teto; não no forçado) e põe o
+	 * CelebrateBehavior no lugar do comportamento escolhido na chegada, que volta no fim.
+	 *
+	 * <p>ORDEM: a marca vem ANTES da comemoração, para uma segunda chegada no meio (não deveria haver) não
+	 * começar outra.
 	 *
 	 * @param brain   o cérebro
 	 * @param record  a ficha do JNPC
@@ -180,8 +206,34 @@ public final class TriumphantReturn {
 	 * @param forced  {@code true} = pelo comando de teste
 	 */
 	private static void start(JnpcBrain brain, JnpcRecord record, ServerPlayer witness, Haul haul, boolean forced) {
-		result(brain.jnpc(), String.format(java.util.Locale.ROOT, "ready (%s %s x%d, seen by %s%s)", haul.expedition() ? "expedition" : "stacks",
+		MinecraftServer server = brain.jnpc().level().getServer();
+		if (!forced) {
+			long now = server.overworld().getGameTime();
+			long cooldown = (long) (IStillHereConfig.EVENTS_TRIUMPHANT_RETURN_COOLDOWN_HOURS.get() * EventRules.TICKS_PER_HOUR);
+			EventRules.markStartedOutsideCap(server, record, EVENT_ID, now + cooldown);
+		}
+		result(brain.jnpc(), String.format(java.util.Locale.ROOT, "celebrating (%s %s x%d, seen by %s%s)", haul.expedition() ? "expedition" : "stacks",
 				haul.place(), haul.count(), witness.getPlainTextName(), forced ? ", forced" : ""));
+		brain.celebrate(new CelebrateBehavior(brain.behavior(), witness, haul, forced));
+	}
+
+	/**
+	 * A comemoração acabou (CelebrateBehavior.finish). TODO(fase6, evento 9, etapa 5): registro do Diário e
+	 * linha do radar.
+	 *
+	 * @param jnpc           o JNPC
+	 * @param haul           o que a chegada trouxe
+	 * @param horn           {@code true} se o chifre tocou
+	 * @param rockets        foguetes do JNPC soltos (gastos)
+	 * @param villagers      aldeões que comemoraram junto
+	 * @param villagerRockets foguetes soltos pelos aldeões
+	 * @param witnesses      nomes dos jogadores reais perto no fim
+	 * @param forced         {@code true} = pelo comando de teste
+	 */
+	public static void onCelebrated(JnpcPlayer jnpc, Haul haul, boolean horn, int rockets, int villagers, int villagerRockets,
+			List<String> witnesses, boolean forced) {
+		result(jnpc, String.format(java.util.Locale.ROOT, "celebrated (horn=%s rockets=%d villagers=%d villager_rockets=%d witnesses=%s%s)", horn,
+				rockets, villagers, villagerRockets, String.join(",", witnesses), forced ? ", forced" : ""));
 	}
 
 	/**
@@ -231,7 +283,18 @@ public final class TriumphantReturn {
 			}
 		}
 		boolean good = items >= IStillHereConfig.EVENTS_TRIUMPHANT_RETURN_MIN_ITEMS.get() || highlight || log.unknown();
-		return good ? new Haul(true, log.placeId(), items) : null;
+		return good ? new Haul(true, log.placeKind(), log.placeId(), items) : null;
+	}
+
+	/**
+	 * O tipo do lugar da última expedição ("biome" ou "structure"; para o modo forçado sem boa exploração).
+	 *
+	 * @param jnpc o JNPC
+	 * @return o tipo, ou "" sem log
+	 */
+	private static String expeditionKind(JnpcPlayer jnpc) {
+		ExpeditionLog log = jnpc.getData(ModAttachments.JOURNAL_EXPEDITION.get());
+		return log.exists() ? log.placeKind() : "";
 	}
 
 	/**
@@ -285,7 +348,7 @@ public final class TriumphantReturn {
 		if (best == null || bestStacks < minStacks) {
 			return null;
 		}
-		return new Haul(false, BuiltInRegistries.ITEM.getKey(best).toString(), totals.get(best));
+		return new Haul(false, "", BuiltInRegistries.ITEM.getKey(best).toString(), totals.get(best));
 	}
 
 	/**

@@ -83,9 +83,15 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	 */
 	public static final String TREASURE_MAP_NOTICE = "treasure_map_notice";
 
+	/**
+	 * Motivo (Retorno triunfal, Fase 6, evento 9): a fala do JNPC na comemoração da chegada, para os jogadores
+	 * perto. Lacunas: {place} (o lugar da expedição ou o item das pilhas) e {count} (quantos itens).
+	 */
+	public static final String TRIUMPHANT_RETURN = "triumphant_return";
+
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
 	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
-			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE);
+			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN);
 
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";
@@ -95,6 +101,12 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 
 	/** Marca, no sussurro do Pedido de Socorro, onde entra a direção (ex.: "noroeste"). */
 	public static final String DIRECTION_PLACEHOLDER = "{direction}";
+
+	/** Marca, na fala do Retorno triunfal (e no aviso do mapa do tesouro), onde entra o lugar (ou o item). */
+	public static final String PLACE_PLACEHOLDER = "{place}";
+
+	/** Marca, na fala do Retorno triunfal, onde entra a quantidade de itens. */
+	public static final String COUNT_PLACEHOLDER = "{count}";
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
 	public static final Identifier ID = Identifier.fromNamespaceAndPath(IStillHere.MOD_ID, "jnpc_messages");

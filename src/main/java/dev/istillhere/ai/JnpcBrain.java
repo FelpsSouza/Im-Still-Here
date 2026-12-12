@@ -380,6 +380,35 @@ public class JnpcBrain {
 	}
 
 	/**
+	 * Começa a comemoração do Retorno triunfal (Fase 6, evento 9): ela ocupa o lugar do comportamento atual
+	 * e o devolve no fim (CelebrateBehavior guarda o que estava escolhido). A linha do livro não muda.
+	 *
+	 * @param celebration a comemoração
+	 */
+	public void celebrate(JnpcBehavior celebration) {
+		this.stopBreaking();
+		this.navigator().stop();
+		this.behavior = celebration;
+		IStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getPlainTextName());
+	}
+
+	/**
+	 * Fim da comemoração (CelebrateBehavior): devolve o controle ao comportamento escolhido na chegada.
+	 *
+	 * @param next o comportamento, ou {@code null} = parado (nenhuma tarefa sobrava)
+	 */
+	void endCelebration(@Nullable JnpcBehavior next) {
+		if (this.behavior instanceof CelebrateBehavior) {
+			// Só troca se a comemoração ainda é o comportamento atual (a fome pode ter trocado no meio).
+			if (next != null) {
+				this.resumeBehavior(next);
+			} else {
+				this.behavior = null;
+			}
+		}
+	}
+
+	/**
 	 * Avisa que o JNPC acabou de chegar à base a pé, no fim de uma viagem para casa encontrada no caminho
 	 * (Fase 6, evento 9). Chamado pelo ReturnHomeBehavior logo antes do resumeAt, que lê o aviso.
 	 */
