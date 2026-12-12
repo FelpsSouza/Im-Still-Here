@@ -448,6 +448,11 @@ public final class JournalBook {
 		}
 		detail(record.detail(), "x").ifPresent(x -> values.put("x", Component.literal(x)));
 		detail(record.detail(), "z").ifPresent(z -> values.put("z", Component.literal(z)));
+		// Saudação (evento 10): trecho próprio, um por jogador encontrado (ver writeGreeting).
+		if (dev.istillhere.event.Greeting.EVENT_ID.equals(record.event())) {
+			writeGreeting(pages, record, random, values);
+			return;
+		}
 		// Retorno triunfal (evento 9): trecho próprio, em partes (ver writeTriumphantReturn).
 		if (dev.istillhere.event.TriumphantReturn.EVENT_ID.equals(record.event())) {
 			writeTriumphantReturn(pages, record, random, values);
@@ -547,6 +552,35 @@ public final class JournalBook {
 	}
 
 	/**
+	 * O trecho da Saudação (evento 10), em forma de relato (pedido do usuário: "não um relatório"). Há UM
+	 * registro por jogador encontrado na sessão (Greeting.addRecord), e o trecho sai em até duas partes:
+	 * <ol>
+	 *   <li>o primeiro encontro: {@code event.greeting.greeting} (o JNPC cumprimentou primeiro) ou
+	 *       {@code event.greeting.reply} (o jogador cumprimentou primeiro, agachando, e o JNPC respondeu);</li>
+	 *   <li>se eles se encontraram de novo depois (outra saudação, após o cooldown, ou outra resposta):
+	 *       {@code event.greeting.again}, com {count} = quantas vezes mais (a versão {@code .one} vale para 1).</li>
+	 * </ol>
+	 * {player} é o nome do jogador encontrado. Uma parte sem trecho no datapack é pulada.
+	 *
+	 * @param pages  as páginas
+	 * @param record o registro (detalhe: "player=&lt;uuid&gt; name=&lt;nome&gt; greets=N replies=N")
+	 * @param random o sorteio da sessão
+	 * @param values as lacunas comuns
+	 */
+	private static void writeGreeting(Pages pages, EventRecord record, RandomSource random, Map<String, Component> values) {
+		values.put("player", Component.literal(detail(record.detail(), "name").orElse("alguém")));
+		if (!pages.addPiece("event." + record.event() + "." + record.outcome(), random, values)) {
+			pages.addPiece("event.generic", random, values);
+		}
+		int total = dev.istillhere.event.Greeting.detailInt(record.detail(), "greets")
+				+ dev.istillhere.event.Greeting.detailInt(record.detail(), "replies");
+		if (total > 1) {
+			values.put("count", number(total - 1));
+			pages.addCounted("event." + record.event() + ".again", total - 1, random, values);
+		}
+	}
+
+	/**
 	 * A lista de itens de um registro ("minecraft:diamond*1,minecraft:emerald*2") como texto do livro:
 	 * "Diamante e 2 Esmeralda". Item com quantidade 1 sai só com o nome (evita "1 Diamante"); o último
 	 * vem depois de " e ", os outros separados por vírgula. Os nomes são traduzíveis (o cliente mostra no
@@ -600,8 +634,15 @@ public final class JournalBook {
 				pages.addPiece("older.expedition", random, with(base, "place", Component.literal(key.substring("expedition:".length()))));
 			}
 		}
-		if (!session.events().isEmpty()) {
-			pages.addCounted("older.event", session.events().size(), random, with(base, "count", number(session.events().size())));
+		// A Saudação (evento 10) não conta como "evento" no resumo: ela tem a linha própria (quantos jogadores
+		// o JNPC encontrou), senão uma sessão tranquila na base viraria "8 eventos".
+		long greetings = session.events().stream().filter(r -> dev.istillhere.event.Greeting.EVENT_ID.equals(r.event())).count();
+		long events = session.events().size() - greetings;
+		if (events > 0) {
+			pages.addCounted("older.event", events, random, with(base, "count", number(events)));
+		}
+		if (greetings > 0) {
+			pages.addCounted("older.greeting", greetings, random, with(base, "count", number(greetings)));
 		}
 		session.death().ifPresent(death -> pages.addPiece("older.death", random, with(base, "killer", Component.literal(death.killer()))));
 		if (!session.halfTrees().isEmpty()) {

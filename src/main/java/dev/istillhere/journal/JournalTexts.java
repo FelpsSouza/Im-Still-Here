@@ -74,9 +74,10 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 			"event.triumphant_return.expedition", "event.triumphant_return.expedition_nothing", "event.triumphant_return.stacks",
 			"event.triumphant_return.stacks_nothing", "event.triumphant_return.signal.horn_rockets", "event.triumphant_return.signal.horn",
 			"event.triumphant_return.signal.rockets", "event.triumphant_return.signal.none", "event.triumphant_return.villagers",
+			"event.greeting.greeting", "event.greeting.reply", "event.greeting.again",
 			"event.generic",
 			"half_tree", "death.lost", "death.kept", "death.grave", "closing", "closing.death",
-			"notices.title", "older.title", "older.line", "older.expedition", "older.event", "older.death", "older.half_tree");
+			"notices.title", "older.title", "older.line", "older.expedition", "older.event", "older.greeting", "older.death", "older.half_tree");
 
 	/** Fim da chave da versão no singular de um trecho com número (ex.: "monsters.few.one"). */
 	public static final String ONE_SUFFIX = ".one";

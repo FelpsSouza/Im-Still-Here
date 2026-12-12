@@ -319,6 +319,23 @@
       "Perto do {place}, um bloco suspeito me chamou a atenção. Uma pincelada aqui, outra ali, e saiu {items}.",
       "Escavei um bloco suspeito no {place} com o pincel. Paciência de arqueólogo: saiu {items}."
     ],
+    "event.greeting.greeting": [
+      "No caminho, encontrei o {player}. Parei, agachei umas vezes e acenei, como manda a boa educação.",
+      "Dei de cara com o {player} e não deixei passar em branco: aceno, agachadinhas e um bom \"olá\".",
+      "O {player} passou por perto e eu fiz questão de cumprimentar. Acho que ele gostou. Acho."
+    ],
+    "event.greeting.reply": [
+      "O {player} me viu e me cumprimentou agachando. Respondi à altura, claro: agachei e acenei de volta.",
+      "Do nada, o {player} começou a agachar na minha frente. Entendi o recado e cumprimentei de volta."
+    ],
+    "event.greeting.again": [
+      "E encontrei o {player} de novo, mais {count} vezes. Esse aí não sai daqui!",
+      "Depois disso, ainda topei com o {player} outras {count} vezes. Já somos praticamente vizinhos."
+    ],
+    "event.greeting.again.one": [
+      "Mais tarde, encontrei o {player} de novo. O mundo é pequeno.",
+      "E não é que encontrei o {player} outra vez? Cumprimentei de novo, é claro."
+    ],
     "event.generic": [
       "Algo diferente aconteceu: {event}.",
       "Teve um imprevisto: {event}."
@@ -366,6 +383,12 @@
     ],
     "older.event.one": [
       "Um evento."
+    ],
+    "older.greeting": [
+      "Cumprimentei {count} jogadores pelo caminho."
+    ],
+    "older.greeting.one": [
+      "Cumprimentei um jogador pelo caminho."
     ],
     "older.death": [
       "Fui derrotado por {killer}."
