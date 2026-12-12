@@ -64,6 +64,16 @@ public record JnpcEventState(long session, int eventsThisSession, Map<String, In
 	).apply(instance, JnpcEventState::new));
 
 	/**
+	 * Cópia sem nenhum cooldown de evento (comando de teste /ish debug cooldowns clear). A contagem da sessão
+	 * (o teto e o "1 por sessão") e os registros do Diário ficam.
+	 *
+	 * @return a cópia
+	 */
+	public JnpcEventState withoutCooldowns() {
+		return new JnpcEventState(this.session, this.eventsThisSession, this.countsThisSession, Map.of(), this.farDamageReduction, this.records);
+	}
+
+	/**
 	 * A ficha de uma sessão nova: os cooldowns continuam, o resto zera.
 	 *
 	 * @param newSession o número da sessão nova

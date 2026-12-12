@@ -237,6 +237,15 @@ public final class IStillHereCommand {
 				// histórico gravado, sem precisar sair e entrar (Fase 6, evento 2; para testes).
 				.then(Commands.literal("journal")
 						.executes(context -> debugJournal(context.getSource())))
+				// /istillhere debug cooldowns clear: zera os cooldowns dos eventos da Fase 6 de todos os JNPCs e o
+				// de ajudante do Pedido de Socorro (pedido do usuário nos testes do evento 9, 2026-12-11).
+				.then(Commands.literal("cooldowns").then(Commands.literal("clear")
+						.executes(context -> {
+							int cleared = dev.istillhere.data.EventSavedData.get(context.getSource().getServer()).clearCooldowns();
+							context.getSource().sendSuccess(() -> Component.literal("Cooldowns dos eventos zerados: " + cleared
+									+ " (contagem da sessão e registros do Diário mantidos)."), true);
+							return 1;
+						})))
 				// /istillhere debug allList: tudo o que o servidor tem registrado (no mundo, longe, viajando, fila e
 				// mortos), uma linha por jogador (2026-12-09).
 				.then(Commands.literal("allList")

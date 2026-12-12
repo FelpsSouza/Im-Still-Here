@@ -172,6 +172,25 @@ public class EventSavedData extends SavedData {
 		this.setDirty();
 	}
 
+	/**
+	 * Zera todos os cooldowns em andamento (comando de teste /ish debug cooldowns clear): o de cada evento
+	 * de cada JNPC e o cooldown de ajudante do Pedido de Socorro. Não mexe na contagem da sessão, nos
+	 * registros do Diário nem nas permissões já decididas de uma sessão longe em curso (acampamento,
+	 * tempestade, golem: decididas na saída para longe).
+	 *
+	 * @return quantos cooldowns foram apagados
+	 */
+	public int clearCooldowns() {
+		int cleared = this.helperReadyAt.size();
+		for (Map.Entry<UUID, JnpcEventState> entry : this.jnpcs.entrySet()) {
+			cleared += entry.getValue().readyAt().size();
+			entry.setValue(entry.getValue().withoutCooldowns());
+		}
+		this.helperReadyAt.clear();
+		this.setDirty();
+		return cleared;
+	}
+
 	/** @return os pedidos de socorro em andamento, só para leitura (para mudar, use addSos/removeSos) */
 	public List<SosEvent> sos() {
 		return Collections.unmodifiableList(this.sos);

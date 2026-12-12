@@ -70,6 +70,10 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 			"event.mishap_storm.attacked_snow", "event.mishap_lost.lost", "event.mishap_lost.lost_unknown", "event.mishap_lost.lost_home",
 			"event.exploration_find.found",
 			"event.excavation.found",
+			"event.golem_help.helped", "event.golem_help.helped_full", "event.golem_help.base", "event.golem_help.base_full",
+			"event.triumphant_return.expedition", "event.triumphant_return.expedition_nothing", "event.triumphant_return.stacks",
+			"event.triumphant_return.stacks_nothing", "event.triumphant_return.signal.horn_rockets", "event.triumphant_return.signal.horn",
+			"event.triumphant_return.signal.rockets", "event.triumphant_return.signal.none", "event.triumphant_return.villagers",
 			"event.generic",
 			"half_tree", "death.lost", "death.kept", "death.grave", "closing", "closing.death",
 			"notices.title", "older.title", "older.line", "older.expedition", "older.event", "older.death", "older.half_tree");
