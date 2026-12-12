@@ -29,6 +29,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class PlayerThreat {
 
+	/** Só métodos estáticos: ninguém cria um PlayerThreat. */
 	private PlayerThreat() {
 	}
 

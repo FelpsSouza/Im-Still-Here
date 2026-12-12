@@ -163,6 +163,11 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 	public void tick(JnpcBrain brain) {
 	}
 
+	/**
+	 * O estado em palavras, para os comandos de debug e o radar.
+	 *
+	 * @return a descrição dada na criação (ex.: "partindo em expedição (village_taiga)")
+	 */
 	@Override
 	public String describe() {
 		return this.description;

@@ -92,6 +92,7 @@ public final class FarEvents {
 	 */
 	private static final Identifier CRESCENDO_EFFECT = Identifier.fromNamespaceAndPath("apothic_enchanting", "crescendo");
 
+	/** Só métodos estáticos: ninguém cria um FarEvents. */
 	private FarEvents() {
 	}
 
