@@ -1172,7 +1172,9 @@ public final class JnpcManager {
 			}
 			// Depois de um pedido da situação B, a volta para casa não é uma viagem: o JNPC volta a ser dados
 			// no lugar de antes (onde estava trabalhando quando pediu socorro), como na saída por distância.
-			if (depositMillis == null && expedition == null && dev.istillhere.event.SosEvents.restoreFor(server, jnpc.getUUID()).isPresent()) {
+			// Vale também para a "viagem" ao lugar da expedição (fechamento da Fase 6, achado no teste): o lugar
+			// de antes já é o lugar da expedição (ExpeditionBehavior.tryStart).
+			if (depositMillis == null && dev.istillhere.event.SosEvents.restoreFor(server, jnpc.getUUID()).isPresent()) {
 				FarSimulation.goFarNow(server, jnpc);
 				continue;
 			}

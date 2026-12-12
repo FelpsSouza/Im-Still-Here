@@ -68,6 +68,9 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 	 * <ul>
 	 *   <li>trabalho acabado (DONE): passa a "voltando" e devolve a volta para casa;</li>
 	 *   <li>em curso (GOING) e o JNPC já está no lugar: fica ali, parado (um jogador chegou perto);</li>
+	 *   <li>em curso (GOING) e o JNPC apareceu num Pedido de Socorro da situação B (fora do lugar): continua a
+	 *       mesma expedição; pede a "viagem" ao lugar, que vira a volta aos dados no lugar de antes depois da
+	 *       emboscada (JnpcManager.processTravelRequests);</li>
 	 *   <li>nenhum (ou de outra linha), ou em curso mas o JNPC não está no lugar (ex.: reinício antes da
 	 *       viagem): escolhe o destino e pede a viagem.</li>
 	 * </ul>
@@ -91,6 +94,15 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			if (state.phase() == ExpeditionState.Phase.GOING && state.destination().isPresent()
 					&& ExpeditionPlaces.atDestination(jnpc, state.destination().get())) {
 				return new ExpeditionBehavior("em expedição (" + where(state) + "), parado porque há alguém por perto");
+			}
+			// Fase 6, fechamento (achado no teste): o JNPC que trabalhava longe numa expedição apareceu num Pedido de
+			// Socorro perto de um jogador (situação B). Sem este caso, ele escolhia o destino de novo (zerando o
+			// trabalho feito, e nas terras desconhecidas até sorteando outro lugar) e fazia uma viagem de verdade
+			// do ponto do pedido até o lugar. A regra é voltar a ser dados no lugar de antes, sem viagem.
+			if (state.phase() == ExpeditionState.Phase.GOING && state.destination().isPresent()
+					&& dev.istillhere.event.SosEvents.restoreFor(jnpc.level().getServer(), jnpc.getUUID()).isPresent()) {
+				JnpcManager.requestExpedition(jnpc, state.destination().get());
+				return new ExpeditionBehavior("em expedição (" + where(state) + "), num Pedido de Socorro: volta ao lugar depois da luta");
 			}
 		}
 		// Escolhe o destino.
