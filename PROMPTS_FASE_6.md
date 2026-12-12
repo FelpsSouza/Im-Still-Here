@@ -18,6 +18,8 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 9. ✅ Retorno triunfal
 10. ✅ Saudação
 
+**Próximo: o fechamento da Fase 6** (texto de partida no fim deste arquivo).
+
 ---
 
 ## Evento 1: Pedido de Socorro
@@ -160,3 +162,56 @@ CLAUDE.md); não faça push (o push é meu); nunca faça commit do PRIORIDADES.m
 | 8 | AJUDA DO GOLEM | as lutas longe (FarCombat) e as estruturas e vilas perto do lugar (ExpeditionCatalog, DangerScanner) |
 | 9 | RETORNO TRIUNFAL | o aviso com chifre e fogos do Pedido de Socorro (evento 1), a volta para a base (ReturnHomeBehavior, HomePoint) e as falas (JnpcMessages) |
 | 10 | SAUDAÇÃO | o cérebro do JNPC ao vivo (JnpcBrain, JnpcPlayer), as falas (JnpcMessages) e os cooldowns da base comum dos eventos (evento 1) |
+
+---
+
+## Fechamento da Fase 6 (depois dos 10 eventos)
+
+---
+
+Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here, branch neoforge-fase6. Os 10 eventos da
+Fase 6 (Eventos) foram feitos, um por chat. Este chat é do FECHAMENTO DA FASE 6. Confira na tabela do
+PROXIMOS_PASSOS.md se os 10 eventos estão ✅; se algum não estiver, me avise antes de começar.
+
+Antes de tudo, leia:
+- CLAUDE.md (regras do projeto e de trabalho; em especial "Revisão antes de fechar cada fase" e
+  "Acompanhamento das fases")
+- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", inteira (regras comuns, as decisões e o fechamento de
+  cada evento, com os "não testados" de cada um)
+- DESIGN.md: "Eventos aleatórios" e "Acompanhamento das fases: o que ficou para depois"
+- GUIA_DO_CODIGO.md, para conferir se todos os arquivos da fase estão na lista e no fluxo
+- Como as fases anteriores foram fechadas: "Fechamento (etapa 9)" da Fase 4 e o fechamento da Fase 5
+  no PROXIMOS_PASSOS.md
+
+O que fazer neste chat:
+1. Junte e me mostre, numa lista curta:
+   - as decisões do Claude ainda marcadas "a confirmar" nos eventos da Fase 6 (ex.: no evento 10, a
+     resposta ao cumprimento também começar o cooldown da iniciativa), para eu responder;
+   - os casos "não testados" de todos os eventos, agrupados, com a sua sugestão do que vale testar
+     agora (e quais precisam de dois jogadores reais) e do que fica para a fase de testes visuais;
+   - os pedidos do usuário feitos durante os eventos que ainda não viraram nada (ex.: no evento 1,
+     conferir se curar o JNPC na emboscada "engana" o bônus, e a comemoração depois do sucesso).
+   Espere as minhas respostas.
+2. Depois, um plano curto do fechamento (etapas, um commit por etapa), esperando a minha confirmação.
+   Ele deve ter, pelo menos:
+   - a revisão dos comentários de todos os arquivos novos ou mudados na Fase 6 (cabeçalho, Javadoc em
+     toda classe e método, conceitos novos explicados), pela regra do CLAUDE.md;
+   - uma conferência de interação entre os eventos (teto de eventos por sessão, eventos fora do teto,
+     cooldowns, a previsão do fim longe com vários eventos na mesma sessão, os registros do Diário);
+   - a sessão de testes que eu escolher no passo 1 (runServer + clientes);
+   - o GUIA_DO_CODIGO.md (lista de arquivos, fluxos, onde mudar, glossário), o DESIGN.md
+     ("Acompanhamento das fases"), o FUNCIONALIDADES.md e o HISTORICO.md atualizados;
+   - a Fase 6 marcada como concluída no CLAUDE.md, no PROXIMOS_PASSOS.md e no DESIGN.md.
+3. Desenvolva etapa por etapa, com ./gradlew build passando.
+4. No fim, me diga em linguagem simples o que ficou pronto, o que ficou para depois e o que falta
+   decidir para começar a Fase 7 (Cliente: GUIs e materiais personalizados), incluindo se a Fase 7
+   ganha um branch novo (neoforge-fase7) e como seguir o trabalho dela (fase inteira num chat ou por
+   partes, como na Fase 6).
+
+Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
+não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
+CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+push é meu); nunca faça commit do PRIORIDADES.md.
+
+---
