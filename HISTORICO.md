@@ -658,6 +658,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** na chegada, o `TriumphantReturn` pergunta ao próprio log da expedição: acabou em casa, nesta sessão e ainda não foi avaliada numa chegada? Uma marca na memória (`EVALUATED_EXPEDITIONS`) impede avaliar a mesma volta duas vezes.
 **Lição:** quando um fato pode acontecer em mais de um momento (aqui, o fim da expedição: no encontro ou na chegada), guarde-o num lugar só e leia de lá. Não dependa de quem estava olhando no instante.
 
+### A saudação que se repetia (evento 10)
+**Problema:** no teste da Saudação, o JNPC cumprimentava o mesmo jogador várias vezes por minuto, às vezes com o jogador parado.
+**Causa:** duas coisas juntas. A config de teste tinha os cooldowns zerados, para cada aproximação gerar uma saudação. E a regra era "o jogador ENTROU no raio de 8 blocos", mas quem se mexia era o próprio JNPC: a patrulha (raio de 8) o fazia entrar e sair dos 8 blocos em volta de um jogador parado, e cada volta contava como uma chegada nova.
+**Solução:** a "bandeira de cumprimento" (pedido do usuário): uma interação, cumprimentar ou responder, por jogador a cada aparição do JNPC no mundo. A lista fica no `JnpcBrain`, que nasce com cada aparição, então "abaixar a bandeira" é só a lista começar vazia. Os cooldowns continuam por cima dela.
+**Lição:** um gatilho de "chegou perto" precisa valer quando os DOIS lados se mexem. E teste com os freios desligados: é assim que o spam aparece antes de chegar a um servidor de verdade.
+
+### O cliente de teste sem os mods (evento 10)
+**Problema:** o primeiro `runClient` do teste foi recusado pelo servidor ("Incompatible client"), com canais de mods faltando (Item Collectors, Simple Magnets, Artifacts).
+**Causa:** o log do cliente listava só o I Still Here, o Minecraft e o NeoForge: a pasta `run/client/mods` recebeu os mods depois de o cliente já ter aberto (a pasta tinha a data de alguns segundos depois).
+**Solução:** abrir o cliente de novo, que leu os 59 mods.
+**Lição:** com "Incompatible client" ou canal faltando, olhe primeiro a lista de mods no começo do log do cliente ("Mod List"), antes de desconfiar do código.
+
 ---
 
 ## Lições gerais

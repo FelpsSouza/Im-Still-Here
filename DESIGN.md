@@ -498,7 +498,7 @@ Lista de eventos
 | Escavação | Longe, perto de uma estrutura conhecida com blocos suspeitos, o JNPC escava de 1 a 3 com o pincel (loot tables de arqueologia reais, com a sorte dele); o pincel se gasta | 10% por hora de trabalho longe; 1 por sessão e 6 h entre um e outro | Feito (Fase 6, evento 7, 2026-12-11) |
 | Ajuda do golem | Longe, perto de uma vila (conhecida, ou a vila de verdade da base), um golem de ferro entra numa luta e o JNPC toma metade do dano nela | 10% por luta perto de vila; 1 por sessão e 4 h entre uma e outra | Feito (Fase 6, evento 8, 2026-12-11) |
 | Retorno triunfal | Ao vivo, o JNPC chega à base depois de uma boa exploração e comemora com alguém perto: saltos agachando, chifre, até 6 foguetes e uma fala; os aldeões perto comemoram junto | 50% por chegada boa; 1 por sessão; 2 h entre um e outro; fora do teto de eventos | Feito (Fase 6, evento 9, 2026-12-11) |
-| Saudação | Jogador passa perto: o JNPC acena, olha e diz uma fala | Cooldown por jogador | Decidido (Fase 6, evento 10) |
+| Saudação | Ao vivo, um jogador passa perto: o JNPC para, olha, agacha, acena (e levanta o escudo, se tiver) e diz uma fala; o jogador também pode cumprimentar primeiro, agachando 3 vezes | 40% por aproximação; 20 min por jogador; 10 por sessão; 1 cumprimento ou resposta por jogador a cada aparição do JNPC; fora do teto de eventos | Feito (Fase 6, evento 10, 2026-12-12) |
 | Encontro entre JNPCs | Dois JNPCs se cruzam e dividem comida ou conversam | 15% | Atualizações futuras (depende de análise de desempenho) |
 | Presença na base | JNPC patrulha, rega plantação ou fica perto da cama | 60% (cresce com o tempo offline) | Atualizações futuras (o JNPC fica como está hoje) |
 
@@ -611,6 +611,21 @@ Retorno triunfal
 | Aviso e Diário | Sem aviso no chat do jogador; registro com o lugar ou o item, o sinal usado, quantos aldeões e quem viu; trecho em três partes (chegada, sinal, aldeões) | `event.triumphant_return.*` |
 | Radar | Linha no log de ações | Ferramenta de debug |
 
+Saudação
+
+| Campo | Valor | Notas |
+| Quando | Só **ao vivo**: um jogador real **entra** no raio de 8 blocos do JNPC (quem já estava perto não conta de novo) e o JNPC o enxerga | `events.greeting_distance` |
+| Quem não é cumprimentado | Espectador, invisível, outro JNPC, quem atacou o JNPC na sessão e o jogador que o JNPC está seguindo (ele cumprimenta os outros que encontra no caminho) | |
+| Quando o JNPC não cumprimenta | Lutando ou caçando, fugindo, atacado há pouco, na emboscada do Pedido de Socorro, comemorando, com vida baixa, saindo para longe, comendo, dormindo, fora do chão ou em cima da torre, da escada caracol ou da ponte | |
+| Chance e limites (o JNPC começa) | 40% por aproximação; 20 min (servidor ligado) entre saudações do mesmo JNPC ao mesmo jogador; 1 min entre saudações de qualquer JNPC ao mesmo jogador; 10 por sessão; **fora do teto de eventos por sessão** (só cosmético) | `events.greeting_chance`, `_player_cooldown_minutes`, `_any_jnpc_cooldown_minutes`, `_max_per_session` |
+| A bandeira | Quando o JNPC entra no mundo, a "bandeira de cumprimento" de cada jogador está abaixada: ele pode cumprimentar o jogador ou responder ao cumprimento dele. Feita **uma** das duas, a bandeira daquele jogador levanta e ele não cumprimenta nem responde mais a esse jogador; ela só abaixa quando o JNPC vira dados e volta ao mundo (também depois de um reinício). Evita spam e que a saudação atrapalhe o trabalho | Decisão do usuário no teste (2026-12-12) |
+| O jogador cumprimenta primeiro | Agachar e levantar 3 vezes em até 2 s, a até 8 blocos, olhando para o JNPC: o JNPC que ele olha **sempre responde** (sem chance, sem cooldown, fora do limite); só a bandeira o segura (alterável em atualizações futuras) | `events.greeting_reply_crouches`, `_reply_window_seconds` |
+| Jogador agachado | Não é cumprimentado. Se o JNPC estiver no campo de visão dele (cone de ~60° do olhar, sem parede no meio), o JNPC o encara por 5 s e volta à atividade; no máximo 1 vez por minuto; não mexe na bandeira nem vai ao Diário | `events.greeting_stare_seconds`, `_stare_cooldown_minutes` |
+| O gesto | ~3 s: para, olha para o jogador, faz de 2 a 6 agachos sorteados e 2 acenos no meio deles; com escudo numa das mãos, levanta e abaixa o escudo em momentos sorteados; no fim, a fala; volta à mesma tarefa, de onde parou; atacado, interrompe (sem a fala) | `events.greeting_pause_seconds`, `_min_crouches`, `_max_crouches` |
+| Fala | `jnpc_messages`: `greeting` (primeira vez na sessão), `greeting_again` (já se encontraram nesta sessão) e `greeting_reply` (resposta), com `{player}`, no formato de chat de jogador, para os jogadores a até 16 blocos | `events.greeting_hear_distance` |
+| Diário | Em forma de relato: um trecho por jogador encontrado (quem cumprimentou primeiro) e, se se encontraram de novo, "encontrei o Bob de novo..."; no resumo das sessões antigas, "Cumprimentei N jogadores pelo caminho" | `event.greeting.*`, `older.greeting` |
+| Radar | Linha no log de ações a cada saudação | Ferramenta de debug |
+
 Recompensas e loot tables
 
 As recompensas dos eventos são loot tables em JSON que já usam o atributo de sorte e podem apontar para loot tables de outros mods.
@@ -632,7 +647,7 @@ O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só d
 | 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
 | 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
 | 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10 e do 5 ao 9 em 2026-12-11, próximo: Saudação) |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Em andamento (um evento por vez; eventos 1 a 4 feitos em 2026-12-10, do 5 ao 9 em 2026-12-11 e o 10 em 2026-12-12: os 10 eventos feitos, falta o fechamento da fase) |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -668,6 +683,8 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Ajuda do golem, testes não feitos no fechamento do evento 8 (2026-12-11): morte do JNPC na própria luta com o golem; teto de eventos já cheio; vila de mod pela tag; elite ou invasor do Apotheosis na luta; trecho `event.golem_help.helped` com corações (vistos: `helped_full` e `base`); previsão do fim comparada com a volta numa sessão em que o golem mudou a comida | Teste | Atualizações futuras |
 | 6. Eventos | Retorno triunfal, testes não feitos no fechamento do evento 9 (2026-12-11): aparecer direto na base no fim da viagem (`checkArrivals`); expedição às terras desconhecidas e expedição boa só por outro evento; interrupção da comemoração por ataque; mercador ambulante e aldeões de mods; trabalho ao vivo longe da base; reinício entre a volta e a chegada; visual dos saltos e dos aldeões. Achado: 4 foguetes que sumiram uma vez entre o logout e a chegada (não se repetiu) | Fase de testes | Fase 6 (testes) |
 | 6. Eventos | Retorno triunfal fora do teto de eventos: reavaliar (decisão do usuário: "analisar") | Análise | Atualizações futuras |
+| 6. Eventos | Saudação, testes não feitos no fechamento do evento 10 (2026-12-12): o seguir (não cumprimenta quem segue, cumprimenta o outro; precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador; limite de 10 por sessão; chance e cooldown com os valores padrão; reinício no meio do gesto; escudo na mão principal; primeiro encontro por iniciativa do JNPC (fala `greeting`) | Fase de testes | Fase 6 (testes) |
+| 6. Eventos | Saudação: o JNPC "sempre responde" ao cumprimento do jogador (só a bandeira segura); rever se precisa de mais regras | Análise | Atualizações futuras |
 | 6. Eventos | Trechos do Diário com o nome do monstro depois de "um" ou "o" saem com o gênero errado em português quando o nome é feminino ("um Aranha"), como os outros trechos com nomes do jogo | Revisão | Atualizações futuras |
 | 6. Eventos | Fotos antigas com as tabelas de arqueologia na lista de baús (erro do Lootr corrigido no evento 7) só se corrigem com um desbloqueio novo; avaliar refazer também a lista de baús na visita | Revisão | Atualizações futuras |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |

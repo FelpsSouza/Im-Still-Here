@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, 8, Ajuda do golem, e 9, Retorno triunfal, concluídos em 2026-12-11; próximo: evento 10, Saudação), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, 8, Ajuda do golem, e 9, Retorno triunfal, concluídos em 2026-12-11; evento 10, Saudação, concluído em 2026-12-12: **os 10 eventos estão feitos**; falta o fechamento da Fase 6), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -22,8 +22,8 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ✅ (2026-12-11) |
 | 7 | Escavação | `excavation` | Longe | Baixa | ✅ (2026-12-11) |
 | 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ✅ (2026-12-11) |
-| 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ✅ |
-| 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
+| 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ✅ (2026-12-11) |
+| 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ✅ (2026-12-12) |
 
 **Para "Atualizações futuras" (decisão de 2026-12-09):** Encontro entre JNPCs (antes, uma análise de desempenho decide se é viável), Presença na base (o JNPC continua como está hoje), Presente de aldeão, Tarde de pesca, Lua cheia, Mercador ambulante e Companheiro (descrições no `DESIGN.md`). **Em 2026-12-10:** versões no mundo (visíveis) da tempestade, da escavação, da ajuda do golem e do acampamento, também para depois da Fase 6 (`DESIGN.md`, "Versões no mundo dos eventos longe"); nesta fase esses eventos ficam só longe.
 
@@ -603,6 +603,22 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 5. Registro `greeting`, trechos do Diário e linha do radar.
 6. `/ish debug event 10 <jogador>` e `DEBUG_TOOLS.md`.
 7. Testes e fechamento.
+
+#### Fechamento do evento 10 (2026-12-12)
+
+**Feito** (commits do branch `neoforge-fase6`, de `e80f709` a `cb2dd0c`): config `events.greeting_*` (14 chaves), falas `greeting`, `greeting_again` e `greeting_reply`; `event/Greeting.java` (quando o JNPC cumprimenta, encara ou responde; cooldowns no `events.dat`; a bandeira); `ai/GreetBehavior.java` (o gesto, rodando POR CIMA do comportamento atual, como o combate, para o JNPC voltar à mesma tarefa de onde parou); registro e trechos do Diário em forma de relato; linha do radar; `/ish debug event 10 <jogador>`. As etapas 3 e 4 ficaram num commit só (o gesto e a regra de quando ele começa só compilam juntos).
+
+**Decisões novas durante o desenvolvimento e os testes (levadas ao `DESIGN.md`):**
+- **A bandeira** (pedido do usuário no teste, acima): 1 interação (cumprimentar OU responder) por jogador por aparição do JNPC. Motivo visto no teste: com os cooldowns zerados, o JNPC cumprimentava o mesmo jogador a cada entrada no raio; e a própria **patrulha do JNPC** o faz entrar e sair dos 8 blocos de um jogador parado, o que conta como uma "chegada" nova.
+- **Qual JNPC responde ao cumprimento do jogador:** o que o jogador está olhando (o mais alinhado com o olhar, no cone de 60°, a até 8 blocos e enxergando-o). Com vários JNPCs perto, só um responde.
+- **A encarada vira resposta:** um jogador agachado que é encarado e completa os 3 agachos recebe a resposta na hora (a encarada é trocada pelo aceno).
+- **Registro do Diário:** um registro por jogador por sessão, com as contagens (`greets`, `replies`), trocado a cada saudação, para não encher a lista de registros da sessão (64) e empurrar os outros eventos para fora. No resumo das sessões antigas, as saudações não contam como "eventos": têm a linha própria `older.greeting` ("Cumprimentei N jogadores pelo caminho").
+- **O forçado** (`/ish debug event 10`) não conta para o limite nem para os cooldowns e passa por cima da bandeira, como nos outros eventos.
+- **Fora da Saudação:** os casos "vida baixa" e "viajando" ficaram como "vida abaixo de `follow.retreat_health`" e "saindo para longe" (`isLeavingForFar`); a volta para casa a pé pode ter saudação.
+
+**Testado no jogo (2026-12-12, mundo plano, cliente Dev e JNPC do Bob com `patrulhar 8 pacifico` e escudo):** encarada no jogador agachado (5 s, de novo só depois de 1 min); resposta aos 3 agachos (a encarada virando resposta); saudação por iniciativa com a fala "de novo" (`greeting_again`); o visual (agachos, 2 acenos, escudo, fala no chat), confirmado pelo usuário; o zumbi no meio do aceno (o JNPC largou o gesto e fugiu, pela regra de preservar a vida, e voltou à patrulha); a bandeira levantando depois de uma resposta, segurando as tentativas seguintes ("flag raised") e abaixando depois de o JNPC virar dados e voltar; o Diário no login do Bob, em forma de relato ("O Dev me viu e me cumprimentou agachando..." e "Depois disso, ainda topei com o Dev outras 12 vezes...", os 12 da primeira rodada, antes da bandeira e com os cooldowns zerados).
+
+**Não testados (para a fase de testes):** o seguir (o JNPC não cumprimenta quem segue e cumprimenta outro jogador: precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador (cooldown de 1 min e a resposta só do que ele olha); o limite de 10 por sessão; a chance de 40% e o cooldown de 20 min com os valores padrão; um reinício do servidor no meio do gesto; o escudo na mão principal; o primeiro encontro por iniciativa do JNPC (fala `greeting` e trecho `event.greeting.greeting`; no teste, o primeiro contato foi uma resposta).
 
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 

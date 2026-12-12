@@ -16,7 +16,7 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 7. ✅ Escavação
 8. ✅ Ajuda do golem
 9. ✅ Retorno triunfal
-10. Saudação (próximo)
+10. ✅ Saudação
 
 ---
 
