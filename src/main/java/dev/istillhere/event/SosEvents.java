@@ -658,6 +658,11 @@ public final class SosEvents {
 			end(server, event, Outcome.CANCELLED, "jnpc_left");
 			return;
 		}
+		// Fechamento da Fase 6 (achado na investigação): um monstro da emboscada que sai do mundo SEM morrer (outro
+		// mod o apagou, ele foi para um chunk descarregado ou para outra dimensão) não dispara o LivingDeathEvent e
+		// ficaria na lista para sempre: a emboscada nunca acabaria. Ele sai da lista e do total (não conta como
+		// morto nem como vivo para a regra dos 50% no login).
+		dropVanishedMobs(server, event, jnpc);
 		if (event.mobs.isEmpty()) {
 			succeed(server, event, jnpc, "");
 			return;
@@ -669,6 +674,38 @@ public final class SosEvents {
 			if (level.getEntity(id) instanceof Mob mob && mob.isAlive() && mob.getTarget() == null) {
 				mob.setTarget(jnpc);
 			}
+		}
+	}
+
+	/**
+	 * Tira da lista os monstros da emboscada que não estão mais no mundo do JNPC e não morreram (os mortos já
+	 * saíram pelo {@link #onLivingDeath}). Chamado a cada tick da emboscada, ANTES do teste de "todos mortos".
+	 *
+	 * <p>Um monstro morto continua no mundo por um instante (a animação de morte), mas já saiu da lista no
+	 * LivingDeathEvent: por isso "não está no mundo" aqui quer dizer "sumiu sem morrer".
+	 *
+	 * @param server o servidor
+	 * @param event  o pedido (ACTIVE)
+	 * @param jnpc   o JNPC (dá o mundo da emboscada)
+	 */
+	private static void dropVanishedMobs(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
+		ServerLevel level = jnpc.level();
+		boolean changed = false;
+		java.util.Iterator<UUID> it = event.mobs.iterator();
+		while (it.hasNext()) {
+			UUID id = it.next();
+			Entity mob = level.getEntity(id);
+			if (mob != null && !mob.isRemoved()) {
+				continue;
+			}
+			it.remove();
+			event.mobsTotal = Math.max(0, event.mobsTotal - 1);
+			changed = true;
+			IStillHere.LOGGER.info("SOS ambush mob {} of the JNPC of {} left the world without dying ({}); {} mob(s) left",
+					id, jnpc.getPlainTextName(), mob == null ? "not loaded" : mob.getRemovalReason(), event.mobs.size());
+		}
+		if (changed) {
+			EventSavedData.get(server).setDirty();
 		}
 	}
 
@@ -1025,6 +1062,13 @@ public final class SosEvents {
 			if (sos.mobs.remove(mob.getUUID())) {
 				sos.mobsKilled++;
 				data.setDirty();
+				// Fechamento da Fase 6: a causa de cada morte no log (o teste viu monstros sumindo nos primeiros
+				// segundos sem saber por quê). Ex.: "player" (golpe do JNPC ou de um ajudante), "explosion",
+				// "inFire", "fall", "genericKill" (/kill).
+				Entity killer = event.getSource().getEntity();
+				IStillHere.LOGGER.info("SOS ambush mob {} died: cause {}{}; {} of {} killed, {} left", mob.getType().toShortString(),
+						event.getSource().getMsgId(), killer == null ? "" : " by " + killer.getName().getString(), sos.mobsKilled,
+						sos.mobsTotal, sos.mobs.size());
 				return;
 			}
 		}
