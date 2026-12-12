@@ -157,7 +157,7 @@ De vez em quando, algo acontece com o JNPC enquanto você está fora. Os eventos
 | 6. Eventos | 10 eventos raros: Pedido de Socorro (com avisos por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | ✅ Concluída (primeiro release Alpha) |
 | 7. Cliente | Telas e visuais próprios | 🚧 Próxima |
 
-A lista completa do que já funciona e do que está planejado fica em [FUNCIONALIDADES.md](FUNCIONALIDADES.md). As regras de cada fase estão no [DESIGN.md](DESIGN.md).
+A lista completa do que já funciona e do que está planejado fica em [FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md). As regras de cada fase estão no [DESIGN.md](docs/DESIGN.md).
 
 ---
 
@@ -183,7 +183,7 @@ Todos os comandos também existem na forma curta **`/ish`** (ex.: `/ish list`).
 | `/istillhere list` | Lista os JNPCs (no mundo, longe ou viajando), o que estão fazendo, a fome, a bolsa, o ritmo, quanto falta para irem embora e a fila de espera. |
 | `/istillhere clear <jogador>` | Remove o JNPC de um jogador com segurança; o estado volta ao jogador no próximo login. |
 | `/istillhere <área> [chave] [valor]` | Mostra ou muda a configuração, sem reiniciar (ver abaixo). |
-| `/istillhere debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places`, `sos`, `event`, `cooldowns`, `journal`, `status`, `resurrect` e `allList`. `/ish debug status on` mostra acima de cada JNPC, só para você, a vida, a fome, a ação e a chance de vencer a luta. `/ish debug resurrect` traz de volta um JNPC que morreu. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
+| `/istillhere debug ...` | Comandos de teste: `tools`, `walk`, `restart`, `hunger`, `speed`, `starve`, `bag`, `bagitem`, `fillbag`, `pillarblocks`, `depositfail`, `overflow`, `break`, `setchest`, `sleep`, `tp`, `huntcheck`, `risk`, `combat`, `farclock`, `worktime`, `places`, `sos`, `event`, `cooldowns`, `journal`, `status`, `resurrect` e `allList`. `/ish debug status on` mostra acima de cada JNPC, só para você, a vida, a fome, a ação e a chance de vencer a luta. `/ish debug resurrect` traz de volta um JNPC que morreu. `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes. `/ish debug packitem <jogador> <espaço> "<item>" <quantidade>` põe itens dentro de uma mochila (ou caixa de shulker) do inventário. `/ish debug tools <jogador>` dá as ferramentas de teste (Debug Pickaxe, Axe, Shovel, Hoe e Shears: itens do jogo, de ferro, Eficiência V e inquebráveis); `finite` e `infinite` tiram e devolvem o "inquebrável" para testar o desgaste. Todos estão descritos em [DEBUG_TOOLS.md](docs/DEBUG_TOOLS.md), junto com o radar, o log de ações e os clientes de teste. |
 
 ### Radar dos JNPCs (ferramenta de debug, fora do jogo)
 
@@ -287,13 +287,13 @@ O `.jar` fica em `build/libs/`.
 
 | Arquivo | Conteúdo |
 |---|---|
-| [DESIGN.md](DESIGN.md) | Documento de design: regras do jogo, decisões e roadmap. É a fonte da verdade do projeto. |
-| [FUNCIONALIDADES.md](FUNCIONALIDADES.md) | O que o JNPC já faz (roteiro de demonstração) e o que está planejado. |
-| [GUIA_DO_CODIGO.md](GUIA_DO_CODIGO.md) | Mapa do código: o que cada arquivo faz, o fluxo principal, onde mudar cada regra e um glossário. |
-| [PROXIMOS_PASSOS.md](PROXIMOS_PASSOS.md) | Estado atual, decisões da fase em andamento, testes feitos e próximos passos. |
-| [HISTORICO.md](HISTORICO.md) | Problemas encontrados no desenvolvimento, as causas, as soluções e as lições. |
-| [PROMPTS_FASE_6.md](PROMPTS_FASE_6.md) | Os textos de partida de cada evento da Fase 6 e das pendências de cada um. |
-| [STORYLINE.md](STORYLINE.md) | A história do desenvolvimento fase por fase e o mapa dos testes pendentes. |
+| [DESIGN.md](docs/DESIGN.md) | Documento de design: regras do jogo, decisões e roadmap. É a fonte da verdade do projeto. |
+| [FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md) | O que o JNPC já faz (roteiro de demonstração) e o que está planejado. |
+| [GUIA_DO_CODIGO.md](docs/GUIA_DO_CODIGO.md) | Mapa do código: o que cada arquivo faz, o fluxo principal, onde mudar cada regra e um glossário. |
+| [PROXIMOS_PASSOS.md](docs/PROXIMOS_PASSOS.md) | Estado atual, decisões da fase em andamento, testes feitos e próximos passos. |
+| [HISTORICO.md](docs/HISTORICO.md) | Problemas encontrados no desenvolvimento, as causas, as soluções e as lições. |
+| [PROMPTS_FASE_6.md](docs/PROMPTS_FASE_6.md) | Os textos de partida de cada evento da Fase 6 e das pendências de cada um. |
+| [STORYLINE.md](docs/STORYLINE.md) | A história do desenvolvimento fase por fase e o mapa dos testes pendentes. |
 | [CLAUDE.md](CLAUDE.md) | Instruções usadas no desenvolvimento assistido por IA (Claude Code). |
 
 Todo o código é **comentado em português**, pensado para quem quer estudar e alterar o mod.

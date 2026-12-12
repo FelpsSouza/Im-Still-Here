@@ -109,7 +109,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 
 ## 2. Radar dos JNPCs
 
-Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhando, longe ou viajando), a base, o raio da tarefa, os jogadores, o rastro e a fila. É a principal ferramenta para ver o que o JNPC faz **longe**, quando ele não existe no mundo. Vem **desligado** (privacidade). Manual completo: [tools/radar/MANUAL.md](tools/radar/MANUAL.md).
+Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhando, longe ou viajando), a base, o raio da tarefa, os jogadores, o rastro e a fila. É a principal ferramenta para ver o que o JNPC faz **longe**, quando ele não existe no mundo. Vem **desligado** (privacidade). Manual completo: [tools/radar/MANUAL.md](../tools/radar/MANUAL.md).
 
 **Configuração** (área `radar`, com `/ish radar <chave> [valor]`; fica gravada na config):
 

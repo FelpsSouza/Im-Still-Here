@@ -2,7 +2,7 @@
 
 Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele continua no mundo como NPC (o **JNPC**) e executa tarefas simples por um tempo limitado: coletar recursos, minerar, patrulhar ou seguir um jogador.
 
-**Fonte da verdade do design: `DESIGN.md`** (na raiz do repositório). Se este arquivo e o `DESIGN.md` divergirem, o `DESIGN.md` vence. Se algo estiver ambíguo ou contraditório, pergunte ao usuário em vez de decidir sozinho.
+**Fonte da verdade do design: `docs/DESIGN.md`.** Todos os documentos do projeto (`DESIGN.md`, `PROXIMOS_PASSOS.md`, `GUIA_DO_CODIGO.md`, `FUNCIONALIDADES.md`, `HISTORICO.md`, `STORYLINE.md`, `DEBUG_TOOLS.md`, `PROMPTS_FASE_6.md` e as análises) ficam na pasta `docs/` desde 2026-12-12; na raiz ficam só o `README.md`, este `CLAUDE.md` e o `PRIORIDADES.md`. Quando um texto citar um desses arquivos só pelo nome, ele está em `docs/`. Se este arquivo e o `DESIGN.md` divergirem, o `DESIGN.md` vence. Se algo estiver ambíguo ou contraditório, pergunte ao usuário em vez de decidir sozinho.
 
 ## Stack e decisões fixas
 

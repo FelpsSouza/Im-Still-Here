@@ -28,11 +28,13 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `gradlew` / `gradlew.bat` | Rodam o Gradle sem instalar nada (`./gradlew build`). |
 | `LICENSE` | Licença **Apache 2.0** (desde 2026-12-09; antes era CC0). Permite copiar e criar derivados, desde que levem o `NOTICE`, marquem o que mudaram e não usem o nome do mod como se fossem o oficial. Se trocar, mude junto o `mod_license` do `gradle.properties`. |
 | `NOTICE` | Aviso de autoria do **mod original**. A Apache 2.0 obriga todo derivado a carregar esse texto. O `build.gradle` coloca o `LICENSE` e o `NOTICE` dentro do `.jar` (pasta `META-INF`). |
-| `DESIGN.md` / `CLAUDE.md` / `PROXIMOS_PASSOS.md` | Design, instruções do projeto e notas de passagem entre conversas. |
-| `FUNCIONALIDADES.md` | Tudo o que o JNPC faz hoje e o que está planejado, em forma de roteiro para a demonstração final com o Watcher. Atualizar a cada etapa. |
-| `HISTORICO.md` | Problemas encontrados desde a Fase 1, com causa, solução e lição, para estudo. Atualizar a cada etapa. |
-| `STORYLINE.md` | A história do mod fase por fase: o que cada fase construiu, o que funciona, o que falta testar (agrupado por sessão de teste) e o mapa da documentação. Atualizar no fechamento de cada fase ou evento. |
-| `DEBUG_TOOLS.md` | Todas as ferramentas de debug e teste: comandos `/ish debug`, radar, log de ações, clientes e servidor de teste, linhas do log. Atualizar a cada ferramenta nova. |
+| `README.md` / `CLAUDE.md` | A página do projeto no GitHub e as instruções do projeto (o Claude Code lê o `CLAUDE.md` na raiz, por isso ele não vai para `docs/`). |
+| `docs/` | **Os documentos do projeto** (desde 2026-12-12), listados abaixo. |
+| `docs/DESIGN.md` / `docs/PROXIMOS_PASSOS.md` | Design e notas de passagem entre conversas. |
+| `docs/FUNCIONALIDADES.md` | Tudo o que o JNPC faz hoje e o que está planejado, em forma de roteiro para a demonstração final com o Watcher. Atualizar a cada etapa. |
+| `docs/HISTORICO.md` | Problemas encontrados desde a Fase 1, com causa, solução e lição, para estudo. Atualizar a cada etapa. |
+| `docs/STORYLINE.md` | A história do mod fase por fase: o que cada fase construiu, o que funciona, o que falta testar (agrupado por sessão de teste) e o mapa da documentação. Atualizar no fechamento de cada fase ou evento. |
+| `docs/DEBUG_TOOLS.md` | Todas as ferramentas de debug e teste: comandos `/ish debug`, radar, log de ações, clientes e servidor de teste, linhas do log. Atualizar a cada ferramenta nova. |
 
 ### Pastas de teste (fora do git)
 
