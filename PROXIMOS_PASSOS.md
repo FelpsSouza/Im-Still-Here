@@ -483,6 +483,34 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Achado no teste (fora do evento):** os trechos do Diário com o nome do monstro depois de "um" ou "o" saem com o gênero errado quando o nome é feminino ("um Aranha"); acontece também nos outros trechos com nomes do jogo.
 
+### Evento 9: Retorno triunfal (decisões do usuário, 2026-12-11)
+
+**A ideia:** ao vivo, o JNPC chega à base depois de uma boa exploração, comemora como um jogador feliz (saltos agachando), toca o chifre, solta fogos e diz uma fala; os aldeões perto comemoram junto.
+
+- **Quando:** na chegada **ao vivo** à base (o JNPC no mundo: aparece na base no fim da viagem com um jogador perto, ou termina a pé uma viagem encontrada no caminho). Chegada só como dados (ninguém perto) não tem evento. **Viagem de depósito não conta** (resposta A).
+- **Boa exploração:**
+  - **expedição:** terminou voltando para casa (`home`: sem morte, sem o jogador entrar antes) e trouxe **32 itens ou mais** (`triumphant_return_min_items`), **ou** teve outro evento nela (mapa do tesouro, achado, escavação, Pedido de Socorro vencido), **ou** foi nas terras desconhecidas;
+  - **trabalho longe** (minerar, coletar, caçar...), na volta para casa: na bolsa de expedição, **um mesmo item** soma **4 pilhas cheias ou mais** (pilha cheia = o tamanho máximo daquele item; `triumphant_return_min_stacks`).
+- **Quem vê:** só com um jogador real a até **64 blocos** (`triumphant_return_witness_distance`; a distância em que o foguete chega ao cliente). Sem ninguém, nada acontece, nada é gasto e nada fica registrado.
+- **Chance e limites:** **50%** por chegada que cumpre as condições, **1 por sessão**, cooldown de **2 h** de servidor ligado por JNPC. **Não conta para o teto de eventos por sessão** (resposta B: senão serviria de aviso a jogadores próximos de que um JNPC voltou; a analisar no futuro). Só ao vivo: sem semente longe e fora da previsão do fim.
+- **Chifre e fogos (resposta C):** usa os dois. Toca o chifre (não se gasta) e solta **todos os foguetes que tiver, no máximo 6**, em sequência rápida (`triumphant_return_max_rockets`); os foguetes se gastam. **Sem foguetes, só o chifre.** Sem chifre e sem foguetes, só a comemoração e a fala.
+- **Comemoração (~4 s, `triumphant_return_pause_seconds`):** para, olha para o jogador mais perto, dá **3 saltos agachando no ar** (como um jogador feliz), toca o chifre e solta os foguetes; no fim balança o braço e diz a fala; depois faz o depósito e segue o livro. Atacado no meio, interrompe e se defende.
+- **Aldeões comemoram junto** (pedido do usuário): os da tag nova `i_still_here:jnpc_celebrating_villagers` (padrão: aldeão e mercador ambulante; mods pelo datapack) a até **16 blocos** (`triumphant_return_villager_radius`) saltam, fazem o som de comemoração, soltam partículas de aldeão feliz, olham para o JNPC e **podem soltar fogos** (como na comemoração de raid vencida do jogo). **Sem o efeito Herói da Vila** (o mod não cria raid). **Exceção à regra de criar itens:** os fogos dos aldeões são criados pelo mod, por serem só cosméticos (decisão do usuário: a regra vale para o JNPC, com exceções em casos específicos ou de uso cosmético).
+- **Fala:** motivo novo `triumphant_return` no `jnpc_messages` (`{place}`, `{count}`), no formato de chat de jogador, para os jogadores reais a até 64 blocos.
+- **Diário e radar:** sem aviso no chat do jogador do JNPC; registro `triumphant_return` (lugar ou item, o que usou, quem viu, quantos aldeões), trechos `event.triumphant_return.*` no `jnpc_journal` e uma linha no log do radar.
+- **Config (área `events`):** `triumphant_return_enabled`, `_chance` (0.5), `_cooldown_hours` (2), `_min_items` (32), `_min_stacks` (4), `_max_rockets` (6), `_pause_seconds` (4), `_witness_distance` (64), `_villager_radius` (16).
+- **Debug:** `/ish debug event 9 <jogador>` força na próxima chegada ao vivo (pula chance, cooldown e as condições de boa exploração; ainda exige alguém perto); usado de novo, mostra o último resultado ou o motivo.
+
+#### Plano do evento 9 (um commit por etapa; confirmado em 2026-12-11)
+
+1. Registro das decisões (este texto).
+2. Config `events.triumphant_return_*`, a tag `jnpc_celebrating_villagers` e os sinais comuns (chifre e foguete) tirados do `SosAlerts` para `event/EventSignals.java`.
+3. Quando acontece: chegada ao vivo, boa exploração (expedição e trabalho longe), testemunha, ligado, 1 por sessão, cooldown e chance.
+4. A comemoração: comportamento novo (pausa, olhar, saltos agachando, chifre, foguetes, fala) e os aldeões.
+5. Registro `triumphant_return`, fala, trechos do Diário e linha do radar.
+6. `/ish debug event 9 <jogador>` e `DEBUG_TOOLS.md`.
+7. Testes e fechamento.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.
