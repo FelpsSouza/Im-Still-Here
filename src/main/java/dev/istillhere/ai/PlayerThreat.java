@@ -44,6 +44,8 @@ public final class PlayerThreat {
 		if (attacker == jnpc || attacker instanceof JnpcPlayer || attacker.isSpectator() || !attacker.isAlive()) {
 			return; // outro JNPC (golpe perdido) ou alguém que não está no jogo de verdade
 		}
+		// Fase 6, evento 10: quem ataca o JNPC não é mais cumprimentado por ele nesta sessão.
+		dev.istillhere.event.Greeting.markHostile(jnpc, attacker.getUUID());
 		double chance = FarCombat.winChanceAgainstPlayer(jnpc, attacker);
 		double minimum = IStillHereConfig.COMBAT_PLAYER_MIN_WIN_CHANCE.get();
 		if (chance >= minimum) {

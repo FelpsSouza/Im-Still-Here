@@ -136,6 +136,22 @@ public record JnpcEventState(long session, int eventsThisSession, Map<String, In
 	}
 
 	/**
+	 * Cópia com só um cooldown trocado, sem contar nada na sessão. Usado pela Saudação (evento 10) para o
+	 * cooldown por jogador: a chave é "greeting@" + o UUID do jogador saudado (ver Greeting.pairKey). Fica no
+	 * mesmo mapa dos outros cooldowns, então o /ish debug cooldowns clear também o apaga.
+	 *
+	 * @param key     a chave do cooldown
+	 * @param readyAt quando pode acontecer de novo (relógio do mundo)
+	 * @return a cópia
+	 */
+	public JnpcEventState withReadyAt(String key, long readyAt) {
+		Map<String, Long> ready = new HashMap<>(this.readyAt);
+		ready.put(key, readyAt);
+		return new JnpcEventState(this.session, this.eventsThisSession, this.countsThisSession, Map.copyOf(ready), this.farDamageReduction,
+				this.records);
+	}
+
+	/**
 	 * Cópia com outro bônus de lutas longe.
 	 *
 	 * @param reduction a fração nova (0 a 1)
@@ -143,6 +159,32 @@ public record JnpcEventState(long session, int eventsThisSession, Map<String, In
 	 */
 	public JnpcEventState withFarDamageReduction(double reduction) {
 		return new JnpcEventState(this.session, this.eventsThisSession, this.countsThisSession, this.readyAt, reduction, this.records);
+	}
+
+	/**
+	 * Cópia com um registro trocado pelo novo: o primeiro registro antigo do mesmo evento cujo detalhe começa
+	 * com {@code detailPrefix} sai, e o novo entra no lugar dele (na mesma posição, para a ordem do Diário
+	 * continuar a do primeiro encontro). Sem registro antigo, é um {@link #withRecord} comum.
+	 *
+	 * <p>Por que existe: a Saudação (evento 10) guarda UM registro por jogador por sessão, com as contagens
+	 * dentro do detalhe. Um registro por saudação encheria a lista ({@link #MAX_RECORDS}) e empurraria para
+	 * fora os registros dos outros eventos.
+	 *
+	 * @param record       o registro novo
+	 * @param detailPrefix o começo do detalhe que identifica o registro antigo (ex.: o UUID do jogador + "|")
+	 * @return a cópia
+	 */
+	public JnpcEventState withRecordMerged(EventRecord record, String detailPrefix) {
+		List<EventRecord> list = new ArrayList<>(this.records);
+		for (int i = 0; i < list.size(); i++) {
+			EventRecord old = list.get(i);
+			if (old.event().equals(record.event()) && old.detail().startsWith(detailPrefix)) {
+				list.set(i, record);
+				return new JnpcEventState(this.session, this.eventsThisSession, this.countsThisSession, this.readyAt, this.farDamageReduction,
+						List.copyOf(list));
+			}
+		}
+		return this.withRecord(record);
 	}
 
 	/**

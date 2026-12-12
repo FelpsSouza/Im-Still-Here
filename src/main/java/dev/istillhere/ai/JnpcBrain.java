@@ -89,6 +89,18 @@ public class JnpcBrain {
 	 */
 	private boolean arrivedHome;
 
+	/**
+	 * Fase 6, evento 10 (Saudação): o gesto em andamento (aceno ou encarada), rodando POR CIMA do comportamento
+	 * atual, como o combate; {@code null} = nenhum. Ver GreetBehavior.
+	 */
+	private @Nullable GreetBehavior greeting;
+
+	/**
+	 * Fase 6, evento 10: o que o JNPC lembra da Saudação nesta aparição no mundo (quem está perto, a quem já
+	 * respondeu). Nasce vazia com o cérebro, ou seja, a cada aparição do JNPC.
+	 */
+	private final dev.istillhere.event.Greeting.Memory greetingMemory = new dev.istillhere.event.Greeting.Memory();
+
 	/** Fase 6, evento 9: o último {@link #chooseTask} encerrou uma expedição (ExpeditionBehavior.finishReturn). */
 	private boolean lastResumeEndedExpedition;
 
@@ -390,6 +402,48 @@ public class JnpcBrain {
 		this.navigator().stop();
 		this.behavior = celebration;
 		IStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getPlainTextName());
+	}
+
+	/**
+	 * Começa um gesto da Saudação (Fase 6, evento 10; chamado pela Greeting). O comportamento atual NÃO é
+	 * trocado: ele só deixa de rodar enquanto o gesto dura e continua de onde estava no fim.
+	 *
+	 * @param gesture o gesto
+	 */
+	public void startGreeting(GreetBehavior gesture) {
+		if (this.greeting != null) {
+			this.greeting.cancel(this.jnpc); // uma encarada que vira resposta: o gesto novo assume
+		}
+		this.stopBreaking();
+		this.navigator().stop();
+		this.greeting = gesture;
+	}
+
+	/**
+	 * Diz se um gesto da Saudação está em andamento.
+	 *
+	 * @return {@code true} se está cumprimentando ou encarando
+	 */
+	public boolean isGreeting() {
+		return this.greeting != null;
+	}
+
+	/**
+	 * Diz se o gesto em andamento é só a encarada no jogador agachado (ela pode virar uma resposta).
+	 *
+	 * @return {@code true} se está encarando
+	 */
+	public boolean isStaring() {
+		return this.greeting != null && this.greeting.isStare();
+	}
+
+	/**
+	 * A memória da Saudação nesta aparição (lida e mudada pela Greeting).
+	 *
+	 * @return a memória
+	 */
+	public dev.istillhere.event.Greeting.Memory greetingMemory() {
+		return this.greetingMemory;
 	}
 
 	/**
@@ -901,7 +955,7 @@ public class JnpcBrain {
 	 * @return {@code true} se há um comportamento em execução ou uma luta
 	 */
 	public boolean isActive() {
-		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking;
+		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking || this.greeting != null;
 	}
 
 	/**
@@ -939,6 +993,16 @@ public class JnpcBrain {
 			this.spiral.abort("luta, poção ou fuga");
 			this.bridge.stop("luta, poção ou fuga");
 			this.bridge.releaseCrouch(); // também no meio da desmontagem (BridgeCleanupBehavior)
+			// Fase 6, evento 10: a luta interrompe a saudação (levanta, abaixa o escudo, sem fala).
+			if (this.greeting != null) {
+				this.greeting.cancel(this.jnpc);
+				this.greeting = null;
+			}
+		} else if (this.greeting != null) {
+			// Fase 6, evento 10: o gesto da Saudação ocupa o tick; o comportamento espera, parado onde estava.
+			if (!this.greeting.tick(this)) {
+				this.greeting = null;
+			}
 		} else if (this.debugBreaking) {
 			this.tickDebugBreak();
 		} else if (this.behavior != null) {
@@ -1036,6 +1100,9 @@ public class JnpcBrain {
 	 */
 	public String describe() {
 		String task = this.behavior != null ? this.behavior.describe() : "parado";
+		if (this.greeting != null) {
+			task = this.greeting.describe(this.jnpc) + " (" + task + ")";
+		}
 		String fight = this.raiders.describe() != null ? this.raiders.describe() : this.combat.describe();
 		String doing = fight != null ? fight + " (" + task + ")" : task;
 		String fullBag = this.isFullBagMode() ? ", sem onde guardar a bolsa há " + (long) this.fullBagMinutes() + " min" : "";

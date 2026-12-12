@@ -433,6 +433,10 @@ public final class JnpcManager {
 		processStarvationLeaves(server);
 		processDeaths(server);
 		processFullBagLeaves(server);
+		// Fase 6, evento 10: a Saudação (agachos dos jogadores a cada tick; aproximação 1 vez por segundo).
+		if (!serverStopping) {
+			dev.istillhere.event.Greeting.tick(server);
+		}
 		if (server.getTickCount() % ARRIVAL_CHECK_INTERVAL_TICKS == 0) {
 			checkArrivals(server);
 		}

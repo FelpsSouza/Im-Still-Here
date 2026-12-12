@@ -22,12 +22,16 @@
  *    qual trovoada já foi sorteada? e a janela gravada, que fica definitiva no cálculo;
  *  - a permissão da Ajuda do golem (evento 8) de cada JNPC na sessão longe atual (GolemGate): decidida na
  *    saída para longe, com a vila perto do trabalho, pelo mesmo motivo do acampamento.
+ *  - a Saudação (evento 10): quando cada jogador real pode ser saudado de novo por QUALQUER JNPC
+ *    (greeting_ready_at). O cooldown do par JNPC-jogador fica na ficha de eventos do JNPC, com a chave
+ *    "greeting@" + o UUID do jogador.
  *
  * SAVED DATA (lembrete; ver JnpcSavedData): dados do mundo que não pertencem a bloco nem entidade. O jogo
  * só grava se o objeto estiver "sujo" (setDirty), por isso todo método que muda algo chama setDirty().
  *
  * CONEXÕES: lida e mudada pela EventRules (regras comuns), pela SosEvents (Pedido de Socorro) e pela
- * CampEvent (Acampamento), pela MishapEvents (Contratempos) e pela GolemHelpEvent (Ajuda do golem).
+ * CampEvent (Acampamento), pela MishapEvents (Contratempos), pela GolemHelpEvent (Ajuda do golem) e pela
+ * Greeting (Saudação).
  */
 package dev.istillhere.data;
 
@@ -76,7 +80,9 @@ public class EventSavedData extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StormGate.CODEC).lenientOptionalFieldOf("storms", Map.of())
 					.forGetter(data -> Map.copyOf(data.storms)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, GolemGate.CODEC).lenientOptionalFieldOf("golems", Map.of())
-					.forGetter(data -> Map.copyOf(data.golems))
+					.forGetter(data -> Map.copyOf(data.golems)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("greeting_ready_at", Map.of())
+					.forGetter(data -> Map.copyOf(data.greetingReadyAt))
 	).apply(instance, EventSavedData::new));
 
 	/** Tipo do saved data: o id {@code i_still_here:events} vira o arquivo {@code world/data/i_still_here/events.dat}. */
@@ -110,6 +116,12 @@ public class EventSavedData extends SavedData {
 	/** Permissão da Ajuda do golem (evento 8) da sessão longe de cada JNPC, por UUID do jogador. */
 	private final Map<UUID, GolemGate> golems = new HashMap<>();
 
+	/**
+	 * Saudação (evento 10): quando cada jogador real pode ser saudado de novo por QUALQUER JNPC (relógio do
+	 * mundo; events.greeting_any_jnpc_cooldown_minutes), por UUID do jogador saudado.
+	 */
+	private final Map<UUID, Long> greetingReadyAt = new HashMap<>();
+
 	/** Cria os dados vazios (mundo novo ou sem o arquivo ainda). */
 	public EventSavedData() {
 	}
@@ -126,10 +138,11 @@ public class EventSavedData extends SavedData {
 	 * @param camps          as permissões do acampamento lidas
 	 * @param storms         as tempestades lidas
 	 * @param golems         as permissões da Ajuda do golem lidas
+	 * @param greetingReadyAt os cooldowns da Saudação por jogador saudado lidos
 	 */
 	private EventSavedData(Map<UUID, JnpcEventState> jnpcs, List<SosEvent> sos, Map<UUID, Long> helperReadyAt,
 			Map<UUID, Integer> pendingRewards, Map<UUID, SosEvent.Kit> alertKits, Map<UUID, SosEvent.Restore> returning,
-			Map<UUID, CampGate> camps, Map<UUID, StormGate> storms, Map<UUID, GolemGate> golems) {
+			Map<UUID, CampGate> camps, Map<UUID, StormGate> storms, Map<UUID, GolemGate> golems, Map<UUID, Long> greetingReadyAt) {
 		this.jnpcs.putAll(jnpcs);
 		this.sos.addAll(sos);
 		this.helperReadyAt.putAll(helperReadyAt);
@@ -139,6 +152,7 @@ public class EventSavedData extends SavedData {
 		this.camps.putAll(camps);
 		this.storms.putAll(storms);
 		this.golems.putAll(golems);
+		this.greetingReadyAt.putAll(greetingReadyAt);
 	}
 
 	/**
@@ -181,14 +195,36 @@ public class EventSavedData extends SavedData {
 	 * @return quantos cooldowns foram apagados
 	 */
 	public int clearCooldowns() {
-		int cleared = this.helperReadyAt.size();
+		int cleared = this.helperReadyAt.size() + this.greetingReadyAt.size();
 		for (Map.Entry<UUID, JnpcEventState> entry : this.jnpcs.entrySet()) {
 			cleared += entry.getValue().readyAt().size();
 			entry.setValue(entry.getValue().withoutCooldowns());
 		}
 		this.helperReadyAt.clear();
+		this.greetingReadyAt.clear();
 		this.setDirty();
 		return cleared;
+	}
+
+	/**
+	 * Saudação (evento 10): quando um jogador pode ser saudado de novo por qualquer JNPC.
+	 *
+	 * @param player o UUID do jogador real
+	 * @return o relógio do mundo (0 = já pode)
+	 */
+	public long greetingReadyAt(UUID player) {
+		return this.greetingReadyAt.getOrDefault(player, 0L);
+	}
+
+	/**
+	 * Saudação (evento 10): grava quando um jogador pode ser saudado de novo por qualquer JNPC.
+	 *
+	 * @param player  o UUID do jogador real
+	 * @param readyAt o relógio do mundo
+	 */
+	public void setGreetingReadyAt(UUID player, long readyAt) {
+		this.greetingReadyAt.put(player, readyAt);
+		this.setDirty();
 	}
 
 	/** @return os pedidos de socorro em andamento, só para leitura (para mudar, use addSos/removeSos) */
