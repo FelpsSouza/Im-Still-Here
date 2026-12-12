@@ -96,8 +96,8 @@ public class JnpcBrain {
 	private @Nullable GreetBehavior greeting;
 
 	/**
-	 * Fase 6, evento 10: o que o JNPC lembra da Saudação nesta aparição no mundo (quem está perto, a quem já
-	 * respondeu). Nasce vazia com o cérebro, ou seja, a cada aparição do JNPC.
+	 * Fase 6, evento 10: o que o JNPC lembra da Saudação nesta aparição no mundo (quem está perto e as
+	 * "bandeiras": quem ele já cumprimentou ou a quem respondeu). Nasce vazia com o cérebro, ou seja, a cada aparição do JNPC.
 	 */
 	private final dev.istillhere.event.Greeting.Memory greetingMemory = new dev.istillhere.event.Greeting.Memory();
 

@@ -10,14 +10,21 @@
  *     blocos; quem já estava parado perto não conta de novo) e o JNPC o enxerga. Valem a chance (40%), o
  *     cooldown do par JNPC-jogador (20 min), o cooldown de QUALQUER JNPC para aquele jogador (1 min) e o
  *     limite de 10 por sessão. FORA do teto de eventos por sessão (EventRules.canStartOutsideCap).
+ *     Também vale A BANDEIRA (abaixo): com ela levantada para esse jogador, o JNPC não o cumprimenta.
  *  2. ENCARAR: o jogador está AGACHADO (não é cumprimentado) e olha na direção do JNPC (o JNPC está num cone
  *     de 60° do olhar dele, sem parede no meio): o JNPC o encara por events.greeting_stare_seconds (5 s).
  *     Não gasta cooldown, limite nem vai ao Diário; no máximo 1 a cada greeting_stare_cooldown_minutes.
  *  3. O JOGADOR CUMPRIMENTA PRIMEIRO: agacha e levanta events.greeting_reply_crouches vezes (3) em até
  *     greeting_reply_window_seconds (2 s). O JNPC que ele está olhando (o mais alinhado com o olhar, a até 8
- *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. O único freio
- *     (pedido do usuário) é 1 resposta por jogador POR APARIÇÃO do JNPC (Memory.replied, que nasce vazia
- *     com cada JnpcBrain: no logout, na volta do estado de dados e depois de um reinício).
+ *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. O único freio é
+ *     A BANDEIRA (abaixo).
+ *
+ * A BANDEIRA (pedido do usuário no teste, 2026-12-12: "senão vira spam e atrapalha o JNPC"): cada JNPC tem,
+ * por jogador, uma "bandeira de cumprimento". Quando ele entra no mundo, todas estão ABAIXADAS: ele pode
+ * cumprimentar o jogador (caso 1) ou responder ao cumprimento dele (caso 3). Feita UMA das duas, a bandeira
+ * daquele jogador LEVANTA e o JNPC não cumprimenta nem responde mais a esse jogador. Ela só ABAIXA quando o
+ * JNPC vira dados e volta ao mundo (Memory.greeted, que nasce vazia com cada JnpcBrain: no logout, na
+ * volta do estado de dados e depois de um reinício). A encarada (caso 2) não mexe na bandeira.
  *
  * QUEM NÃO É CUMPRIMENTADO PELO JNPC (caso 1): espectador, invisível, outro JNPC, quem atacou este JNPC na
  * sessão (markHostile, avisado pelo PlayerThreat) e o jogador que o JNPC está seguindo.
@@ -127,15 +134,18 @@ public final class Greeting {
 
 	/**
 	 * O que o JNPC lembra da Saudação durante UMA aparição no mundo. Fica dentro do JnpcBrain, que nasce com
-	 * cada aparição: por isso "1 resposta por aparição" é só uma lista que começa vazia.
+	 * cada aparição: por isso "a bandeira abaixa quando o JNPC volta ao mundo" é só uma lista que começa vazia.
 	 */
 	public static final class Memory {
 
 		/** Os jogadores reais que estavam no raio na última conferência (para notar quem ENTRA). */
 		private Set<UUID> nearby = new HashSet<>();
 
-		/** Os jogadores que já tiveram o cumprimento respondido nesta aparição. */
-		private final Set<UUID> replied = new HashSet<>();
+		/**
+		 * As bandeiras levantadas: os jogadores que o JNPC já cumprimentou OU a quem já respondeu nesta
+		 * aparição (ver "A BANDEIRA" no cabeçalho).
+		 */
+		private final Set<UUID> greeted = new HashSet<>();
 
 		/** Quando o JNPC pode encarar cada jogador agachado de novo (relógio do mundo). */
 		private final Map<UUID, Long> stareReadyAt = new HashMap<>();
@@ -285,6 +295,10 @@ public final class Greeting {
 	 */
 	private static boolean tryGreet(MinecraftServer server, JnpcPlayer jnpc, JnpcBrain brain, ServerPlayer player, long now) {
 		boolean forced = FORCED.contains(jnpc.getUUID());
+		// A bandeira: já cumprimentou ou respondeu a este jogador nesta aparição (o forçado passa por cima).
+		if (!forced && brain.greetingMemory().greeted.contains(player.getUUID())) {
+			return false;
+		}
 		String refused = refusedTarget(jnpc, brain, player);
 		if (refused != null) {
 			if (forced) {
@@ -308,6 +322,7 @@ public final class Greeting {
 			}
 		}
 		FORCED.remove(jnpc.getUUID());
+		brain.greetingMemory().greeted.add(player.getUUID()); // levanta a bandeira
 		boolean again = metThisSession(server, record.get(), player.getUUID());
 		// ORDEM: o limite da sessão e os cooldowns são marcados AGORA, no começo do gesto (como nos outros
 		// eventos): se uma luta interromper o aceno, a saudação já contou e não recomeça no segundo seguinte.
@@ -369,8 +384,8 @@ public final class Greeting {
 			return; // agachou sem olhar para nenhum JNPC: não era com ele
 		}
 		JnpcBrain brain = best.brain();
-		if (brain.greetingMemory().replied.contains(player.getUUID())) {
-			result(best, "reply refused to " + player.getPlainTextName() + " (already replied in this appearance)");
+		if (brain.greetingMemory().greeted.contains(player.getUUID())) {
+			result(best, "reply refused to " + player.getPlainTextName() + " (flag raised: already greeted in this appearance)");
 			return;
 		}
 		// Uma encarada em andamento vira a resposta (o jogador agachado que encara e cumprimenta).
@@ -386,7 +401,7 @@ public final class Greeting {
 		if (record.isEmpty()) {
 			return;
 		}
-		brain.greetingMemory().replied.add(player.getUUID());
+		brain.greetingMemory().greeted.add(player.getUUID()); // levanta a bandeira
 		long now = server.overworld().getGameTime();
 		// Decisão do Claude (a confirmar): a resposta também começa o cooldown da iniciativa para este
 		// jogador, para o JNPC não cumprimentá-lo de novo logo depois de responder.
