@@ -1,6 +1,6 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, e 8, Ajuda do golem, concluídos em 2026-12-11; próximo: evento 9, Retorno triunfal), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, 8, Ajuda do golem, e 9, Retorno triunfal, concluídos em 2026-12-11; próximo: evento 10, Saudação), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
@@ -22,7 +22,7 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 | 6 | Achado de exploração | `exploration_find` | Longe | Baixa | ✅ (2026-12-11) |
 | 7 | Escavação | `excavation` | Longe | Baixa | ✅ (2026-12-11) |
 | 8 | Ajuda do golem | `golem_help` | Longe | Baixa | ✅ (2026-12-11) |
-| 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ⬜ |
+| 9 | Retorno triunfal | `triumphant_return` | Ao vivo, na base | Baixa | ✅ |
 | 10 | Saudação | `greeting` | Ao vivo | Muito baixa | ⬜ |
 
 **Para "Atualizações futuras" (decisão de 2026-12-09):** Encontro entre JNPCs (antes, uma análise de desempenho decide se é viável), Presença na base (o JNPC continua como está hoje), Presente de aldeão, Tarde de pesca, Lua cheia, Mercador ambulante e Companheiro (descrições no `DESIGN.md`). **Em 2026-12-10:** versões no mundo (visíveis) da tempestade, da escavação, da ajuda do golem e do acampamento, também para depois da Fase 6 (`DESIGN.md`, "Versões no mundo dos eventos longe"); nesta fase esses eventos ficam só longe.
@@ -202,6 +202,69 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 6. `/ish debug event 3 <jogador>` completo.
 7. Testes e fechamento.
 
+#### Fechamento do evento 9 (2026-12-11)
+
+**Feito** (commits do branch `neoforge-fase6`, de `8596295` a este fechamento):
+- config `events.triumphant_return_*` e a tag `i_still_here:jnpc_celebrating_villagers`;
+- regras comuns fora do teto (`EventRules.canStartOutsideCap` e `markStartedOutsideCap`);
+- sinais comuns de chifre e foguete (`EventSignals`, agora usados também pelo `SosAlerts`);
+- chegada ao vivo:
+  - a pé, pelo `ReturnHomeBehavior`;
+  - no fim da viagem, pelo `JnpcManager.checkArrivals`;
+  - em ambos os casos, avaliada no `JnpcBrain.resumeAt`, depois da escolha da tarefa;
+- boa exploração, testemunha, chance, 1 por sessão e cooldown (`TriumphantReturn`);
+- a comemoração (`CelebrateBehavior`), com os aldeões;
+- o registro do Diário, as falas, os trechos e a linha do radar;
+- `/ish debug event 9 <jogador>`;
+- `/ish debug cooldowns clear`, pedido do usuário nos testes;
+- duas correções achadas no teste (abaixo).
+
+**Decisões novas durante o desenvolvimento e os testes:**
+- **Pilhas da bolsa:** a regra das 4 pilhas olha a bolsa em qualquer chegada ao vivo de uma viagem para casa. Isso inclui itens de trabalho ao vivo longe da base, não só do trabalho longe (como dados).
+- **Expedição reconhecida pelo log:** ela vale mesmo que o fim tenha sido registrado antes da chegada. O caso é o jogador que encontra o JNPC no caminho, com o JNPC andando o resto. Vale se o log acabou em casa, na sessão atual, e ainda não foi avaliado. Cada volta de expedição é avaliada uma vez só.
+- **Ordem das condições:** sem testemunha, nada é avaliado. A volta pode ser avaliada numa chegada seguinte com alguém perto.
+- **Diário:** o trecho tem três partes:
+  - a chegada (lugar ou item, e quem viu);
+  - o sinal (chifre e foguetes, só o chifre, só foguetes, ou nada);
+  - os aldeões, quando houve.
+
+  `{witnesses}` junta os nomes com "e" ou diz "ninguém", em frases sem concordância verbal.
+- **`/ish debug cooldowns clear`:** zera os cooldowns de todos os eventos de todos os JNPCs e o de ajudante do Pedido de Socorro. Não mexe na contagem da sessão, nos registros nem nas permissões já decididas de uma sessão longe.
+
+**Correções achadas no teste:**
+1. **Trabalho longe contado como "0 itens".** Com a conta longe feita com o próprio JNPC (fim previsto da sessão, jogador chegando perto, reinício), o `ExpeditionBag.onBlockDrops` pegava os drops por fora da conta. Os itens chegavam à bolsa, mas o log, o registro da expedição, o Diário e o radar contavam 0. Por isso o Retorno triunfal recusava a expedição. Agora os tratadores da bolsa não agem durante a conta longe (`FarEvents.isSimulating`). Resolve também os achados dos eventos 3 e 7.
+2. **Chegada a pé depois do encontro no caminho:** a expedição não era reconhecida (ver "Expedição reconhecida pelo log").
+3. Também as chaves do Diário da Ajuda do golem que faltavam na lista de chaves conhecidas (aviso "Unknown journal text key" na partida do servidor desde o evento 8).
+
+**Testado no jogo (2026-12-11, mundo natural, base com aldeões, Watcher no criativo como testemunha):**
+- **Pilhas sem forçar:** 256 pedregulhos, chegada a pé no fim de uma viagem encontrada no caminho. Teve chifre, 3 aldeões e 3 foguetes deles.
+- **Recusas:**
+  - bolsa vazia ("not good enough");
+  - segunda chegada na mesma sessão;
+  - cooldown de 2 h numa sessão nova;
+  - ninguém a até 64 blocos (o usuário estava andando pelo mundo).
+- **Forçado:**
+  - com 1 foguete: chifre e o foguete gasto;
+  - com 8 foguetes: 6 soltos e 2 sobraram (o teto).
+- **Diário:** as três partes do trecho, com "Watcher olhando".
+- **Expedição de verdade** (ruínas de trilha, com o relógio adiantado):
+  - 616 + 35 itens contados (depois da correção);
+  - encontrada no caminho, andou o resto;
+  - comemorou: "expedition minecraft:trail_ruins x653", chifre, 5 foguetes (o Pedido de Socorro do caminho gastou 1), 3 aldeões.
+- **Extra:** Pedido de Socorro situação A vencido com o Watcher, com o nome do ajudante no Diário.
+
+**Não testados:**
+- aparecer direto na base no fim da viagem com alguém perto (`checkArrivals`): em todos os testes o JNPC foi encontrado no caminho;
+- expedição às terras desconhecidas;
+- expedição boa só por outro evento nela;
+- interrupção da comemoração por ataque;
+- mercador ambulante e aldeões de mods pela tag;
+- trabalho longe ao vivo longe da base (só as pilhas por `bagitem`);
+- reinício do servidor entre a volta e a chegada (a marca de avaliação fica só na memória);
+- visual dos saltos agachando e dos aldeões olhando: fica com o usuário.
+
+**Achado em aberto:** na primeira rodada de testes, 4 foguetes dados ao Bob antes de ele sair não estavam no JNPC ao chegar. Não se repetiu em 3 tentativas (logout perto, logout longe com viagem imediata, viagem pelo teleporte). Nenhum código do mod gasta foguetes fora do Pedido de Socorro, que não rodou naquela hora. Fica para observar.
+
 #### Fechamento do evento 3 (2026-12-10)
 
 **Feito** (commits do branch `neoforge-fase6`, de `cb64a4d` a este fechamento): loot table `events/treasure_map` e a medição (`/ish debug event 3`); baús da expedição sorteados a partir do lugar, leitura do X no mapa, memória dos tesouros (`TreasureMapMemory`, attachment `treasure_maps`) e descarte do repetido; o complemento (`TreasureMaps.rollComplement`, tag `jnpc_treasure_map_places`, config `events.treasure_map_*`); aviso `treasure_map_notice`, registro e trechos `event.treasure_map.chest`/`.found`; `/ish debug event 3 <jogador>` (na hora com o JNPC no mundo; na próxima conta longe de expedição com ele longe).
@@ -218,7 +281,7 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 **Não testados:** ruína do oceano (a do mundo de teste não tinha peças montadas: o `locate` a aponta, mas o predicado de estrutura não acha nada); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido no NBT do livro); o limite de 1 por sessão sozinho (o cooldown de 6 h bloqueou antes).
 
 **Achados fora do evento (para avaliar depois):**
-- O log "Far work of ...: N block(s) -> 0 item(s)" contou 0 itens para 221 minérios de uma expedição, mas a bolsa chegou com eles (313 itens no login). É só a contagem do log (os drops entram pelo evento de drops, fora da conta do resumo); conferir em outra hora.
+- (**Corrigido no evento 9**, 2026-12-11: o tratador da bolsa pegava os drops por fora da conta quando ela roda com o próprio JNPC.) O log "Far work of ...: N block(s) -> 0 item(s)" contou 0 itens para 221 minérios de uma expedição, mas a bolsa chegou com eles (313 itens no login). É só a contagem do log (os drops entram pelo evento de drops, fora da conta do resumo); conferir em outra hora.
 - O JNPC comeu uma batata venenosa trazida do baú de suprimentos do naufrágio ("ate Poisonous Potato"): a escolha da comida não evita comida que faz mal.
 - Sem nenhum jogador online, o servidor se pausa (`pause-when-empty-seconds=60` no `server.properties`) e a viagem do JNPC para; nos testes, o Watcher (espectador) mantém o servidor rodando.
 
@@ -430,7 +493,7 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados:** pirâmide do deserto e ruínas do oceano; mundo sem o Lootr (bloco suspeito do jogo, leitura pelo NBT); o corte do número de blocos pelo pincel com mais de 1 bloco pedido; bolsa cheia sem Baú de Expedição; escavação em outras tarefas longe (coletar, caçar, patrulhar); teto de eventos já cheio; pincel de mod pela tag `c:tools/brush`; pincel na mão secundária.
 
-**Achado fora do evento (já conhecido do evento 3):** quando a sessão longe termina pelo fim previsto, o log "Far work of ...: N block(s) -> 0 item(s)" e a linha do radar "0 item(ns) na bolsa" contam zero, mas os itens chegam na bolsa (só a contagem). Também apareceu um erro de um mod de terceiros dentro do `BreakSpeed` no trabalho longe (o jogador falso sem conexão), já capturado pelo mod.
+**Achado fora do evento (já conhecido do evento 3; corrigido no evento 9):** quando a sessão longe termina pelo fim previsto, o log "Far work of ...: N block(s) -> 0 item(s)" e a linha do radar "0 item(ns) na bolsa" contam zero, mas os itens chegam na bolsa (só a contagem). Também apareceu um erro de um mod de terceiros dentro do `BreakSpeed` no trabalho longe (o jogador falso sem conexão), já capturado pelo mod.
 
 ### Evento 8: Ajuda do golem (decisões do usuário, 2026-12-11)
 

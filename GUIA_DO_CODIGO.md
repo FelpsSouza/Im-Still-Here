@@ -72,6 +72,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/i_still_here/tags/item/jnpc_brushes.json` | **Pincéis da Escavação** (evento 7): o pincel do jogo e a tag comum `c:tools/brush` (pincéis de mods). |
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_storm_sheltered.json` | **Lugares subterrâneos sem tempestade** (evento 5): minas abandonadas, cidade antiga, fortaleza e câmaras de provação. |
 | `resources/data/i_still_here/tags/worldgen/structure/jnpc_golem_villages.json` | **Vilas com golem** (evento 8): estruturas que contam como vila para a Ajuda do golem; padrão `#minecraft:village` (some vilas de mods aqui). |
+| `resources/data/i_still_here/tags/entity_type/jnpc_celebrating_villagers.json` | **Aldeões que comemoram** (evento 9): mobs que comemoram junto com o JNPC no Retorno triunfal; padrão aldeão e mercador ambulante (aldeões de mods pelo datapack) |
 | `resources/data/i_still_here/loot_table/events/sos_reward.json` | **Recompensa do ajudante** do Pedido de Socorro (tipo `gift`): pão e esmeraldas, com a sorte do ajudante. O XP vem da config (`events.sos_reward_levels`). |
 | `resources/data/i_still_here/tags/item/jnpc_no_square_replant.json` | Mudas que **nunca são plantadas em 2x2** (padrão: muda de pinheiro, porque o pinheiro gigante espalha podzol). |
 | `resources/data/i_still_here/tags/item/jnpc_pillar_blocks.json` | Itens que o JNPC pode usar para montar a **torre de blocos** (terra, pedregulho, pedregulho de ardósia, netherrack, pedra-negra, pedra do End e, desde a Fase 5, `#minecraft:planks`, pedra, deepslate, andesito, diorito e granito). Saem da bolsa e, se ela não tiver, do inventário; cada um volta para onde saiu. Exemplo de datapack para somar blocos no `README.md`. |
@@ -187,6 +188,7 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `ai/DepositBehavior.java` | O JNPC anda até o Baú de Expedição, guarda a bolsa e volta ao que fazia. Baú cheio, quebrado ou recusado → guarda em **baús temporários** ao lado (`OverflowChests.placeTemporary`); sem solução → próxima linha (ou modo bolsa cheia na patrulha). Baú na mesma dimensão a mais de `gather.chest_max_distance`: **viagem de depósito** (Fase 4): anda um pouco na direção dele, guarda com o clique normal e some pelo tempo de ida e volta. |
 | `ai/TreeReplantBehavior.java` | Depois de cortar uma árvore na patrulha: quebra as folhas soltas que alcança (enxada ou mão; pela torre se estiverem altas) para ganhar mudas e replanta com a muda da espécie de folha mais quebrada no lugar do tronco. Sem muda, não replanta; árvore 2x2 com menos de 4 mudas vira uma reserva (`PendingReplant`). Depois volta à patrulha. |
 | `ai/ReturnHomeBehavior.java` | Volta para casa: a pé se a base está perto; senão some longe dos jogadores e pede a viagem ao gerente. No fim de uma viagem encontrada no caminho (Fase 4), vai a pé até a base enquanto alguém o vê. |
+| `ai/CelebrateBehavior.java` | **A comemoração do Retorno triunfal** (evento 9): ~4 s parado olhando para quem viu, 3 saltos agachando no ar, chifre, até 6 foguetes em sequência rápida e a fala; os aldeões da tag `jnpc_celebrating_villagers` a até 16 blocos saltam, fazem o som e as partículas de comemoração e podem soltar um foguete cosmético (como na raid vencida). No fim devolve o comportamento escolhido na chegada (`JnpcBrain.endCelebration`) |
 | `ai/ExpeditionBehavior.java` | A linha "expedição": escolhe o lugar (o mais perto da base, ou o sorteado das terras desconhecidas), pede a viagem ao gerente, volta para casa quando o trabalho acaba e encerra a expedição na chegada (com o depósito da bolsa). |
 | `ai/FarCatchUp.java` | A colheita e as árvores que a patrulha teria feito longe, aplicadas **de verdade** quando o JNPC volta ao mundo, em ritmo acelerado e sem o JNPC andar: plantas a `far.blocks_per_tick` por tick, árvores de `far.trees_per_tick` em `far.trees_per_tick` (cada bloco vai para a bolsa como se o jogador o quebrasse), e árvores com mais de `far.big_tree_blocks` blocos somem aos poucos (`far.big_tree_blocks_per_tick`), contra lag. |
 | `ai/HomePoint.java` | A base: ponto de respawn (cama, âncora) ou spawn do mundo. |
@@ -239,6 +241,8 @@ Comece a leitura por `IStillHere.java` (liga tudo), depois `jnpc/JnpcManager.jav
 | `event/ExcavationEvent.java` | **A Escavação** (evento 7): `tryExcavate`, chamado pelo `FarClock.catchUp` logo depois do Achado: regras comuns, chance pelas horas de trabalho com a semente da sessão longe, pincel, estruturas com blocos suspeitos no raio (`ExplorationFind.knownStructures`, a da própria expedição inclusive), de 1 a 3 blocos cortados pelo que o pincel aguenta, um sorteio de arqueologia por bloco (`rollBlock`, com os mesmos dados do jogo), cada item para a bolsa (`FarWork.putInBag`), desgaste só pelos itens entregues, registro e linha do radar (`announce`). Também o modo forçado do `/ish debug event 7`. |
 | `event/ExcavationBrush.java` | **O pincel da Escavação**: acha o de mais durabilidade livre no inventário principal ou na mão secundária (`find`, tag `jnpc_brushes`), diz quantos blocos ele aguenta sem passar do piso `gather.min_tool_durability` (`maxBlocks`) e gasta o pincel real (`wear`, 1 ponto por bloco mais o extra de 15% pelo `ExtraWear`), sem nunca quebrá-lo. |
 | `event/GolemHelpEvent.java` | **A Ajuda do golem** (evento 8): `rememberGate` (chamado pelo `FarClock.predictEnd`, antes da conta: permissão e vila, com `isVillage` nas tarefas na base); o `Planner` usado dentro do `FarClock.simulate` (10% por luta no ponto de trabalho, fora da viagem e de dragões; na primeira, dano × 0,5; morte na luta desfaz); `onApplied` (cooldown, registro `golem_help`, linha do radar); `force` do `/ish debug event 8`. |
+| `event/TriumphantReturn.java` | **O Retorno triunfal** (evento 9): `onArrivedHome`, chamado pelo `JnpcBrain.resumeAt` numa chegada ao vivo à base. Confere a testemunha a até 64 blocos, a boa exploração (`expeditionHaul`, pelo log da expedição: 32 itens, outro evento ou terras desconhecidas; ou `stacksHaul`, 4 pilhas de um mesmo item na bolsa), as regras fora do teto, o 1 por sessão, o cooldown e a chance. Depois começa a comemoração e grava o registro (`onCelebrated`) e a linha do radar. A marca do modo forçado e o último resultado ficam na memória (`force`, comando de teste) |
+| `event/EventSignals.java` | **Sinais comuns** de chifre e foguete (eventos 1 e 9): tocar o chifre do inventário (não se gasta), soltar um foguete de verdade (até 64 blocos, com som distante além disso), achar e tirar um foguete do inventário |
 | `event/MishapEvents.java` | **Os Contratempos** (evento 5): **se perder** (`rollLost`, chamado na partida da viagem por `JnpcManager.startTrip`: chance, × 3 nas terras desconhecidas, tempo a mais) e **tempestade** (`rememberStormPlace` na previsão; `tick` observa a trovoada real a cada tick do servidor e grava a janela; `stormPlan` dá ao `FarClock.simulate` a janela; `onStormApplied` registra na volta). Também o campo do radar (`radarState`) e os comandos de teste (`forceLost`, `forceStorm`). |
 | `event/TreasureMaps.java` | **O Mapa do tesouro** (evento 3): o sorteio da loot table do mapa a partir de uma origem, com o tempo medido (`roll`); a leitura do X no mapa (`treasureOf`, componente `map_decorations`, chave "+"); a parte 1, mapas dos baús da expedição (`keepChestMap`: descarta o repetido, guarda o novo); a parte 2, o complemento (`rollComplement`: tag, 1 por expedição, regras comuns, chance com a semente da sessão, tesouro guardado do lugar para não buscar de novo); o aviso e o registro (`announce`); e o modo forçado do `/ish debug event 3`. |
 | `event/SosAlerts.java` | **Os avisos** do pedido: chifre (som do instrumento, não se gasta), foguete (de verdade até 64 blocos, som distante até 256; se gasta) e o sussurro com a direção, no ritmo de rajadas. |
@@ -733,6 +737,27 @@ volta ao mundo ou login → FarClock.catchUp → GolemHelpEvent.onApplied
 Diário: JournalBook.writeEvent → {mob} traduzível e {hearts}; 0 corações: versão "_full"
 ```
 
+### Retorno triunfal (Fase 6, evento 9)
+
+```
+chegada ao vivo à base depois de uma viagem para casa (viagem de depósito não conta)
+  ├─ a pé (viagem encontrada no caminho): ReturnHomeBehavior → brain.markArrivedHome()
+  └─ no fim da viagem, com alguém perto: JnpcManager.checkArrivals → TriumphantReturn.expectArrival
+JnpcBrain.resumeAt → chooseTask (ExpeditionBehavior.finishReturn fecha o log da expedição)
+  └─ DEPOIS: TriumphantReturn.onArrivedHome
+       ├─ testemunha (jogador real, não espectador) a até witness_distance; sem ela: nada, nada gasto
+       ├─ expedição: terminou agora OU o log acabou em casa nesta sessão e ainda não foi avaliado
+       │    (o JNPC encontrado no caminho fecha o log ali e anda o resto)
+       ├─ boa exploração: expeditionHaul (min_items, evento de destaque, terras desconhecidas)
+       │    ou stacksHaul (min_stacks pilhas de um mesmo item na bolsa)
+       ├─ EventRules.canStartOutsideCap (ligado, 1 por sessão, cooldown; fora do teto) + chance
+       └─ markStartedOutsideCap → brain.celebrate(CelebrateBehavior)
+CelebrateBehavior: olhar, saltos agachando, chifre (EventSignals), foguetes (até max_rockets),
+  aldeões da tag a até villager_radius, fala (jnpc_messages) → onCelebrated: registro
+  "triumphant_return" + ActivityLog → brain.endCelebration (volta o comportamento escolhido)
+Diário: JournalBook.writeTriumphantReturn → chegada + sinal + aldeões
+```
+
 ---
 
 ## 3. Onde mudar cada coisa
@@ -809,6 +834,9 @@ Diário: JournalBook.writeEvent → {mob} traduzível e {hearts}; 0 corações: 
 | Ajuda do golem: chance por luta, cooldown, raio da vila, quanto do dano fica, ligar/desligar | config `events.golem_help_chance` (0.10), `events.golem_help_cooldown_hours` (4), `events.golem_help_radius` (96), `events.golem_help_damage_multiplier` (0.5), `events.golem_help_enabled` |
 | Ajuda do golem: quais estruturas são vila | datapack: tag de estrutura `i_still_here:jnpc_golem_villages` |
 | Ajuda do golem: textos do Diário | datapack: `jnpc_journal`, chaves `event.golem_help.helped`, `.base` e as versões `_full` (lacunas `{place}`, `{mob}`, `{hearts}`) |
+| Retorno triunfal: chance, cooldown, itens da expedição, pilhas da bolsa, foguetes, duração, testemunha, raio dos aldeões, ligar/desligar | config `events.triumphant_return_chance` (0.5), `_cooldown_hours` (2), `_min_items` (32), `_min_stacks` (4), `_max_rockets` (6), `_pause_seconds` (4), `_witness_distance` (64), `_villager_radius` (16), `_enabled` |
+| Retorno triunfal: quais mobs comemoram junto | datapack: tag de entidade `i_still_here:jnpc_celebrating_villagers` |
+| Retorno triunfal: falas e textos do Diário | datapack: `jnpc_messages`, motivos `triumphant_return_expedition`, `_stacks` e `triumphant_return` (lacunas `{place}`, `{count}`); `jnpc_journal`, chaves `event.triumphant_return.*` (lacunas `{place}`, `{item}`, `{count}`, `{witnesses}`, `{rockets}`, `{villagers}`) |
 | De quanto em quanto tempo a contagem dos blocos suspeitos é refeita ao pisar no lugar | config `expedition.photo_refresh_minutes` (30) |
 | Se perder: chance, terras desconhecidas, tempo a mais, cooldown, ligar/desligar | config `events.mishap_lost_chance` (0.05), `events.mishap_lost_unknown_multiplier` (3), `events.mishap_lost_extra_min`/`_max` (0.25/0.75), `events.mishap_lost_min_minutes`/`_max_minutes` (2/30), `events.mishap_lost_cooldown_hours` (4), `events.mishap_lost_enabled` |
 | Mapa do tesouro: chance, cooldown, ligar/desligar | config `events.treasure_map_chance` (0.15), `events.treasure_map_cooldown_hours` (6), `events.treasure_map_enabled` |
