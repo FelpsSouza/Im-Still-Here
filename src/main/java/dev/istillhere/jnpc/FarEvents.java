@@ -27,9 +27,13 @@
  * ARMADILHAS:
  *  - Os ItemEntity dos drops são criados mas NUNCA entram no mundo: depois do evento, os itens que
  *    sobraram na lista vão para a bolsa (quem chamou decide) e as entidades são descartadas.
- *  - Os tratadores do próprio I Still Here (ExpeditionBag.onBlockDrops e onLivingDrops) só agem
- *    quando quem quebrou ou matou é um JnpcPlayer. Longe, é o jogador real: eles não pegam nada aqui,
- *    e não há como o mesmo item entrar duas vezes na bolsa.
+ *  - Os tratadores do próprio I Still Here (ExpeditionBag.onBlockDrops e onLivingDrops) agem quando
+ *    quem quebrou ou matou é um JnpcPlayer. A conta longe roda às vezes com o jogador real (no login)
+ *    e às vezes com o PRÓPRIO JNPC (quando ele volta ao mundo: fim previsto da sessão longe, jogador
+ *    chegando perto, reinício). Por isso eles NÃO agem durante a conta ({@link #isSimulating}): quem
+ *    guarda, conta e anota no Diário é quem chamou (FarWork, FarCombat). ACHADO de 2026-12-11 (testes
+ *    do evento 9): sem essa trava, com o JNPC, os drops iam para a bolsa por fora da conta e o
+ *    trabalho longe aparecia como "0 itens" no log, no registro da expedição e no Diário.
  *  - Mods que mandam os drops direto para o inventário do jogador (coleta automática) vão fazer isso
  *    longe também: os itens vão para o inventário, não para a bolsa (aviso no README).
  *  - Efeitos que criam coisas no mundo (ex.: o Conhecimento das Eras, que troca os drops por bolinhas

@@ -646,6 +646,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** nenhuma mudança no mod: uma composteira ao lado de um aldeão sem profissão foi reivindicada em segundos (ele virou fazendeiro), e a base passou a contar como vila.
 **Lição:** antes de montar um cenário de teste com mobs, confira nos fontes o que o jogo exige (aqui, ponto ocupado, não só colocado) e escolha o caminho mais rápido para chegar lá.
 
+### O trabalho longe que aparecia como "0 itens" (evento 9)
+**Problema:** no teste da expedição do Retorno triunfal, o trabalho longe quebrou 587 blocos e o log disse "0 item(s) in the bag". O registro da expedição também ficou com 0 itens, e por isso o evento recusou a volta ("far work was not good enough"). Mas a bolsa tinha os 664 itens. Os logs antigos mostravam o mesmo nas voltas pelo "fim previsto da sessão longe" desde a Fase 5.
+**Causa:** a conta longe roda às vezes com o jogador real (no login) e às vezes com o próprio JNPC (quando ele volta ao mundo: fim previsto, jogador chegando perto, reinício). Com o JNPC, o tratador do próprio mod (`ExpeditionBag.onBlockDrops`, que manda para a bolsa o que um JNPC quebra) também agia dentro do evento de drops simulado. Ele levava os itens para a bolsa por fora da conta, e o `FarWork` ficava com a lista vazia: nada contado, nada no Diário. Nada se perdeu nem duplicou (o XP também só entrava uma vez). Um log temporário mostrou a diferença: 632 itens da loot table, 1 depois do evento.
+**Solução:** `onBlockDrops` e `onLivingDrops` não agem durante a conta longe (`FarEvents.isSimulating()`). Quem guarda, conta e anota é quem chamou (`FarWork`, `FarCombat`). O comentário do `FarEvents`, que dizia "longe, é o jogador real", foi corrigido.
+**Lição:** quando um mesmo código roda com dois "donos" diferentes (aqui, jogador real ou JNPC), teste os dois caminhos. E desconfie de um contador zerado com o resultado certo: algum outro caminho está fazendo o trabalho sem avisar.
+
 ---
 
 ## Lições gerais

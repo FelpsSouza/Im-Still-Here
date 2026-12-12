@@ -256,15 +256,17 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 	 * @param event o evento, com a lista de itens e o XP
 	 */
 	public static void onBlockDrops(BlockDropsEvent event) {
+		// Conta longe (FarEvents): quem guarda e conta os drops é o FarWork; pegar aqui tiraria os itens
+		// da conta (eles entrariam na bolsa sem aparecer no registro da expedição nem no Diário).
+		if (FarEvents.isSimulating()) {
+			return;
+		}
 		JnpcPlayer jnpc = event.getBreaker() instanceof JnpcPlayer breaker ? breaker
 				: DropClaims.claimant(event.getLevel(), event.getPos());
 		if (jnpc == null) {
 			return;
 		}
-		// Diário de Expedição: um bloco quebrado. Na conta longe (FarEvents), quem soma é o FarWork.
-		if (!FarEvents.isSimulating()) {
-			JournalRecorder.onBlocksBroken(jnpc, 1);
-		}
+		JournalRecorder.onBlocksBroken(jnpc, 1); // Diário de Expedição: um bloco quebrado
 		Iterator<ItemEntity> drops = event.getDrops().iterator();
 		while (drops.hasNext()) {
 			ItemEntity drop = drops.next();
@@ -295,17 +297,17 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 	 * @param event o evento, com o mob, a causa da morte e a lista de itens
 	 */
 	public static void onLivingDrops(LivingDropsEvent event) {
+		// Conta longe (FarEvents): quem guarda e conta os drops é o FarCombat (mesma razão de onBlockDrops).
+		if (FarEvents.isSimulating()) {
+			return;
+		}
 		JnpcPlayer jnpc = killerJnpc(event.getEntity(), event.getSource().getEntity(), event.isRecentlyHit());
 		if (jnpc == null) {
 			return;
 		}
 		dev.istillhere.jnpc.ActivityLog.add(jnpc.getUUID(), "kill:" + event.getEntity().getType().builtInRegistryHolder().getRegisteredName(),
 				"matou " + event.getEntity().getName().getString());
-		// Diário de Expedição: um mob derrotado. Na conta longe (FarEvents), quem soma é a própria conta
-		// (FarClock e FarWork), com os mobs do resumo das lutas.
-		if (!FarEvents.isSimulating()) {
-			JournalRecorder.onKill(jnpc, event.getEntity().getType());
-		}
+		JournalRecorder.onKill(jnpc, event.getEntity().getType()); // Diário de Expedição: um mob derrotado
 		Iterator<ItemEntity> drops = event.getDrops().iterator();
 		while (drops.hasNext()) {
 			ItemEntity drop = drops.next();
