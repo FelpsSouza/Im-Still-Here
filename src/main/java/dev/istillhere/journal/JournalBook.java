@@ -448,6 +448,11 @@ public final class JournalBook {
 		}
 		detail(record.detail(), "x").ifPresent(x -> values.put("x", Component.literal(x)));
 		detail(record.detail(), "z").ifPresent(z -> values.put("z", Component.literal(z)));
+		// Retorno triunfal (evento 9): trecho próprio, em partes (ver writeTriumphantReturn).
+		if (dev.istillhere.event.TriumphantReturn.EVENT_ID.equals(record.event())) {
+			writeTriumphantReturn(pages, record, random, values);
+			return;
+		}
 		// Acampamento (evento 4): "minutes=8 hearts=4 food=2 fights=0 place_kind=... place_id=...".
 		detail(record.detail(), "minutes").ifPresent(minutes -> values.put("minutes", Component.literal(minutes)));
 		// Ajuda do golem (evento 8): "mob=minecraft:zombie hearts=3 ...": o nome traduzível do monstro.
@@ -498,6 +503,46 @@ public final class JournalBook {
 		}
 		if (!pages.addPiece(key, random, values)) {
 			pages.addPiece("event.generic", random, values);
+		}
+	}
+
+	/**
+	 * O trecho do Retorno triunfal (evento 9), montado em até três partes do jnpc_journal:
+	 * <ol>
+	 *   <li>a chegada: {@code event.triumphant_return.expedition} ({place}, {count} itens trazidos) ou
+	 *       {@code .stacks} ({item}, {count}); com 0 itens (comando de teste), a versão {@code _nothing};</li>
+	 *   <li>o sinal: {@code event.triumphant_return.signal.horn_rockets}, {@code .horn}, {@code .rockets} ou
+	 *       {@code .none} ({rockets}; a versão {@code .one} vale com 1 foguete);</li>
+	 *   <li>os aldeões, se algum comemorou: {@code event.triumphant_return.villagers} ({villagers}).</li>
+	 * </ol>
+	 * {witnesses} (quem viu, "Alice e Bob") vale em todas. Uma parte sem trecho no datapack é pulada.
+	 *
+	 * @param pages  as páginas
+	 * @param record o registro (detalhe: "count=... signal=... rockets=... villagers=... witnesses=...")
+	 * @param random o sorteio da sessão
+	 * @param values as lacunas já montadas ({place} da expedição, se houver)
+	 */
+	private static void writeTriumphantReturn(Pages pages, EventRecord record, RandomSource random, Map<String, Component> values) {
+		String key = "event." + record.event() + "." + record.outcome();
+		long count = detail(record.detail(), "count").map(JournalBook::parseLongOrOne).orElse(0L);
+		values.put("count", number(count));
+		detail(record.detail(), "item").ifPresent(itemId -> {
+			Identifier parsed = Identifier.tryParse(itemId);
+			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
+			values.put("item", item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(itemId)));
+		});
+		String witnesses = detail(record.detail(), "witnesses").map(names -> String.join(" e ", names.split(","))).orElse("ninguém");
+		values.put("witnesses", Component.literal(witnesses));
+		long rockets = detail(record.detail(), "rockets").map(JournalBook::parseLongOrOne).orElse(0L);
+		values.put("rockets", number(rockets));
+		long villagers = detail(record.detail(), "villagers").map(JournalBook::parseLongOrOne).orElse(0L);
+		values.put("villagers", number(villagers));
+		if (!(count <= 0 && pages.addPiece(key + "_nothing", random, values)) && !pages.addPiece(key, random, values)) {
+			pages.addPiece("event.generic", random, values);
+		}
+		pages.addCounted("event." + record.event() + ".signal." + detail(record.detail(), "signal").orElse("none"), rockets, random, values);
+		if (villagers > 0) {
+			pages.addCounted("event." + record.event() + ".villagers", villagers, random, values);
 		}
 	}
 

@@ -218,8 +218,12 @@ public final class TriumphantReturn {
 	}
 
 	/**
-	 * A comemoração acabou (CelebrateBehavior.finish). TODO(fase6, evento 9, etapa 5): registro do Diário e
-	 * linha do radar.
+	 * A comemoração acabou (CelebrateBehavior.finish): grava o registro para o Diário e a linha do radar.
+	 *
+	 * <p>O REGISTRO (EventRules.addRecord): desfecho "expedition" ou "stacks" e o detalhe, ex.:
+	 * "place_kind=structure place_id=minecraft:desert_pyramid count=48 signal=horn_rockets rockets=4
+	 * villagers=3 witnesses=Alice,Bob" (expedição) ou "item=minecraft:cobblestone count=320 ..." (pilhas).
+	 * O JournalBook monta o trecho com essas lacunas. Sem aviso no chat do jogador do JNPC: ele lê no Diário.
 	 *
 	 * @param jnpc           o JNPC
 	 * @param haul           o que a chegada trouxe
@@ -234,6 +238,35 @@ public final class TriumphantReturn {
 			List<String> witnesses, boolean forced) {
 		result(jnpc, String.format(java.util.Locale.ROOT, "celebrated (horn=%s rockets=%d villagers=%d villager_rockets=%d witnesses=%s%s)", horn,
 				rockets, villagers, villagerRockets, String.join(",", witnesses), forced ? ", forced" : ""));
+		MinecraftServer server = jnpc.level().getServer();
+		Optional<JnpcRecord> record = JnpcSavedData.get(server).get(jnpc.getUUID());
+		if (record.isEmpty()) {
+			return; // o JNPC está saindo (jogador entrou no meio): sem ficha, sem sessão para registrar
+		}
+		String signal = horn && rockets > 0 ? "horn_rockets" : horn ? "horn" : rockets > 0 ? "rockets" : "none";
+		StringBuilder detail = new StringBuilder();
+		if (haul.expedition()) {
+			detail.append("place_kind=").append(haul.placeKind().isEmpty() ? "none" : haul.placeKind())
+					.append(" place_id=").append(haul.place().isEmpty() ? "none" : haul.place());
+		} else if (!haul.place().isEmpty()) {
+			detail.append("item=").append(haul.place());
+		}
+		detail.append(detail.isEmpty() ? "" : " ").append("count=").append(haul.count()).append(" signal=").append(signal).append(" rockets=")
+				.append(rockets).append(" villagers=").append(villagers);
+		if (!witnesses.isEmpty()) {
+			// Nomes de jogador não têm espaço (o detalhe é separado por espaços).
+			detail.append(" witnesses=").append(String.join(",", witnesses));
+		}
+		if (forced) {
+			detail.append(" forced=true");
+		}
+		EventRules.addRecord(server, jnpc.getUUID(), record.get().createdAtMillis(), EVENT_ID, haul.expedition() ? "expedition" : "stacks",
+				detail.toString());
+		// Log do radar (ActivityLog): uma linha por sessão (a chave leva a sessão).
+		dev.istillhere.jnpc.ActivityLog.add(jnpc.getUUID(), "triumph:" + record.get().createdAtMillis(), String.format(java.util.Locale.ROOT,
+				"retorno triunfal (%s): chifre %s, %d foguete(s), %d aldeão(ões) comemorando, visto por %s", haul.expedition()
+						? "expedição " + haul.place() : haul.count() + " x " + haul.place(), horn ? "sim" : "não", rockets, villagers,
+				witnesses.isEmpty() ? "ninguém" : String.join(", ", witnesses)));
 	}
 
 	/**

@@ -84,14 +84,21 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String TREASURE_MAP_NOTICE = "treasure_map_notice";
 
 	/**
-	 * Motivo (Retorno triunfal, Fase 6, evento 9): a fala do JNPC na comemoração da chegada, para os jogadores
-	 * perto. Lacunas: {place} (o lugar da expedição ou o item das pilhas) e {count} (quantos itens).
+	 * Motivos (Retorno triunfal, Fase 6, evento 9): a fala do JNPC na comemoração da chegada, para os
+	 * jogadores perto. {@code _expedition}: depois de uma boa expedição ({place} = o lugar, {count} = itens
+	 * trazidos). {@code _stacks}: depois de um trabalho longe com muitas pilhas ({place} = o item, {count} =
+	 * a quantidade). Sem os dois casos (comando de teste sem boa exploração), vale o motivo sem sufixo.
 	 */
 	public static final String TRIUMPHANT_RETURN = "triumphant_return";
+	/** Ver {@link #TRIUMPHANT_RETURN}. */
+	public static final String TRIUMPHANT_RETURN_EXPEDITION = "triumphant_return_expedition";
+	/** Ver {@link #TRIUMPHANT_RETURN}. */
+	public static final String TRIUMPHANT_RETURN_STACKS = "triumphant_return_stacks";
 
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
 	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
-			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN);
+			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN,
+			TRIUMPHANT_RETURN_EXPEDITION, TRIUMPHANT_RETURN_STACKS);
 
 	/** Marca, numa frase, onde entra o nome do jogador. */
 	public static final String NICK_PLACEHOLDER = "{nick}";

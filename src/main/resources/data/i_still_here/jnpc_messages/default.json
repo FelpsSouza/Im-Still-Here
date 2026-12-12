@@ -54,6 +54,20 @@
     ],
     "treasure_map_notice": [
       "Seu personagem trouxe da expedição ({place}) um mapa do tesouro: o X fica perto de {x}, {z}. O mapa está na bolsa."
+    ],
+    "triumphant_return_expedition": [
+      "Voltei! {place} foi uma aventura e tanto, e ainda trouxe {count} itens na bolsa!",
+      "Cheguei, cheguei! Quem disse que eu não voltava do {place}? {count} itens provam o contrário!",
+      "Lar, doce lar! O {place} rendeu {count} itens e umas boas histórias."
+    ],
+    "triumphant_return_stacks": [
+      "Olha só isso: {count} de {place}! Pode me chamar de profissional.",
+      "Voltei com {count} de {place}. A bolsa está pesada, mas o coração está leve!",
+      "Missão cumprida: {count} de {place} direto para casa!"
+    ],
+    "triumphant_return": [
+      "Voltei! Que viagem!",
+      "Cheguei em casa! Alguém sentiu a minha falta?"
     ]
   }
 }

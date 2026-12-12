@@ -345,13 +345,16 @@ public class CelebrateBehavior implements JnpcBehavior {
 
 	/**
 	 * A fala (motivo triumphant_return do jnpc_messages) para os jogadores reais perto, no formato de chat
-	 * de jogador ("&lt;nome&gt; texto"). Lacunas: {place} (o lugar da expedição ou o item das pilhas, no idioma
+	 * de jogador ("&lt;nome&gt; texto"), motivos triumphant_return_expedition, _stacks ou o genérico. Lacunas: {place} (o lugar da expedição ou o item das pilhas, no idioma
 	 * de cada jogador) e {count}. Sem frase no datapack, o JNPC fica calado.
 	 *
 	 * @param jnpc o JNPC
 	 */
 	private void speak(JnpcPlayer jnpc) {
-		String text = JnpcMessages.pick(JnpcMessages.TRIUMPHANT_RETURN, jnpc.getRandom(), jnpc.getPlainTextName());
+		// Com algo para contar, a fala do caso (expedição ou pilhas); senão (comando de teste), a genérica.
+		String key = this.haul.count() <= 0 ? JnpcMessages.TRIUMPHANT_RETURN
+				: this.haul.expedition() ? JnpcMessages.TRIUMPHANT_RETURN_EXPEDITION : JnpcMessages.TRIUMPHANT_RETURN_STACKS;
+		String text = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getPlainTextName());
 		if (text == null) {
 			return;
 		}

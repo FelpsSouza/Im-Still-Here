@@ -256,6 +256,49 @@
       "Achei areia suspeita perto do {place} e tirei o pincel do bolso. Foram {blocks} blocos escavados, com toda a paciência do mundo, e saíram {items}.",
       "Virei arqueólogo no {place}: {blocks} blocos suspeitos depois, voltei com {items} e um pincel bem mais gasto."
     ],
+    "event.triumphant_return.expedition": [
+      "Voltei do {place} com {count} itens na bolsa e não aguentei: comemorei na frente de casa, para {witnesses} ver.",
+      "Cheguei em casa depois do {place} com {count} itens. Uma volta dessas merece festa, com {witnesses} de plateia."
+    ],
+    "event.triumphant_return.expedition_nothing": [
+      "Voltei do {place} e fiz festa na porta de casa, com {witnesses} olhando."
+    ],
+    "event.triumphant_return.stacks": [
+      "Cheguei em casa com {count} de {item}. Montanhas e montanhas! Comemorei na frente de {witnesses}.",
+      "Trouxe {count} de {item} para casa. Uma colheita dessas pede uma festinha, com {witnesses} de plateia."
+    ],
+    "event.triumphant_return.stacks_nothing": [
+      "Cheguei em casa e comemorei, com {witnesses} olhando."
+    ],
+    "event.triumphant_return.signal.horn_rockets": [
+      "Toquei o chifre bem alto e soltei {rockets} foguetes, um atrás do outro, pulando de alegria.",
+      "Chifre, {rockets} foguetes e uns pulinhos agachados: ninguém comemora como eu."
+    ],
+    "event.triumphant_return.signal.horn_rockets.one": [
+      "Toquei o chifre bem alto e soltei o meu único foguete, pulando de alegria."
+    ],
+    "event.triumphant_return.signal.horn": [
+      "Sem foguetes, mas com o chifre: toquei bem alto e dei uns pulinhos agachados.",
+      "Toquei o chifre para a vizinhança inteira saber que eu voltei. E pulei, claro."
+    ],
+    "event.triumphant_return.signal.rockets": [
+      "Não tinha chifre, mas tinha {rockets} foguetes, e soltei todos, pulando feito criança.",
+      "Soltei {rockets} foguetes no céu e dei uns pulinhos agachados. Foi lindo."
+    ],
+    "event.triumphant_return.signal.rockets.one": [
+      "Não tinha chifre, mas soltei o meu único foguete e dei uns pulinhos agachados."
+    ],
+    "event.triumphant_return.signal.none": [
+      "Sem chifre e sem foguetes, comemorei do jeito que deu: pulando e agachando sem parar.",
+      "Não tinha nem chifre nem foguete, então foi na base dos pulinhos agachados mesmo."
+    ],
+    "event.triumphant_return.villagers": [
+      "E {villagers} aldeões entraram na festa comigo, pulando e soltando fogos. Ah, a fama!",
+      "Os aldeões não ficaram de fora: {villagers} deles pularam e comemoraram junto."
+    ],
+    "event.triumphant_return.villagers.one": [
+      "E um aldeão entrou na festa comigo. Pelo menos alguém da vila reconhece o meu valor."
+    ],
     "event.golem_help.helped": [
       "Perto do {place}, um bando de monstros resolveu me atrapalhar. Do nada, um golem de ferro apareceu e entrou na briga contra o {mob}. Graças a ele, saí com {hearts} ♥ a mais.",
       "Eu estava trabalhando perto do {place} quando um {mob} veio para cima. O golem de ferro da vila não deixou barato: dividiu a luta comigo e me poupou {hearts} ♥."
