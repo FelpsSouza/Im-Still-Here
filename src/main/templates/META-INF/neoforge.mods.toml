@@ -21,7 +21,7 @@ e executa tarefas simples por um tempo limitado.
 # Mixins do mod: o arquivo listado aqui (em src/main/resources) diz quais classes de mixin carregar.
 # Sem esta declaração, o NeoForge ignora os mixins. Explicação de mixin em PlayerListMixin.java.
 [[mixins]]
-config="i_still_here.mixins.json"
+config="im_still_here.mixins.json"
 
 # O access transformer fica em META-INF/accesstransformer.cfg, onde o NeoForge o procura sozinho
 # (por isso não precisa de um bloco [[accessTransformers]] aqui).

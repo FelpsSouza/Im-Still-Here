@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <!--
-  radar.html: página do radar dos JNPCs (I Still Here), ferramenta de debug (fora do release), FORA do jogo.
+  radar.html: página do radar dos JNPCs (I'm Still Here), ferramenta de debug (fora do release), FORA do jogo.
 
   Como usar:
-    1. No servidor: /istillhere radar enabled true (e, para gravar um replay, /istillhere radar history true).
+    1. No servidor: /ish radar enabled true (e, para gravar um replay, /ish radar history true).
     2. Abra este arquivo no navegador (dois cliques). Funciona sem internet e sem servidor web.
-    3. "Abrir radar.json": escolha <pasta do mundo>/i_still_here/radar/radar.json. No Chrome e no Edge a
+    3. "Abrir radar.json": escolha <pasta do mundo>/im_still_here/radar/radar.json. No Chrome e no Edge a
        página relê o arquivo sozinha a cada segundo (ao vivo). No Firefox, use "Recarregar" para atualizar.
     4. "Abrir histórico": escolha history.jsonl na mesma pasta e use os controles de replay.
     5. "Demonstração": dados inventados, para mostrar a página sem servidor.
@@ -18,7 +18,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>I Still Here: radar dos JNPCs</title>
+<title>I'm Still Here: radar dos JNPCs</title>
 <style>
   :root {
     --bg: #070d12;
@@ -95,7 +95,7 @@
 </head>
 <body>
 <header>
-  <h1>I Still Here <span>· radar dos JNPCs</span></h1>
+  <h1>I'm Still Here <span>· radar dos JNPCs</span></h1>
   <button class="primary" id="openLive" title="Abre o radar.json da pasta do mundo e acompanha ao vivo">Abrir radar.json</button>
   <button id="reload" hidden>Recarregar</button>
   <button id="openHistory" title="Abre o history.jsonl para o replay">Abrir histórico</button>
@@ -111,8 +111,8 @@
   <canvas id="radar"></canvas>
   <div id="empty">
     <b>Nenhum dado ainda</b>
-    <div>Ligue no servidor: <code>/istillhere radar enabled true</code><br>
-      e abra <code>&lt;mundo&gt;/i_still_here/radar/radar.json</code>, ou clique em "Demonstração".<br><br>
+    <div>Ligue no servidor: <code>/ish radar enabled true</code><br>
+      e abra <code>&lt;mundo&gt;/im_still_here/radar/radar.json</code>, ou clique em "Demonstração".<br><br>
       Não sabe onde fica o arquivo? Veja o <b>MANUAL.md</b>, nesta mesma pasta.</div>
   </div>
   <div id="legend">
@@ -682,7 +682,7 @@ canvas.addEventListener("dblclick", () => { camera.auto = true; });
 /**
  * Com "?src=..." no endereço, a página lê o radar.json por esse caminho a cada segundo, sem pedir o
  * arquivo. Serve quando a página é aberta por um servidor web local (ex.: "python -m http.server" na
- * raiz do repositório, e o endereço http://localhost:8765/tools/radar/radar.html?src=/run/world/i_still_here/radar/radar.json).
+ * raiz do repositório, e o endereço http://localhost:8765/tools/radar/radar.html?src=/run/world/im_still_here/radar/radar.json).
  * ARMADILHA: aberta com dois cliques (file://), o navegador bloqueia esta leitura; aí use o botão.
  */
 const liveSrc = new URLSearchParams(location.search).get("src");

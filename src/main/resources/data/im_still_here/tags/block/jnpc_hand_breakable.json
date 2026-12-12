@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "#minecraft:dirt",
+    "#minecraft:grass_blocks",
+    "#minecraft:leaves",
+    "#im_still_here:jnpc_crops",
+    "#im_still_here:jnpc_tall_plants",
+    "#im_still_here:jnpc_stem_fruits",
+    "#im_still_here:jnpc_extra_plants"
+  ]
+}

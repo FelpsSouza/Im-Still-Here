@@ -1,6 +1,6 @@
 // build.gradle: a "receita" de build do mod.
 // Veio do MDK oficial do NeoForge 26.1.2 (https://github.com/NeoForgeMDKs/MDK-26.1.2-ModDevGradle)
-// e foi enxugado: só ficou o que o I Still Here usa.
+// e foi enxugado: só ficou o que o I'm Still Here usa.
 //
 // Conceitos:
 // - ModDevGradle: plugin do NeoForge que baixa o Minecraft, aplica os patches do NeoForge,
@@ -22,7 +22,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    // Nome do .jar final: build/libs/i_still_here-<versão>.jar
+    // Nome do .jar final: build/libs/im_still_here-<versão>.jar
     archivesName = mod_id
 }
 
@@ -76,7 +76,7 @@ neoForge {
         // espectador; com a regra "spectators_generate_chunks false" ele não carrega chunks e não muda
         // o teste. O mod ignora espectadores na regra de "perto". Ferramenta de desenvolvimento: não
         // entra no .jar do mod. CUIDADO: sair com o servidor ligado cria um JNPC "Watcher" (hoje todo
-        // jogador que sai vira JNPC); remova com /istillhere clear Watcher.
+        // jogador que sai vira JNPC); remova com /ish clear Watcher.
         clientWatcher {
             client()
             gameDirectory = project.file('run/watcher')

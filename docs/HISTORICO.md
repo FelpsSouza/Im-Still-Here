@@ -487,6 +487,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** em 2026-12-09 a licença passou a ser a **Apache 2.0**, com um arquivo `NOTICE` de autoria do mod original, a regra do nome no `README` e os dois arquivos dentro do `.jar`. As versões já publicadas continuam CC0 (uma licença dada não pode ser retirada).
 **Lição:** escolha a licença antes do primeiro push público. Ela vale para o que já foi publicado, para sempre.
 
+### O nome errado em inglês (2026-12-12)
+**Problema:** o nome "I Still Here" soa como erro para quem fala inglês. Em 2026-12-09 o mod passou a se chamar **I'm Still Here**, mas o código, os recursos e o comando ainda usavam o nome antigo: o ID `i_still_here`, o pacote `dev.istillhere`, as classes `IStillHere*` e o comando `/istillhere`. E o 0.6.0-alpha já estava publicado (sem anúncio), com mundos gravando dados pelo ID antigo.
+**Causa:** o ID do mod não é só um rótulo: ele vai para dentro do mundo salvo. Os attachments do jogador (`i_still_here:expedition_bag` e os outros) ficam no `playerdata`, os JNPCs longe ficam em `world/data/i_still_here/*.dat`, a config em `config/i_still_here-server.toml`, e os livros guardam os dados numa "pasta" `i_still_here` do item. Trocar o ID sem cuidado faria um mundo antigo perder a bolsa, a expedição, os lugares e os ajustes do host.
+**Solução:** a troca foi feita de uma vez: ID `im_still_here`, pacote `dev.imstillhere`, classes `ImStillHere*`, pastas `data/` e `assets/` movidas com `git mv` e o comando só como `/ish` (os nomes longos deixaram de existir, decisão do usuário). A nova classe `LegacyNameMigration` faz a ponte para os mundos do 0.6.0-alpha: dá um **apelido de registro** (`addAlias`) com o nome antigo a cada attachment, copia a config e os `.dat` para o nome novo antes de o jogo os ler (sem apagar os originais) e lê os livros, a marca dos blocos suspeitos e a etiqueta dos monstros da emboscada pelos dois nomes. Testado numa cópia do mundo natural de testes: o Bob entrou sem ganhar livro novo, manteve os 6 lugares de expedição, o `playerdata` foi regravado com `im_still_here:*` e o JNPC dele leu as tarefas do livro antigo.
+**Lição:** escolha o ID do mod antes da primeira versão pública. Se precisar trocar depois, não basta trocar o texto: liste tudo o que o mod grava no mundo e dê a cada coisa um caminho de leitura pelo nome antigo.
+
 ---
 
 ## Fase 6 — Eventos

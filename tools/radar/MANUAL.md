@@ -12,18 +12,18 @@ O radar é uma **ferramenta de debug** (não faz parte do release): mostra, fora
 No console do servidor ou no jogo, como operador:
 
 ```
-/istillhere radar enabled true
+/ish radar enabled true
 ```
 
 Opcional:
 
 | Comando | O que faz |
 |---|---|
-| `/istillhere radar history true` | Grava também o histórico, para assistir depois (replay). |
-| `/istillhere radar interval_seconds 2` | De quantos em quantos segundos o arquivo é regravado (1 a 60). |
-| `/istillhere radar hide_coordinates false` | Mostra as coordenadas reais. Por padrão elas saem deslocadas, para não revelar onde ficam as bases. |
-| `/istillhere radar show_names false` | Troca os nomes por "JNPC 1", "Jogador 1"... |
-| `/istillhere radar include_players false` | Tira os jogadores reais do radar (só os JNPCs aparecem). |
+| `/ish radar history true` | Grava também o histórico, para assistir depois (replay). |
+| `/ish radar interval_seconds 2` | De quantos em quantos segundos o arquivo é regravado (1 a 60). |
+| `/ish radar hide_coordinates false` | Mostra as coordenadas reais. Por padrão elas saem deslocadas, para não revelar onde ficam as bases. |
+| `/ish radar show_names false` | Troca os nomes por "JNPC 1", "Jogador 1"... |
+| `/ish radar include_players false` | Tira os jogadores reais do radar (só os JNPCs aparecem). |
 
 Os valores ficam gravados no arquivo de config e valem também depois de reiniciar.
 
@@ -31,11 +31,11 @@ Os valores ficam gravados no arquivo de config e valem também depois de reinici
 
 ## 2. Qual arquivo escolher
 
-Os arquivos ficam numa pasta `i_still_here/radar` **dentro da pasta do mundo**:
+Os arquivos ficam numa pasta `im_still_here/radar` **dentro da pasta do mundo**:
 
 ```
 <pasta do mundo>/
-└── i_still_here/
+└── im_still_here/
     └── radar/
         ├── radar.json      ← use para ACOMPANHAR AO VIVO (botão "Abrir radar.json")
         └── history.jsonl   ← use para o REPLAY (botão "Abrir histórico"); só existe com history true
@@ -45,9 +45,9 @@ Onde fica a "pasta do mundo":
 
 | Onde o jogo roda | Caminho |
 |---|---|
-| **Servidor dedicado** | Pasta do servidor → a pasta com o nome de `level-name` do `server.properties` (padrão: `world`). Exemplo: `meu-servidor/world/i_still_here/radar/radar.json` |
-| **Um jogador ou LAN** (pelo launcher) | `.minecraft/saves/<nome do mundo>/i_still_here/radar/radar.json`. No Windows, `.minecraft` fica em `%APPDATA%\.minecraft` (cole isso na barra do Explorador de Arquivos). Com o launcher do CurseForge ou outro, a `.minecraft` fica dentro da pasta da instância. |
-| **Desenvolvimento do mod** (`./gradlew runServer`) | `run/world/i_still_here/radar/radar.json` |
+| **Servidor dedicado** | Pasta do servidor → a pasta com o nome de `level-name` do `server.properties` (padrão: `world`). Exemplo: `meu-servidor/world/im_still_here/radar/radar.json` |
+| **Um jogador ou LAN** (pelo launcher) | `.minecraft/saves/<nome do mundo>/im_still_here/radar/radar.json`. No Windows, `.minecraft` fica em `%APPDATA%\.minecraft` (cole isso na barra do Explorador de Arquivos). Com o launcher do CurseForge ou outro, a `.minecraft` fica dentro da pasta da instância. |
+| **Desenvolvimento do mod** (`./gradlew runServer`) | `run/world/im_still_here/radar/radar.json` |
 
 **Servidor em outra máquina (hospedagem):** a página precisa ler o arquivo no seu computador. Baixe o `radar.json` pelo painel ou FTP da hospedagem, ou sincronize a pasta. Ao vivo, só funciona se o arquivo for atualizado no seu computador (por exemplo, com uma pasta sincronizada).
 
@@ -89,9 +89,9 @@ Mouse: **roda** = zoom, **arrastar** = mover, **duplo clique** = enquadrar tudo 
 
 | O que aparece | O que fazer |
 |---|---|
-| "Nenhum dado ainda" | Ligue o radar (`/istillhere radar enabled true`) e abra o `radar.json`. |
+| "Nenhum dado ainda" | Ligue o radar (`/ish radar enabled true`) e abra o `radar.json`. |
 | "sem atualização há N s" em vermelho | O radar foi desligado, o servidor parou ou você abriu uma cópia antiga do arquivo. |
-| A pasta `i_still_here/radar` não existe | O radar ainda não gravou nada: confira se está ligado e espere alguns segundos. |
+| A pasta `im_still_here/radar` não existe | O radar ainda não gravou nada: confira se está ligado e espere alguns segundos. |
 | "formato N desconhecido" | A página é de uma versão diferente do mod: use o `radar.html` da mesma versão. |
 | Nada se mexe no Firefox | É o esperado: use **Recarregar**, ou abra no Chrome ou no Edge. |
 
@@ -105,7 +105,7 @@ Com um servidor web local na raiz do repositório, a página lê o `radar.json` 
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Depois abra `http://localhost:8765/tools/radar/radar.html?src=/run/world/i_still_here/radar/radar.json`. Aberta com dois cliques (`file://`), o navegador bloqueia essa leitura: use o botão **Abrir radar.json**.
+Depois abra `http://localhost:8765/tools/radar/radar.html?src=/run/world/im_still_here/radar/radar.json`. Aberta com dois cliques (`file://`), o navegador bloqueia essa leitura: use o botão **Abrir radar.json**.
 
 Viagens: o cartão diz "chega ao destino (x, z)" e o mapa liga o JNPC ao destino com uma linha tracejada. Na ida de uma expedição e na viagem de depósito a ficha não guarda o ponto de partida (ninguém encontra o JNPC no caminho), então ele aparece no destino.
 
