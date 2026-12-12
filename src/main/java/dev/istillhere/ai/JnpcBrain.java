@@ -83,6 +83,15 @@ public class JnpcBrain {
 	/** Comportamento em execução, ou {@code null} se o JNPC está parado. */
 	private @Nullable JnpcBehavior behavior;
 
+	/**
+	 * Fase 6, evento 9: o JNPC acabou de chegar à base a pé no fim de uma viagem para casa (ver
+	 * {@link #markArrivedHome}); lido e apagado pelo próximo {@link #resumeAt}.
+	 */
+	private boolean arrivedHome;
+
+	/** Fase 6, evento 9: o último {@link #chooseTask} encerrou uma expedição (ExpeditionBehavior.finishReturn). */
+	private boolean lastResumeEndedExpedition;
+
 	/** A torre de blocos (etapa 9e), usada por um comportamento por vez. Ver PillarClimb. */
 	private final PillarClimb pillar;
 
@@ -355,12 +364,45 @@ public class JnpcBrain {
 	 * @param index número da linha onde começar a procurar
 	 */
 	public void resumeAt(int index) {
+		// Fase 6, evento 9 (Retorno triunfal): a chegada à base depois de uma viagem para casa é avisada
+		// antes (pelo ReturnHomeBehavior, a pé, ou pelo JnpcManager, no fim da viagem). Os avisos são lidos e
+		// apagados AQUI, no começo, para um resumeAt de outro motivo nunca herdar um aviso velho.
+		boolean arrivedHome = this.arrivedHome
+				| dev.istillhere.event.TriumphantReturn.consumeExpectedArrival(this.jnpc.getUUID());
+		this.arrivedHome = false;
+		this.lastResumeEndedExpedition = false;
+		this.chooseTask(index);
+		// ORDEM: a comemoração vem DEPOIS da escolha da tarefa (ou do depósito da expedição): ela guarda o
+		// comportamento escolhido e o devolve quando acaba.
+		if (arrivedHome) {
+			dev.istillhere.event.TriumphantReturn.onArrivedHome(this, this.lastResumeEndedExpedition);
+		}
+	}
+
+	/**
+	 * Avisa que o JNPC acabou de chegar à base a pé, no fim de uma viagem para casa encontrada no caminho
+	 * (Fase 6, evento 9). Chamado pelo ReturnHomeBehavior logo antes do resumeAt, que lê o aviso.
+	 */
+	void markArrivedHome() {
+		this.arrivedHome = true;
+	}
+
+	/**
+	 * O miolo do {@link #resumeAt}: escolhe a tarefa a partir de uma linha do livro (ou o depósito da
+	 * expedição que acabou de voltar). Anota em {@link #lastResumeEndedExpedition} se a chegada encerrou
+	 * uma expedição.
+	 *
+	 * @param index número da linha onde começar a procurar
+	 */
+	private void chooseTask(int index) {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.home = null; // recalcula a base: o jogador pode ter mudado a cama de lugar
 		// Chegada em casa depois de uma expedição (Fase 5): primeiro guarda a bolsa no Baú de Expedição,
 		// depois segue o livro a partir desta linha. Sem baú, a bolsa espera o jogador no login.
-		if (ExpeditionBehavior.finishReturn(this) && !this.hunger.isStarving()
+		boolean expeditionHome = ExpeditionBehavior.finishReturn(this);
+		this.lastResumeEndedExpedition = expeditionHome;
+		if (expeditionHome && !this.hunger.isStarving()
 				&& ToDoListBook.findExpeditionChest(this.jnpc).isPresent()) {
 			this.setTaskIndex(Math.max(0, index));
 			this.depositThen(null, Math.max(0, index), Math.max(0, index));

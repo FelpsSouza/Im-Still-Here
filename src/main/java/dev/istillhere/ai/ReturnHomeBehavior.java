@@ -13,6 +13,9 @@
  * reaparece no caminho e anda até a base visível, sem o prazo do vanish_timeout. Se ninguém mais estiver
  * perto, volta a viajar dali.
  *
+ * RETORNO TRIUNFAL (Fase 6, evento 9): a chegada a pé no fim de uma viagem encontrada no caminho avisa o
+ * cérebro (markArrivedHome), que confere se o JNPC comemora.
+ *
  * CONEXÕES: criado pelo JnpcBrain.goHome; usa o JnpcNavigator.
  */
 package dev.istillhere.ai;
@@ -99,6 +102,11 @@ public class ReturnHomeBehavior implements JnpcBehavior {
 	 */
 	private void walkToNearbyHome(JnpcBrain brain, HomePoint home, double distance) {
 		if (distance <= ARRIVED_DISTANCE) {
+			// Fase 6, evento 9: chegou a pé no fim de uma viagem encontrada no caminho = chegada à base vinda
+			// de longe (pode ter Retorno triunfal). A volta comum, com a base perto, não conta.
+			if (this.onFoot) {
+				brain.markArrivedHome();
+			}
 			brain.resumeAt(this.resumeIndex);
 			return;
 		}

@@ -1328,7 +1328,16 @@ public final class JnpcManager {
 			JnpcRecord session = arrived.farPos().isPresent() ? arrived : null;
 			arrived = arrived.withoutFar();
 			data.put(arrived);
-			if (spawn(server, arrived, session)) {
+			// Fase 6, evento 9 (Retorno triunfal): só a viagem PARA CASA guarda o ponto de partida (from); a
+			// viagem de depósito e a ida da expedição não. O aviso vem antes do spawn, que já chama o resumeAt
+			// (onde ele é lido), e é apagado depois, caso o JNPC tenha nascido sem tarefas.
+			boolean homeTrip = record.travel().from().isPresent();
+			if (homeTrip) {
+				dev.istillhere.event.TriumphantReturn.expectArrival(record.uuid());
+			}
+			boolean spawned = spawn(server, arrived, session);
+			dev.istillhere.event.TriumphantReturn.consumeExpectedArrival(record.uuid());
+			if (spawned) {
 				IStillHere.LOGGER.info("JNPC of {} arrived (home or expedition place)", record.name());
 			} else {
 				data.remove(record.uuid());
