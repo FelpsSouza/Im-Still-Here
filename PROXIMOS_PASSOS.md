@@ -620,6 +620,38 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados (para a fase de testes):** o seguir (o JNPC não cumprimenta quem segue e cumprimenta outro jogador: precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador (cooldown de 1 min e a resposta só do que ele olha); o limite de 10 por sessão; a chance de 40% e o cooldown de 20 min com os valores padrão; um reinício do servidor no meio do gesto; o escudo na mão principal; o primeiro encontro por iniciativa do JNPC (fala `greeting` e trecho `event.greeting.greeting`; no teste, o primeiro contato foi uma resposta).
 
+### Fechamento da Fase 6 (em andamento, 2026-12-12)
+
+**Testes do grupo A (mundo natural, 2026-12-12).** Passaram:
+- os eventos fora do teto (Retorno triunfal e Saudação com a sessão cheia), e a primeira saudação por iniciativa do JNPC;
+- o fim previsto contra o real, com acampamento, tempestade e golem na mesma sessão longe;
+- o Diário com o acampamento "com ataque" e a tempestade;
+- o teto 0 (nada sorteado);
+- os cooldowns na sessão seguinte e o "1 por sessão" da escavação na segunda ida para longe;
+- o Pedido de Socorro: a expiração; o reinício no meio da emboscada (cancelado, monstros removidos, jogador na base);
+- o "se perder" × 3 nas terras desconhecidas.
+
+Sem teste: o login com 50% ou mais dos monstros mortos (o JNPC de diamante vence em 8 a 10 s; o log anuncia 6 ou 7 monstros e nascem 4); os trechos `lost_unknown` e `_home` do Diário; o item 8 (achado e escavação em outras tarefas, bolsa cheia sem Baú de Expedição, trecho `.one`).
+
+Observações:
+- uma trovoada que começa durante o acampamento nunca vira tempestade, nem a parte depois dele (de acordo com "os dois nunca juntos");
+- o `checkArrivals` (aparecer direto na base com testemunha) quase nunca acontece: a distância de encontro é maior que os 64 blocos da testemunha, então o JNPC é sempre "encontrado no caminho", com o mesmo resultado;
+- a linha "ended: expired" sai duas vezes no log (o registro é gravado uma vez);
+- no Diário aparecem IDs crus ("village_taiga"), "Foi rapidinho" numa sessão de 22 min e "Guardei no Baú de Expedição" quando os itens foram para os baús temporários.
+
+**Corrigido no fechamento (pedido do usuário: "corrija os três"), testado no mundo natural em 2026-12-12:**
+1. **O teto de eventos estourava (4 de 3).** O acampamento e a Ajuda do golem eram liberados na saída para longe, cada um olhando o teto daquela hora, e só eram contados na volta; uma tempestade no meio também passava.
+   - Agora as vagas que sobram no teto são divididas entre os dois dentro da conta longe (`EventSlots`): o primeiro a acontecer pega a vaga.
+   - O que a previsão da saída calculou fica gravado como reserva (`CampGate.windowEnd`, `GolemGate.predicted`), e a tempestade e o Pedido de Socorro contam as reservas (`EventRules.reservedSlots`).
+   - Na volta, as reservas viram as da conta de verdade antes do Achado e da Escavação.
+   - Teste: com 1 evento contado e 2 reservados, uma trovoada nova foi recusada; na volta, a sessão ficou com 2 de 3 (o golem não chegou a acontecer e a reserva foi liberada).
+2. **Pedido de Socorro B durante uma expedição: o JNPC fazia uma viagem de verdade do ponto do pedido até o lugar** (e escolhia o destino de novo, zerando o trabalho).
+   - Agora ele continua a mesma expedição e, depois da luta, volta a ser dados no lugar de antes (`ExpeditionBehavior.tryStart`, `JnpcManager.processTravelRequests`).
+   - Teste: sucesso, e o JNPC virou dados no lugar da expedição, sem viagem.
+3. **`/ish debug farclock` apagava a tempestade da conta e do Diário** (mudava o farSince da ficha, e as permissões gravadas ficavam presas ao antigo).
+   - Agora o comando muda junto a chave das permissões do acampamento, do golem e da tempestade.
+   - Teste: a tempestade entrou na conta ("2 min sheltered") e no Diário.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.

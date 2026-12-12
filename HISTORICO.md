@@ -670,6 +670,24 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** abrir o cliente de novo, que leu os 59 mods.
 **Lição:** com "Incompatible client" ou canal faltando, olhe primeiro a lista de mods no começo do log do cliente ("Mod List"), antes de desconfiar do código.
 
+### O teto de eventos que passava de 3 (fechamento)
+**Problema:** no teste do fechamento, uma sessão terminou com 4 eventos e o teto era 3.
+**Causa:** o acampamento e a Ajuda do golem acontecem dentro da conta longe, mas só são contados quando ela é aplicada, na volta. Na saída, cada um olhava o teto como estava naquela hora e os dois eram liberados. Uma tempestade no meio também via o teto "vazio".
+**Solução:** as vagas que sobram no teto são divididas dentro da conta (`EventSlots`): o primeiro a acontecer pega a vaga. O que a previsão calculou fica gravado como reserva, e a tempestade e o Pedido de Socorro contam as reservas. Na volta, as reservas viram as da conta de verdade.
+**Lição:** um limite só funciona se todo mundo que o consome o veja na mesma hora. Quando um evento é decidido num momento e contado em outro, reserve a vaga no momento da decisão.
+
+### A viagem depois do Pedido de Socorro (fechamento)
+**Problema:** depois de um Pedido de Socorro perto de um jogador, o JNPC que estava numa expedição fazia uma viagem de 1 200 blocos do ponto do pedido até o lugar da expedição.
+**Causa:** ao aparecer no ponto do pedido, o cérebro releu o livro, viu que o JNPC não estava no lugar e começou a expedição de novo, pedindo a viagem. Nos testes do evento 1 o JNPC patrulhava, por isso não apareceu.
+**Solução:** com o "lugar de antes" do pedido gravado, a expedição continua a mesma, e o pedido de viagem vira a volta aos dados no lugar de antes.
+**Lição:** um evento que tira o JNPC do lugar precisa ser testado com cada tarefa, não só com a mais simples.
+
+### A ferramenta de teste que apagava a tempestade (fechamento)
+**Problema:** com `/ish debug farclock`, a tempestade era contada no teto e no cooldown, mas não aparecia na conta nem no Diário.
+**Causa:** o comando adianta o relógio mudando o começo da sessão longe (farSince), e as permissões gravadas (acampamento, golem, tempestade) são procuradas por esse valor.
+**Solução:** o comando muda junto a chave das permissões.
+**Lição:** uma ferramenta de teste que mexe numa chave precisa mexer em tudo que usa essa chave. Senão o teste mostra um defeito que o jogo não tem, ou esconde um que tem.
+
 ---
 
 ## Lições gerais
