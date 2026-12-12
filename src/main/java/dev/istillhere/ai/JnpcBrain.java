@@ -551,9 +551,17 @@ public class JnpcBrain {
 	 * um jogador no meio da viagem para casa e anda até a base, visível. Ele não some pelo prazo
 	 * patrol.vanish_timeout; só volta a "viajar" quando não houver mais ninguém perto.
 	 *
+	 * <p>Fechamento da Fase 6 (achado no teste): ao reaparecer no caminho de volta de uma expedição, o cérebro
+	 * já começou a levar a bolsa ao Baú de Expedição (a expedição acabou). Esse depósito é mantido: ele já
+	 * anda até o baú, que fica na base, e depois segue o livro. Antes, a volta a pé o trocava e o JNPC
+	 * chegava à base sem guardar a bolsa (nada se perdia: a bolsa ia para o jogador no login).
+	 *
 	 * @param resumeIndex linha do livro a retomar ao chegar
 	 */
 	public void goHomeOnFoot(int resumeIndex) {
+		if (this.behavior instanceof DepositBehavior) {
+			return;
+		}
 		this.goHome(resumeIndex);
 		this.behavior = new ReturnHomeBehavior(resumeIndex, true);
 	}

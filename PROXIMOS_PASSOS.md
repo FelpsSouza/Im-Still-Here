@@ -668,6 +668,12 @@ Observações:
    - Agora o comando muda junto a chave das permissões do acampamento, do golem e da tempestade.
    - Teste: a tempestade entrou na conta ("2 min sheltered") e no Diário.
 
+**Etapas 2 a 4 do plano de fechamento (2026-12-12), testadas no mundo natural:**
+- **Batata venenosa** na tag `jnpc_inedible`.
+- **Baús temporários no Diário:** contados à parte (trecho `deposits.temporary`). Teste: Baú de Expedição cheio de pedregulho, 35 itens no baú temporário, trecho lido no livro.
+- **Monstros da emboscada:** a contagem estava certa (o JNPC de diamante mata cerca de um por segundo). Agora cada morte vai para o log com a causa, e o monstro que sai do mundo sem morrer sai da lista (antes, a emboscada nunca acabava). Teste: um esqueleto mandado para o Nether saiu da lista e a emboscada terminou com os outros 5.
+- **Achado no teste:** encontrado no caminho de volta da expedição, o JNPC trocava o depósito da bolsa pela volta a pé e chegava à base sem guardar nada (a bolsa ia para o jogador no login). Corrigido em `JnpcBrain.goHomeOnFoot`.
+
 ### Eventos 3 a 10 (propostas aceitas em 2026-12-09; valores a confirmar em cada chat)
 
 - **3. Mapa do tesouro:** longe, em naufrágios e ruínas do oceano, o JNPC traz um mapa do tesouro de verdade (pela localização de estruturas do próprio jogo). Ponto de atenção: a busca de estrutura pode ser lenta.

@@ -85,6 +85,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ Bolsa cheia: o JNPC leva ao Baú de Expedição e continua a tarefa.
 - ✅ Baú cheio, quebrado ou recusado: cria um baú temporário ao lado (máx. 3), que some quando fica vazio.
 - ✅ Na patrulha, sem baú: 15 min só patrulhando e depois sai com uma fala.
+- ✅ Encontrado por um jogador no caminho de volta de uma expedição, o JNPC anda até a base e guarda a bolsa no Baú de Expedição (corrigido no fechamento da Fase 6).
 
 ### Cena 10. Longe dos jogadores (Fase 4)
 - ✅ Sem jogador real por perto, o JNPC sai do mundo e vira só dados. Quando alguém chega perto, ele volta onde estaria.

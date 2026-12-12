@@ -670,6 +670,18 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** abrir o cliente de novo, que leu os 59 mods.
 **Lição:** com "Incompatible client" ou canal faltando, olhe primeiro a lista de mods no começo do log do cliente ("Mod List"), antes de desconfiar do código.
 
+### Os monstros que sumiam da emboscada (fechamento)
+**Problema:** o log anunciava 6 ou 7 monstros na emboscada do Pedido de Socorro, e 3 segundos depois só 4 estavam vivos.
+**Causa:** o JNPC de diamante mata cerca de um monstro por segundo. A conta estava certa, mas o log não dizia nada sobre as mortes. Na investigação apareceu um risco de verdade: um monstro que sai do mundo sem morrer (apagado por outro mod, levado para outra dimensão ou para um chunk descarregado) não dispara o evento de morte e ficava na lista para sempre, então a emboscada nunca acabava.
+**Solução:** cada morte vai para o log com a causa e quem matou. A cada tick, o monstro que não está mais no mundo sai da lista e do total, com uma linha no log.
+**Lição:** antes de chamar uma conta de errada, ponha no log cada coisa que muda o número. E toda lista de entidades que espera "todas morrerem" precisa de um caminho para as que somem sem morrer.
+
+### O depósito trocado pela volta a pé (fechamento)
+**Problema:** no teste dos baús temporários, o JNPC voltou da expedição, encontrou um jogador no caminho, andou até a base e ficou parado, sem guardar a bolsa.
+**Causa:** ao reaparecer, o cérebro relê o livro, vê a expedição acabada e começa a levar a bolsa ao Baú de Expedição. Logo depois, o código do encontro no caminho mandava "terminar a viagem a pé", e isso trocava o depósito pela volta para casa. Nada se perdia, porque a bolsa ia para o jogador no login.
+**Solução:** com um depósito já começado, a volta a pé o mantém. O depósito já anda até o baú, que fica na base.
+**Lição:** quando duas partes do código dão uma ordem ao JNPC no mesmo instante, a última apaga a primeira sem avisar. Confira o que já estava em andamento antes de trocar o comportamento.
+
 ### "Guardei no Baú de Expedição" (fechamento)
 **Problema:** o Diário dizia que os itens foram para o Baú de Expedição quando eles tinham ido para os baús temporários ao lado dele.
 **Causa:** os dois depósitos usam a mesma função (`ExpeditionChest.deposit`), e ela avisava o Diário sem dizer qual baú era. Cada baú temporário ainda contava como mais uma "ida" ao baú.
