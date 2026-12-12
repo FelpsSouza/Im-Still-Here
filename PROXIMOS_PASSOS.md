@@ -1,10 +1,10 @@
 # Próximos passos — I Still Here
 
-Atualizado em 2026-12-11. **Fase 5 concluída em 2026-12-08; Fase 6 (Eventos) em andamento** (eventos 1 a 4, Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento, concluídos em 2026-12-10; eventos 5, Contratempos, 6, Achado de exploração, 7, Escavação, 8, Ajuda do golem, e 9, Retorno triunfal, concluídos em 2026-12-11; evento 10, Saudação, concluído em 2026-12-12: **os 10 eventos estão feitos**; próximo: o fechamento da Fase 6, num chat novo, com o texto de partida no fim do `PROMPTS_FASE_6.md`), um evento por chat (textos de partida em `PROMPTS_FASE_6.md`), ver a seção logo abaixo. **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
+Atualizado em 2026-12-12. **Fase 6 (Eventos) concluída em 2026-12-12** (os 10 eventos, de 2026-12-10 a 2026-12-12, e o fechamento; ver a seção logo abaixo). As pendências de cada evento ficam para um chat por evento (textos em `PROMPTS_FASE_6.md`, "Pendências por evento"). **Próxima: a Fase 7 (Cliente: GUIs e materiais personalizados).** **Mudança de rumo:** o mod é para o modpack **All The Mods**, que roda em **NeoForge na Minecraft 26.1.2**. As Fases 1, 2 e 3 foram concluídas e testadas em **Fabric na 1.21.11** (tag `v0.3.0-mc1.21.11`) e **refeitas em NeoForge** (concluídas em 2026-12-06). A **Fase 4** (design novo, branch `neoforge-fase4`) foi **concluída em 2026-12-06** e a **Fase 5** (equilíbrio, branch `neoforge-fase5`) em **2026-12-08**; decisões, planos, etapas e pendências nas seções abaixo. Este arquivo é a ponte entre conversas: leia junto com o `CLAUDE.md`, o `DESIGN.md` e o `GUIA_DO_CODIGO.md`.
 
 ---
 
-## Fase 6 em NeoForge: em andamento (Eventos; branch `neoforge-fase6`, criado de `neoforge-fase5`)
+## Fase 6 em NeoForge: concluída (2026-12-12, Eventos; branch `neoforge-fase6`, criado de `neoforge-fase5`)
 
 **Forma de trabalho (decisão do usuário, 2026-12-09):** um evento por vez, do mais complexo ao mais simples, **cada evento num chat separado** (para não gastar o contexto e evitar erros de memória). O texto de partida de cada chat está em `PROMPTS_FASE_6.md`. Em cada chat: perguntas só daquele evento, plano curto esperando a confirmação, um commit por etapa e, **antes de fechar o evento, uma sessão de testes**. Ao fechar um evento, marque-o na tabela abaixo (⬜ → ✅) e registre as decisões novas na subseção dele.
 
@@ -620,7 +620,7 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados (para a fase de testes):** o seguir (o JNPC não cumprimenta quem segue e cumprimenta outro jogador: precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador (cooldown de 1 min e a resposta só do que ele olha); o limite de 10 por sessão; a chance de 40% e o cooldown de 20 min com os valores padrão; um reinício do servidor no meio do gesto; o escudo na mão principal; o primeiro encontro por iniciativa do JNPC (fala `greeting` e trecho `event.greeting.greeting`; no teste, o primeiro contato foi uma resposta).
 
-### Fechamento da Fase 6 (em andamento, 2026-12-12)
+### Fechamento da Fase 6 (concluído em 2026-12-12)
 
 **Testes do grupo A (mundo natural, 2026-12-12).** Passaram:
 - os eventos fora do teto (Retorno triunfal e Saudação com a sessão cheia), e a primeira saudação por iniciativa do JNPC;

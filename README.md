@@ -4,7 +4,7 @@
 
 Quando um jogador sai do servidor, o personagem dele **continua no mundo** como um NPC, o **JNPC**. Ele faz as tarefas que o jogador escreveu num livro, por um tempo limitado pela comida que leva: patrulhar a base, seguir um amigo, minerar, coletar ou caçar. Quando o jogador volta, o JNPC some e o jogador continua exatamente de onde o personagem parou, com o que ele juntou.
 
-> **Status: em desenvolvimento (alfa).** As **Fases 1 a 5 estão prontas** em NeoForge 26.1.2 e a **Fase 6 (Eventos) está em andamento**: Pedido de Socorro, Diário de Expedição, Mapa do tesouro e Acampamento já funcionam (4 de 10 eventos). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. Não use em servidores de produção ainda.
+> **Status: em desenvolvimento (alfa).** As **Fases 1 a 6 estão prontas** em NeoForge 26.1.2, incluindo os 10 eventos da Fase 6 (Pedido de Socorro, Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação). A próxima é a Fase 7 (telas e visual próprio no cliente). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. Não use em servidores de produção ainda.
 
 ---
 
