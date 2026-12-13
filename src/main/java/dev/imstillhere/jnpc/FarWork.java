@@ -65,7 +65,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -77,7 +77,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -116,7 +116,7 @@ public final class FarWork {
 	 * @param xp     quanto XP entrou na bolsa
 	 * @param reason por que parou (em inglês, para o log)
 	 */
-	public record Summary(Map<Identifier, Integer> mined, int items, int xp, String reason) {
+	public record Summary(Map<ResourceLocation, Integer> mined, int items, int xp, String reason) {
 
 		/** @return quantos blocos ao todo */
 		public int total() {
@@ -139,14 +139,14 @@ public final class FarWork {
 			return null; // nada anotado (tarefa que não rende longe)
 		}
 		if (taskTicks <= 0L) {
-			ImStillHere.LOGGER.info("Far work of {}: no working time in this session", player.getPlainTextName());
+			ImStillHere.LOGGER.info("Far work of {}: no working time in this session", player.getScoreboardName());
 			return null;
 		}
 		// O livro pode ter mudado entre a saída e agora (o jogador não mexe nele longe, mas um operador
 		// pode). Só vale se a linha anotada ainda for do mesmo tipo.
 		List<JnpcTask> tasks = ToDoListBook.readTasksQuietly(player);
 		if (work.line() >= tasks.size()) {
-			ImStillHere.LOGGER.info("Far work of {}: line {} is no longer in the book", player.getPlainTextName(), work.line());
+			ImStillHere.LOGGER.info("Far work of {}: line {} is no longer in the book", player.getScoreboardName(), work.line());
 			return null;
 		}
 		JnpcTask task = tasks.get(work.line());
@@ -162,7 +162,7 @@ public final class FarWork {
 		// Patrulha sem animal anotado (pacífica, ou nenhum animal na área): normal, nada a dizer. A
 		// colheita e as árvores dela são feitas de verdade na volta ao mundo (FarCatchUp, etapa 6c).
 		if (!(task instanceof JnpcTask.Patrol)) {
-			ImStillHere.LOGGER.info("Far work of {}: line {} changed in the book or has nothing to do ({})", player.getPlainTextName(),
+			ImStillHere.LOGGER.info("Far work of {}: line {} changed in the book or has nothing to do ({})", player.getScoreboardName(),
 					work.line(), task.describe());
 		}
 		return null;
@@ -182,7 +182,7 @@ public final class FarWork {
 	 * @return o resumo (somado)
 	 */
 	private static Summary applyExpedition(ServerPlayer player, JnpcRecord record, WorkProfile work, long taskTicks) {
-		Map<Identifier, Integer> done = new LinkedHashMap<>();
+		Map<ResourceLocation, Integer> done = new LinkedHashMap<>();
 		int items = 0;
 		int xp = 0;
 		List<String> reasons = new ArrayList<>();
@@ -217,7 +217,7 @@ public final class FarWork {
 		items += dev.imstillhere.event.TreasureMaps.rollComplement(player, record);
 		Summary summary = new Summary(done, items, xp, reasons.isEmpty() ? "nothing to do in this place" : String.join("; ", reasons));
 		ImStillHere.LOGGER.info("Far expedition of {}: {} -> {} item(s) and {} XP in the bag ({}); difficulty x{}, reward x{}",
-				player.getPlainTextName(), done, items, xp, summary.reason(), work.difficulty(), work.reward());
+				player.getScoreboardName(), done, items, xp, summary.reason(), work.difficulty(), work.reward());
 		return summary;
 	}
 
@@ -243,11 +243,11 @@ public final class FarWork {
 	 * @param rolls  quantos sorteios
 	 * @return quantos itens entraram na bolsa (ou no baú)
 	 */
-	private static int rollChest(ServerPlayer player, JnpcRecord record, Identifier table, int rolls) {
+	private static int rollChest(ServerPlayer player, JnpcRecord record, ResourceLocation table, int rolls) {
 		java.util.Optional<net.minecraft.core.GlobalPos> place = dev.imstillhere.event.TreasureMaps.expeditionPlace(player);
 		ServerLevel placeLevel = place.map(pos -> player.level().getServer().getLevel(pos.dimension())).orElse(null);
 		// Sem lugar gravado (ou dimensão de um mod removido): o mundo e a posição de quem recebe, como antes.
-		ServerLevel level = placeLevel != null ? placeLevel : player.level();
+		ServerLevel level = placeLevel != null ? placeLevel : player.serverLevel();
 		net.minecraft.world.phys.Vec3 origin = placeLevel != null ? net.minecraft.world.phys.Vec3.atCenterOf(place.get().pos()) : player.position();
 		LootTable loot = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
 		if (loot == LootTable.EMPTY) {
@@ -339,7 +339,7 @@ public final class FarWork {
 	 * @return o resumo
 	 */
 	private static Summary mineBlocks(ServerPlayer player, JnpcRecord record, WorkProfile work, long taskTicks) {
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		BlockPos pos = player.blockPosition(); // só para a loot table (ORIGIN) e o sorteio do XP
 		RandomSource random = player.getRandom();
 		// Expedição (Fase 5): a recompensa do lugar encurta o tempo por bloco (mais perigo, mais
@@ -348,7 +348,7 @@ public final class FarWork {
 		// Ticks de sessão quando o JNPC saiu do mundo; o trabalho longe soma a partir daí (WorkPace).
 		long sessionAtFar = WorkPace.sessionTicks(player, record.farSince());
 		double walkTicks = ImStillHereConfig.FAR_WALK_SECONDS_PER_BLOCK.get() * TICKS_PER_SECOND;
-		boolean blockDrops = level.getGameRules().get(GameRules.BLOCK_DROPS);
+		boolean blockDrops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
 
 		// Cópia da lista que vai diminuindo. Blocos de mods removidos (ID desconhecido) ficam de fora.
 		List<BlockState> states = new ArrayList<>();
@@ -360,7 +360,7 @@ public final class FarWork {
 			});
 		}
 
-		Map<Identifier, Integer> mined = new LinkedHashMap<>();
+		Map<ResourceLocation, Integer> mined = new LinkedHashMap<>();
 		// Pontos normais gastos em cada ferramenta. IdentityHashMap: a chave é o próprio item, não um igual.
 		Map<ItemStack, Integer> toolPoints = new IdentityHashMap<>();
 		int items = 0;
@@ -451,13 +451,13 @@ public final class FarWork {
 		for (Map.Entry<ItemStack, Integer> used : toolPoints.entrySet()) {
 			int extra = ExtraWear.applyFarExtra(used.getKey(), used.getValue(), level, player);
 			if (extra > 0) {
-				ImStillHere.LOGGER.info("Far work of {}: {} wore {} point(s) + {} extra", player.getPlainTextName(),
+				ImStillHere.LOGGER.info("Far work of {}: {} wore {} point(s) + {} extra", player.getScoreboardName(),
 						used.getKey().getHoverName().getString(), used.getValue(), extra);
 			}
 		}
 		Summary summary = new Summary(mined, items, xp, reason);
 		ImStillHere.LOGGER.info("Far work of {}: {} block(s) {} -> {} item(s) and {} XP in the bag; stopped: {}",
-				player.getPlainTextName(), summary.total(), mined, items, xp, reason);
+				player.getScoreboardName(), summary.total(), mined, items, xp, reason);
 		return summary;
 	}
 
@@ -480,13 +480,13 @@ public final class FarWork {
 		long next = record.huntReadyAt() > record.farSince() ? record.huntReadyAt() - record.farSince() : 0L;
 		long sessionAtFar = WorkPace.sessionTicks(player, record.farSince());
 
-		List<Identifier> ids = new ArrayList<>();
+		List<ResourceLocation> ids = new ArrayList<>();
 		List<Integer> left = new ArrayList<>();
 		for (WorkProfile.AnimalCount entry : work.animals()) {
 			ids.add(entry.animal());
 			left.add(entry.count());
 		}
-		Map<Identifier, Integer> hunted = new LinkedHashMap<>();
+		Map<ResourceLocation, Integer> hunted = new LinkedHashMap<>();
 		int deposits = 0;
 		int items = 0;
 		int xp = 0;
@@ -508,7 +508,7 @@ public final class FarWork {
 				pick -= left.get(index);
 				index++;
 			}
-			Identifier id = ids.get(index);
+			ResourceLocation id = ids.get(index);
 			FarCombat.Foe foe = FarCombat.huntFoe(player, id);
 			if (foe == null) {
 				left.set(index, 0); // espécie de um mod removido, ou nenhuma arma consegue ferir
@@ -549,7 +549,7 @@ public final class FarWork {
 		}
 		Summary summary = new Summary(hunted, items, xp, reason);
 		ImStillHere.LOGGER.info("Far hunt of {}: {} animal(s) {} -> {} item(s) and {} XP in the bag; stopped: {}",
-				player.getPlainTextName(), summary.total(), hunted, items, xp, reason);
+				player.getScoreboardName(), summary.total(), hunted, items, xp, reason);
 		return summary;
 	}
 
@@ -578,7 +578,7 @@ public final class FarWork {
 		long readyAt = now + liveWait;
 		JnpcSavedData data = JnpcSavedData.get(server);
 		data.get(player.getUUID()).ifPresent(current -> data.put(current.withHuntReadyAt(readyAt)));
-		ImStillHere.LOGGER.info("Far hunt of {}: live hunt interval continues, next hunt in {} s", player.getPlainTextName(), liveWait / 20L);
+		ImStillHere.LOGGER.info("Far hunt of {}: live hunt interval continues, next hunt in {} s", player.getScoreboardName(), liveWait / 20L);
 	}
 
 	/**
@@ -597,7 +597,7 @@ public final class FarWork {
 		if (weapon.isDamageableItem() && BlockBreaker.hasDurabilityLeft(weapon)) {
 			int allowed = weapon.getMaxDamage() - weapon.getDamageValue() - ImStillHereConfig.GATHER_MIN_TOOL_DURABILITY.get();
 			// Com o desgaste a mais do JNPC (balance.extra_wear); hurtAndBreak aplica o Inquebrável.
-			ExtraWear.hurtFar(weapon, attacks, allowed, player.level(), player);
+			ExtraWear.hurtFar(weapon, attacks, allowed, player.serverLevel(), player);
 		}
 	}
 

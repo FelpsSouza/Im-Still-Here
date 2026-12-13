@@ -38,7 +38,7 @@ public record HuntTarget(@Nullable TagKey<EntityType<?>> tag, @Nullable EntityTy
 	 */
 	public boolean matches(Entity entity) {
 		if (this.tag != null) {
-			return entity.is(this.tag); // "is": a entidade é de um tipo que está na tag
+			return entity.getType().is(this.tag); // "is": a entidade é de um tipo que está na tag
 		}
 		return this.type == null || entity.getType() == this.type;
 	}

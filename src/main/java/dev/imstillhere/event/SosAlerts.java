@@ -189,7 +189,7 @@ public final class SosAlerts {
 				|| player.position().distanceTo(source) <= SosEvents.revealDistance(server)) {
 			return; // offline, em outra dimensão ou já chegou
 		}
-		String text = JnpcMessages.pick(JnpcMessages.SOS_WHISPER, player.getRandom(), player.getPlainTextName());
+		String text = JnpcMessages.pick(JnpcMessages.SOS_WHISPER, player.getRandom(), player.getScoreboardName());
 		if (text == null) {
 			return; // o host tirou as frases: sem sussurro
 		}

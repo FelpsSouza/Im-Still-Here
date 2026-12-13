@@ -16,12 +16,14 @@ package dev.imstillhere.ai;
 
 import dev.imstillhere.jnpc.JnpcPlayer;
 import dev.imstillhere.ImStillHere;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BowItem;
@@ -51,7 +53,7 @@ public final class CombatEquipment {
 	 * O host pode acrescentar outros encantamentos por datapack.
 	 */
 	public static final TagKey<Enchantment> AVOIDED_WEAPON_ENCHANTMENTS = TagKey.create(Registries.ENCHANTMENT,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_avoided_weapon_enchantments"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_avoided_weapon_enchantments"));
 
 	/** Classe só de métodos estáticos: ninguém cria um objeto dela. */
 	private CombatEquipment() {
@@ -83,9 +85,54 @@ public final class CombatEquipment {
 	 */
 	private static double meleeScore(ServerPlayer jnpc, ItemStack stack) {
 		ItemAttributeModifiers modifiers = stack.getAttributeModifiers();
-		double damage = modifiers.compute(Attributes.ATTACK_DAMAGE, jnpc.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), EquipmentSlot.MAINHAND);
-		double speed = modifiers.compute(Attributes.ATTACK_SPEED, jnpc.getAttributeBaseValue(Attributes.ATTACK_SPEED), EquipmentSlot.MAINHAND);
+		double damage = compute(modifiers, Attributes.ATTACK_DAMAGE, jnpc.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), EquipmentSlot.MAINHAND);
+		double speed = compute(modifiers, Attributes.ATTACK_SPEED, jnpc.getAttributeBaseValue(Attributes.ATTACK_SPEED), EquipmentSlot.MAINHAND);
 		return damage * speed;
+	}
+
+	/**
+	 * Diz se o item é um escudo (bloqueia ataques ao ser levantado).
+	 *
+	 * <p>Port para a 1.21.1 (decisão 3 do plano do port): a 26.1.2 reconhecia pelo componente
+	 * BLOCKS_ATTACKS, que não existe na 1.21.1. Aqui a pergunta é feita pela "habilidade de item" do
+	 * NeoForge SHIELD_BLOCK (ItemAbilities): o escudo do jogo e os escudos de outros mods que seguem a API
+	 * do NeoForge respondem que sim, sem nenhum ID fixo no código.
+	 *
+	 * @param stack o item
+	 * @return {@code true} se é um escudo
+	 */
+	public static boolean isShield(ItemStack stack) {
+		return !stack.isEmpty() && stack.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHIELD_BLOCK);
+	}
+
+	/**
+	 * O valor final de UM atributo com os modificadores de um item, num espaço do corpo.
+	 *
+	 * <p>Port para a 1.21.1: na 26.1.2, ItemAttributeModifiers.compute recebia o atributo e somava só os
+	 * modificadores dele. Na 1.21.1, compute(base, espaço) soma os modificadores de TODOS os atributos
+	 * juntos (dano e velocidade misturados), o que daria notas erradas. Por isso a conta é feita aqui, do
+	 * mesmo jeito que o jogo faz (somar, multiplicar a base, multiplicar o total), filtrando o atributo.
+	 *
+	 * @param modifiers os modificadores do item
+	 * @param attribute o atributo (ex.: dano de ataque)
+	 * @param baseValue o valor base do atributo no JNPC
+	 * @param slot      onde o item é usado (mão principal)
+	 * @return o valor final
+	 */
+	public static double compute(ItemAttributeModifiers modifiers, Holder<Attribute> attribute, double baseValue, EquipmentSlot slot) {
+		double value = baseValue;
+		for (ItemAttributeModifiers.Entry entry : modifiers.modifiers()) {
+			if (!entry.attribute().equals(attribute) || !entry.slot().test(slot)) {
+				continue;
+			}
+			double amount = entry.modifier().amount();
+			value += switch (entry.modifier().operation()) {
+				case ADD_VALUE -> amount;
+				case ADD_MULTIPLIED_BASE -> amount * baseValue;
+				case ADD_MULTIPLIED_TOTAL -> amount * value;
+			};
+		}
+		return value;
 	}
 
 	/**
@@ -117,7 +164,7 @@ public final class CombatEquipment {
 			}
 		}
 		// Empate com o item que já está na mão: fica com ele (evita trocar de item à toa).
-		int selected = inventory.getSelectedSlot();
+		int selected = inventory.selected;
 		if (bestSlot != NOT_FOUND && bestSlot != selected && hasDurabilityLeft(inventory.getItem(selected))
 				&& (following || !isAvoided(inventory.getItem(selected)))
 				&& meleeScore(jnpc, inventory.getItem(selected)) >= best) {
@@ -190,7 +237,7 @@ public final class CombatEquipment {
 	 */
 	public static boolean hasShield(JnpcPlayer jnpc) {
 		ItemStack offhand = jnpc.getOffhandItem();
-		return offhand.has(DataComponents.BLOCKS_ATTACKS) && hasDurabilityLeft(offhand);
+		return isShield(offhand) && hasDurabilityLeft(offhand);
 	}
 
 	/**
@@ -203,14 +250,14 @@ public final class CombatEquipment {
 	 */
 	public static void putAwayAvoided(JnpcPlayer jnpc) {
 		Inventory inventory = jnpc.getInventory();
-		if (isFollowing(jnpc) || !isAvoided(inventory.getSelectedItem())) {
+		if (isFollowing(jnpc) || !isAvoided(inventory.getSelected())) {
 			return;
 		}
 		int fallback = NOT_FOUND;
 		for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
 			ItemStack stack = inventory.getItem(slot);
 			if (stack.isEmpty()) {
-				inventory.setSelectedSlot(slot);
+				inventory.selected = slot;
 				return;
 			}
 			if (fallback == NOT_FOUND && !isAvoided(stack)) {
@@ -218,7 +265,7 @@ public final class CombatEquipment {
 			}
 		}
 		if (fallback != NOT_FOUND) {
-			inventory.setSelectedSlot(fallback);
+			inventory.selected = fallback;
 		}
 	}
 
@@ -234,11 +281,11 @@ public final class CombatEquipment {
 	 */
 	public static void equip(JnpcPlayer jnpc, int slot) {
 		Inventory inventory = jnpc.getInventory();
-		if (slot == inventory.getSelectedSlot()) {
+		if (slot == inventory.selected) {
 			return;
 		}
 		if (Inventory.isHotbarSlot(slot)) {
-			inventory.setSelectedSlot(slot);
+			inventory.selected = slot;
 		} else {
 			inventory.pickSlot(slot);
 		}

@@ -23,13 +23,13 @@ import com.mojang.authlib.GameProfile;
 import dev.imstillhere.ai.HomePoint;
 import dev.imstillhere.ai.JnpcBrain;
 import dev.imstillhere.ai.JnpcNavigator;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -63,6 +63,22 @@ public class JnpcPlayer extends ServerPlayer {
 	 */
 	private static final int CHUNK_UPDATE_INTERVAL_TICKS = 10;
 
+	/**
+	 * Nomes dos campos do .dat que o saveWithoutId troca (os mesmos que o jogo grava na 1.21.1, em
+	 * Entity.saveWithoutId e ServerPlayer.addAdditionalSaveData). Na 26.1.2 o jogo tinha constantes
+	 * públicas com esses nomes; na 1.21.1 eles aparecem soltos no código do jogo, por isso estão aqui.
+	 * Não mude: o jogo lê o .dat por esses nomes.
+	 */
+	private static final String TAG_POS = "Pos";
+	/** Ver {@link #TAG_POS}: rotação (giro para os lados e para cima/baixo). */
+	private static final String TAG_ROTATION = "Rotation";
+	/** Ver {@link #TAG_POS}: velocidade. */
+	private static final String TAG_MOTION = "Motion";
+	/** Ver {@link #TAG_POS}: altura de queda acumulada. */
+	private static final String TAG_FALL_DISTANCE = "FallDistance";
+	/** Ver {@link #TAG_POS}: a dimensão onde o jogador está. */
+	private static final String TAG_DIMENSION = "Dimension";
+
 	/** As "pernas" do JNPC: calcula caminhos e aperta as teclas de andar. */
 	private final JnpcNavigator navigator;
 
@@ -94,6 +110,15 @@ public class JnpcPlayer extends ServerPlayer {
 	 * FarSimulation). Ligada logo antes de tirá-lo do mundo; diz ao JnpcManager para manter a ficha.
 	 */
 	private boolean leavingForFar;
+
+	/**
+	 * Os dados do .dat que o JnpcManager já leu, guardados para o {@code placeNewPlayer} do jogo, ou
+	 * {@code null} fora da entrada no mundo. Port para a 1.21.1: lá o {@code placeNewPlayer} lê o .dat do
+	 * disco de novo e o aplica ao jogador, o que desfaria o que o JnpcManager já calculou (posição, tempo
+	 * longe, comida gasta). O PlayerListMixin entrega estes dados no lugar da leitura do disco, sem
+	 * aplicá-los outra vez. Usados uma vez só (ver {@link #takeSpawnTag}).
+	 */
+	private @Nullable CompoundTag spawnTag;
 
 	/**
 	 * Cria o JNPC. Não o coloca no mundo: isso é feito depois pelo JnpcManager, via
@@ -222,23 +247,27 @@ public class JnpcPlayer extends ServerPlayer {
 	 * <p>Numa viagem para casa, grava a BASE como posição, em vez do lugar onde o JNPC sumiu. É assim
 	 * que a "viagem" acontece sem teleporte visível: o JNPC sai do mundo num lugar e, quando chega a
 	 * hora, nasce lendo o .dat, que já diz "na base". Também zera o movimento e a altura de queda,
-	 * para ele não chegar caindo. Os nomes ("Pos", "Rotation"...) são os mesmos que o jogo usa (Entity
-	 * e ServerPlayer na 26.1.2); gravar de novo a mesma chave substitui o valor anterior.
+	 * para ele não chegar caindo. Os nomes ("Pos", "Rotation"...) e os formatos são os mesmos que o jogo
+	 * usa na 1.21.1 (Entity.saveWithoutId e ServerPlayer.addAdditionalSaveData): listas de números e
+	 * "FallDistance" como float. Gravar de novo a mesma chave substitui o valor anterior.
 	 *
-	 * @param output o "gravador" do NBT do jogador
+	 * @param tag o NBT do jogador, que o jogo está montando
+	 * @return o mesmo NBT (o jogo espera o retorno, na 1.21.1)
 	 */
 	@Override
-	public void saveWithoutId(ValueOutput output) {
-		super.saveWithoutId(output);
+	public CompoundTag saveWithoutId(CompoundTag tag) {
+		super.saveWithoutId(tag);
 		// Viagem para casa ou morte (etapa 5): nos dois casos o .dat grava a base como posição.
 		HomePoint destination = this.travelDestination != null ? this.travelDestination : this.deathHome;
 		if (destination != null) {
-			output.store(Entity.TAG_POS, Vec3.CODEC, destination.position());
-			output.store(Entity.TAG_ROTATION, Vec2.CODEC, new Vec2(destination.yaw(), 0.0F));
-			output.store(Entity.TAG_MOTION, Vec3.CODEC, Vec3.ZERO);
-			output.putDouble(Entity.TAG_FALL_DISTANCE, 0.0);
-			output.putString(ServerPlayer.TAG_DIMENSION, destination.level().dimension().identifier().toString());
+			Vec3 position = destination.position();
+			tag.put(TAG_POS, this.newDoubleList(position.x, position.y, position.z));
+			tag.put(TAG_ROTATION, this.newFloatList(destination.yaw(), 0.0F));
+			tag.put(TAG_MOTION, this.newDoubleList(0.0, 0.0, 0.0));
+			tag.putFloat(TAG_FALL_DISTANCE, 0.0F);
+			tag.putString(TAG_DIMENSION, destination.level().dimension().location().toString());
 		}
+		return tag;
 	}
 
 	/**
@@ -277,7 +306,7 @@ public class JnpcPlayer extends ServerPlayer {
 			return;
 		}
 		if (this.tickCount % CHUNK_UPDATE_INTERVAL_TICKS == 0) {
-			this.level().getChunkSource().move(this);
+			this.serverLevel().getChunkSource().move(this);
 		}
 		if (this.brain != null) {
 			this.brain.tick();
@@ -296,30 +325,60 @@ public class JnpcPlayer extends ServerPlayer {
 		}
 		if (this.settling && !this.navigator.isMoving() && (this.onGround() || this.isInLiquid())) {
 			this.settling = false;
-			this.level().getChunkSource().move(this);
+			this.serverLevel().getChunkSource().move(this);
 		}
 	}
 
 	/**
-	 * Diz ao jogo quem manda no movimento deste jogador.
+	 * Guarda os dados do .dat para a entrada no mundo (ver o campo {@code spawnTag}). Chamado pelo
+	 * JnpcManager logo antes de {@code placeNewPlayer}.
 	 *
-	 * <p>Num jogador real, quem manda é o cliente ({@code true}): o servidor só confere o que o
-	 * cliente diz e por isso pula algumas contas, como o dano de queda e parte da detecção de chão.
-	 * O JNPC não tem cliente: quem calcula o movimento é o próprio servidor. Devolver {@code false}
-	 * liga essas contas, como o próprio jogo faz nos jogadores de teste dos testes automáticos
-	 * ({@code GameTestHelper}, na 26.1.2).
+	 * @param tag os dados lidos do .dat, com a dimensão em que o JNPC vai entrar
+	 */
+	public void setSpawnTag(CompoundTag tag) {
+		this.spawnTag = tag;
+	}
+
+	/**
+	 * Entrega e esquece os dados guardados por {@link #setSpawnTag}. Chamado pelo PlayerListMixin, dentro
+	 * do {@code placeNewPlayer}. Esquecer logo é de propósito: os dados só valem para esta entrada.
 	 *
-	 * @return sempre {@code false}
+	 * @return os dados, ou {@code null} se não há entrada em andamento
+	 */
+	public @Nullable CompoundTag takeSpawnTag() {
+		CompoundTag tag = this.spawnTag;
+		this.spawnTag = null;
+		return tag;
+	}
+
+	/**
+	 * Confere o dano de queda e o bloco de apoio depois de cada movimento (chamado pelo jogo dentro de
+	 * {@code move}).
+	 *
+	 * <p>Num jogador real, quem manda no movimento é o cliente: por isso o ServerPlayer da 1.21.1 deixa este
+	 * método vazio, e a conta de queda só roda quando chega o pacote de movimento do cliente
+	 * ({@code doCheckFallDamage}). O JNPC não tem cliente: quem calcula o movimento é o próprio servidor.
+	 * Sem esta troca, o JNPC nunca levaria dano de queda. Chamamos a mesma conta que o pacote chamaria,
+	 * com o deslocamento vertical deste movimento (é a mesma solução do jogador falso do mod Carpet).
+	 *
+	 * <p>Port para a 1.21.1: a 26.1.2 resolvia isso com {@code isClientAuthoritative() = false}, que não
+	 * existe na 1.21.1.
+	 *
+	 * @param y        quanto o JNPC se moveu na vertical neste tick
+	 * @param onGround se terminou o movimento no chão
+	 * @param state    o bloco embaixo (não usado: doCheckFallDamage acha o bloco sozinho)
+	 * @param pos      a posição desse bloco (não usada, pelo mesmo motivo)
 	 */
 	@Override
-	public boolean isClientAuthoritative() {
-		return false;
+	protected void checkFallDamage(double y, boolean onGround, net.minecraft.world.level.block.state.BlockState state,
+			net.minecraft.core.BlockPos pos) {
+		this.doCheckFallDamage(0.0, y, 0.0, onGround);
 	}
 
 	/**
 	 * Soma uma estatística (blocos minerados, distância andada, tempo de jogo...). Chamado pelo jogo a
 	 * cada ação que conta para as estatísticas do jogador. Todas as outras formas de somar
-	 * ({@code awardStat(stat)}, {@code awardStat(Identifier)}) passam por este método.
+	 * ({@code awardStat(stat)}, {@code awardStat(ResourceLocation)}) passam por este método.
 	 *
 	 * <p>NADA CONTA (decisão do usuário em 2026-12-07, no ANALISES_PENDENTES.md: "não contar mais para as
 	 * estatísticas do jogo"): o JNPC não soma nenhuma estatística ao jogador. Antes (Fase 5, etapa 6) só o

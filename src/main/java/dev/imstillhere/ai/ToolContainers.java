@@ -50,16 +50,15 @@ import java.util.function.ToDoubleFunction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -73,7 +72,7 @@ public final class ToolContainers {
 	 * opcional, para o mod funcionar sem ele).
 	 */
 	public static final TagKey<Item> TOOL_CONTAINERS = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_tool_containers"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_tool_containers"));
 
 	/**
 	 * Uma ferramenta achada dentro de um cinto.
@@ -183,7 +182,7 @@ public final class ToolContainers {
 		BORROWED.computeIfAbsent(player.getUUID(), uuid -> new ArrayList<>())
 				.add(new Borrowed(candidate.containerSlot(), candidate.index(), tool));
 		ImStillHere.LOGGER.debug("{} took {} from a tool belt (slot {}, place {}) into inventory slot {}",
-				player.getPlainTextName(), tool.getHoverName().getString(), candidate.containerSlot(), candidate.index(), free);
+				player.getScoreboardName(), tool.getHoverName().getString(), candidate.containerSlot(), candidate.index(), free);
 		return free;
 	}
 
@@ -210,7 +209,7 @@ public final class ToolContainers {
 			}
 			if (!putBack(player, borrowed, slot)) {
 				ImStillHere.LOGGER.info("{}: no tool belt took {} back; it stays in inventory slot {}",
-						player.getPlainTextName(), borrowed.stack().getHoverName().getString(), slot);
+						player.getScoreboardName(), borrowed.stack().getHoverName().getString(), slot);
 			}
 		}
 	}
@@ -286,7 +285,12 @@ public final class ToolContainers {
 	 * Grava o conteúdo novo no cinto do espaço.
 	 *
 	 * <p>No inventário, muda o próprio item (o componente). No Curios, troca o cinto vestido pela cópia
-	 * com o conteúdo novo, numa transação (tira o velho e põe o novo; sem as duas coisas, nada muda).
+	 * com o conteúdo novo de uma vez só (setStackInSlot).
+	 *
+	 * <p>Port para a 1.21.1: o IItemHandler não tem transações. "Tirar o velho e pôr o novo" em dois
+	 * passos poderia perder o cinto se o segundo passo falhasse. Por isso só se grava quando o
+	 * inventário do Curios permite trocar o espaço direto (IItemHandlerModifiable); se não permitir,
+	 * nada muda e o método devolve {@code false}.
 	 *
 	 * @param player   o JNPC (ou o jogador)
 	 * @param slot     o espaço do cinto
@@ -303,24 +307,18 @@ public final class ToolContainers {
 			player.getInventory().setChanged();
 			return true;
 		}
-		ResourceHandler<ItemResource> curios = ContainerFood.curios(player);
+		IItemHandler curios = ContainerFood.curios(player);
 		int index = slot - ContainerFood.CURIOS_SLOT_BASE;
-		if (curios == null || index >= curios.size()) {
+		if (!(curios instanceof IItemHandlerModifiable modifiable) || index >= curios.getSlots()) {
 			return false;
 		}
-		ItemResource old = curios.getResource(index);
-		if (old.isEmpty() || curios.getAmountAsInt(index) != 1) {
+		ItemStack old = curios.getStackInSlot(index);
+		if (old.isEmpty() || old.getCount() != 1 || !old.is(TOOL_CONTAINERS)) {
 			return false;
 		}
-		ItemStack updated = old.toStack(1);
+		ItemStack updated = old.copy();
 		updated.set(DataComponents.CONTAINER, contents);
-		try (Transaction transaction = Transaction.openRoot()) {
-			if (curios.extract(index, old, 1, transaction) != 1
-					|| curios.insert(index, ItemResource.of(updated), 1, transaction) != 1) {
-				return false; // sem commit: o cinto vestido continua como estava
-			}
-			transaction.commit();
-		}
+		modifiable.setStackInSlot(index, updated);
 		return true;
 	}
 

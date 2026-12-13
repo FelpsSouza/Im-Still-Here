@@ -79,7 +79,7 @@ public class HuntBehavior implements JnpcBehavior {
 		// ARMADILHA: só depois de o HuntWork conferir a última caça (isHunting falso), senão o animal
 		// recém-caçado não seria contado.
 		if (!this.hunt.isHunting() && ExpeditionBag.of(brain.jnpc()).isFull()) {
-			ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full while hunting", brain.jnpc().getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full while hunting", brain.jnpc().getScoreboardName());
 			brain.depositThen(this, brain.taskIndex(), brain.taskIndex() + 1);
 			return;
 		}
@@ -89,7 +89,7 @@ public class HuntBehavior implements JnpcBehavior {
 			return; // o combate assume a partir do próximo tick
 		}
 		if (this.hunt.emptyScans() >= ImStillHereConfig.HUNT_EMPTY_SCANS_TO_FINISH.get()) {
-			ImStillHere.LOGGER.info("JNPC of {} finished \"{}\" after {} animal(s): nothing left to hunt", brain.jnpc().getPlainTextName(),
+			ImStillHere.LOGGER.info("JNPC of {} finished \"{}\" after {} animal(s): nothing left to hunt", brain.jnpc().getScoreboardName(),
 					this.task.describe(), this.hunt.huntedCount());
 			brain.depositThen(null, brain.taskIndex() + 1, brain.taskIndex() + 1);
 			return;

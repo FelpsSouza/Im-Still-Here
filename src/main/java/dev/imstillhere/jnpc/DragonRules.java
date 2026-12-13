@@ -51,20 +51,20 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor dos arquivos de dragões e as regras já lidas, por estrutura.
  */
-public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRules.DragonFile> {
+public final class DragonRules extends CodecJsonReloadListener<DragonRules.DragonFile> {
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_dragons");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_dragons");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. */
 	private static final String FOLDER = "jnpc_dragons";
@@ -73,7 +73,7 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * As regras atuais: estrutura → regra. "volatile": o mapa é trocado inteiro na recarga e lido na
 	 * thread do servidor.
 	 */
-	private static volatile Map<Identifier, Rule> rules = Map.of();
+	private static volatile Map<ResourceLocation, Rule> rules = Map.of();
 
 	/**
 	 * Uma loot table e quantas vezes sorteá-la.
@@ -81,10 +81,10 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * @param table a loot table
 	 * @param rolls quantos sorteios
 	 */
-	public record LootRolls(Identifier table, int rolls) {
+	public record LootRolls(ResourceLocation table, int rolls) {
 		/** Codec ("rolls" é opcional, padrão 1). */
 		public static final Codec<LootRolls> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("table").forGetter(LootRolls::table),
+				ResourceLocation.CODEC.fieldOf("table").forGetter(LootRolls::table),
 				Codec.INT.optionalFieldOf("rolls", 1).forGetter(LootRolls::rolls)
 		).apply(instance, LootRolls::new));
 	}
@@ -98,14 +98,14 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * @param loot      loot tables dos despojos
 	 * @param items     itens extras dos despojos (um de cada)
 	 */
-	public record DragonFile(Identifier structure, Identifier entity, String nbt, List<LootRolls> loot, List<Identifier> items) {
+	public record DragonFile(ResourceLocation structure, ResourceLocation entity, String nbt, List<LootRolls> loot, List<ResourceLocation> items) {
 		/** Codec: "receita" para converter o JSON neste objeto. */
 		public static final Codec<DragonFile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("structure").forGetter(DragonFile::structure),
-				Identifier.CODEC.fieldOf("entity").forGetter(DragonFile::entity),
+				ResourceLocation.CODEC.fieldOf("structure").forGetter(DragonFile::structure),
+				ResourceLocation.CODEC.fieldOf("entity").forGetter(DragonFile::entity),
 				Codec.STRING.optionalFieldOf("nbt", "").forGetter(DragonFile::nbt),
 				LootRolls.CODEC.listOf().optionalFieldOf("loot", List.of()).forGetter(DragonFile::loot),
-				Identifier.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(DragonFile::items)
+				ResourceLocation.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(DragonFile::items)
 		).apply(instance, DragonFile::new));
 	}
 
@@ -118,7 +118,7 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * @param loot      loot tables dos despojos
 	 * @param items     itens extras
 	 */
-	public record Rule(Identifier structure, Identifier entity, CompoundTag nbt, List<LootRolls> loot, List<Identifier> items) {
+	public record Rule(ResourceLocation structure, ResourceLocation entity, CompoundTag nbt, List<LootRolls> loot, List<ResourceLocation> items) {
 	}
 
 	/** Cria o leitor, dizendo à classe-base o Codec e a pasta. Chamado a cada recarga. */
@@ -131,8 +131,8 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new DragonRules());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new DragonRules());
 	}
 
 	/**
@@ -144,10 +144,10 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * @param profiler        medidor de desempenho (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, DragonFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
-		Map<Identifier, Rule> loaded = new HashMap<>();
+	protected void apply(Map<ResourceLocation, DragonFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+		Map<ResourceLocation, Rule> loaded = new HashMap<>();
 		// Ordem alfabética: com dois arquivos para a mesma estrutura, vale o último, igual em qualquer servidor.
-		for (Map.Entry<Identifier, DragonFile> entry : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, DragonFile> entry : new TreeMap<>(files).entrySet()) {
 			DragonFile file = entry.getValue();
 			if (!BuiltInRegistries.ENTITY_TYPE.containsKey(file.entity())) {
 				continue; // o mod do dragão não está instalado
@@ -155,7 +155,7 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 			CompoundTag nbt = new CompoundTag();
 			if (!file.nbt().isBlank()) {
 				try {
-					nbt = TagParser.parseCompoundFully(file.nbt());
+					nbt = TagParser.parseTag(file.nbt());
 				} catch (CommandSyntaxException e) {
 					ImStillHere.LOGGER.warn("Invalid nbt in dragon file {}: {}", entry.getKey(), e.getMessage());
 					continue;
@@ -173,7 +173,7 @@ public final class DragonRules extends SimpleJsonResourceReloadListener<DragonRu
 	 * @param structure a estrutura
 	 * @return a regra, ou {@code null} se a estrutura não tem dragão conhecido (ou o mod não está instalado)
 	 */
-	public static @Nullable Rule forStructure(Identifier structure) {
+	public static @Nullable Rule forStructure(ResourceLocation structure) {
 		return rules.get(structure);
 	}
 }

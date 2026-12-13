@@ -12,6 +12,10 @@
  * pedidos e os registra na hora certa do carregamento; para isso ele é ligado ao event bus do mod
  * (ver ImStillHere).
  *
+ * MAPCODEC → CODEC (port para a 1.21.1): na 1.21.1, serialize(...) pede um Codec, não um MapCodec. Um
+ * MapCodec ("campos soltos", como fieldOf("received")) vira Codec com .codec(): o valor é gravado como um
+ * pequeno bloco com esse campo dentro, no mesmo formato que a versão 26.1.2 gravava.
+ *
  * CONEXÕES: registrado por ImStillHere; BOOK_RECEIVED é usado pelo ToDoListBook; EXPEDITION_BAG, pela
  * ExpeditionBag (bolsa de expedição, Fase 3); OWNER_NOTICES, pela OwnerNotices (avisos do JNPC ao jogador);
  * FAR_CLOCK_APPLIED, pelo FarClock (simulação longe, Fase 4); TREE_CUT, pelo GatherBehavior (árvore
@@ -61,7 +65,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<Boolean>> BOOK_RECEIVED = ATTACHMENT_TYPES.register(
 			"to_do_list_received",
 			() -> AttachmentType.builder(() -> false)
-					.serialize(Codec.BOOL.fieldOf("received"))
+					.serialize(Codec.BOOL.fieldOf("received").codec())
 					.copyOnDeath()
 					.build());
 
@@ -75,7 +79,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<ExpeditionBag>> EXPEDITION_BAG = ATTACHMENT_TYPES.register(
 			"expedition_bag",
 			() -> AttachmentType.builder(() -> ExpeditionBag.EMPTY)
-					.serialize(ExpeditionBag.CODEC, bag -> !bag.isEmpty())
+					.serialize(ExpeditionBag.CODEC.codec(), bag -> !bag.isEmpty())
 					.copyOnDeath()
 					.build());
 
@@ -88,7 +92,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<List<String>>> OWNER_NOTICES = ATTACHMENT_TYPES.register(
 			"owner_notices",
 			() -> AttachmentType.<List<String>>builder(() -> List.of())
-					.serialize(Codec.STRING.listOf().fieldOf("notices"), notices -> !notices.isEmpty())
+					.serialize(Codec.STRING.listOf().fieldOf("notices").codec(), notices -> !notices.isEmpty())
 					.copyOnDeath()
 					.build());
 
@@ -104,7 +108,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<Long>> FAR_CLOCK_APPLIED = ATTACHMENT_TYPES.register(
 			"far_clock_applied",
 			() -> AttachmentType.builder(() -> 0L)
-					.serialize(Codec.LONG.fieldOf("session"), session -> session != 0L)
+					.serialize(Codec.LONG.fieldOf("session").codec(), session -> session != 0L)
 					.copyOnDeath()
 					.build());
 
@@ -117,7 +121,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<TreeCut>> TREE_CUT = ATTACHMENT_TYPES.register(
 			"tree_cut",
 			() -> AttachmentType.builder(() -> TreeCut.NONE)
-					.serialize(TreeCut.CODEC.fieldOf("tree"), cut -> !cut.isEmpty())
+					.serialize(TreeCut.CODEC.fieldOf("tree").codec(), cut -> !cut.isEmpty())
 					.build());
 
 	/**
@@ -129,7 +133,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<Long>> WORK_SESSION_START = ATTACHMENT_TYPES.register(
 			"work_session_start",
 			() -> AttachmentType.builder(() -> 0L)
-					.serialize(Codec.LONG.fieldOf("tick"), tick -> tick != 0L)
+					.serialize(Codec.LONG.fieldOf("tick").codec(), tick -> tick != 0L)
 					.build());
 
 	/**
@@ -145,7 +149,7 @@ public final class ModAttachments {
 			"pillar_borrowed",
 			() -> AttachmentType.<Map<Item, Integer>>builder(() -> Map.of())
 					// unboundedMap: um mapa "id do item -> número" no arquivo (ex.: minecraft:oak_planks: 3).
-					.serialize(Codec.unboundedMap(BuiltInRegistries.ITEM.byNameCodec(), Codec.INT).fieldOf("blocks"),
+					.serialize(Codec.unboundedMap(BuiltInRegistries.ITEM.byNameCodec(), Codec.INT).fieldOf("blocks").codec(),
 							borrowed -> !borrowed.isEmpty())
 					.build());
 
@@ -160,7 +164,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<List<BridgeBuilder.Built>>> TEMP_BRIDGES = ATTACHMENT_TYPES.register(
 			"temp_bridges",
 			() -> AttachmentType.<List<BridgeBuilder.Built>>builder(() -> List.of())
-					.serialize(BridgeBuilder.Built.CODEC.listOf().fieldOf("bridges"), bridges -> !bridges.isEmpty())
+					.serialize(BridgeBuilder.Built.CODEC.listOf().fieldOf("bridges").codec(), bridges -> !bridges.isEmpty())
 					.build());
 
 	/**
@@ -172,7 +176,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<List<ExpeditionPlace>>> EXPEDITION_PLACES = ATTACHMENT_TYPES.register(
 			"expedition_places",
 			() -> AttachmentType.<List<ExpeditionPlace>>builder(() -> List.of())
-					.serialize(ExpeditionPlace.CODEC.listOf().fieldOf("places"), places -> !places.isEmpty())
+					.serialize(ExpeditionPlace.CODEC.listOf().fieldOf("places").codec(), places -> !places.isEmpty())
 					.copyOnDeath()
 					.build());
 
@@ -184,7 +188,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<ExpeditionState>> EXPEDITION_STATE = ATTACHMENT_TYPES.register(
 			"expedition_state",
 			() -> AttachmentType.builder(() -> ExpeditionState.NONE)
-					.serialize(ExpeditionState.CODEC.fieldOf("expedition"), state -> state.active())
+					.serialize(ExpeditionState.CODEC.fieldOf("expedition").codec(), state -> state.active())
 					.build());
 
 	/**
@@ -196,7 +200,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<TreasureMapMemory>> TREASURE_MAPS = ATTACHMENT_TYPES.register(
 			"treasure_maps",
 			() -> AttachmentType.builder(() -> TreasureMapMemory.NONE)
-					.serialize(TreasureMapMemory.CODEC.fieldOf("treasure_maps"), memory -> !memory.isEmpty())
+					.serialize(TreasureMapMemory.CODEC.fieldOf("treasure_maps").codec(), memory -> !memory.isEmpty())
 					.copyOnDeath()
 					.build());
 
@@ -215,7 +219,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<JournalSession>> JOURNAL_SESSION = ATTACHMENT_TYPES.register(
 			"journal_session",
 			() -> AttachmentType.builder(JournalSession::none)
-					.serialize(JournalSession.CODEC.fieldOf("session"), JournalSession::active)
+					.serialize(JournalSession.CODEC.fieldOf("session").codec(), JournalSession::active)
 					.copyOnDeath()
 					.build());
 
@@ -226,7 +230,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<JournalHistory>> JOURNAL_HISTORY = ATTACHMENT_TYPES.register(
 			"journal_history",
 			() -> AttachmentType.builder(() -> JournalHistory.EMPTY)
-					.serialize(JournalHistory.CODEC.fieldOf("history"), history -> !history.isEmpty())
+					.serialize(JournalHistory.CODEC.fieldOf("history").codec(), history -> !history.isEmpty())
 					.copyOnDeath()
 					.build());
 
@@ -239,7 +243,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<ExpeditionLog>> JOURNAL_EXPEDITION = ATTACHMENT_TYPES.register(
 			"journal_expedition",
 			() -> AttachmentType.builder(ExpeditionLog::none)
-					.serialize(ExpeditionLog.CODEC.fieldOf("expedition"), ExpeditionLog::exists)
+					.serialize(ExpeditionLog.CODEC.fieldOf("expedition").codec(), ExpeditionLog::exists)
 					.copyOnDeath()
 					.build());
 
@@ -251,7 +255,7 @@ public final class ModAttachments {
 	public static final Supplier<AttachmentType<Boolean>> JOURNAL_PENDING = ATTACHMENT_TYPES.register(
 			"journal_pending",
 			() -> AttachmentType.builder(() -> false)
-					.serialize(Codec.BOOL.fieldOf("pending"), pending -> pending)
+					.serialize(Codec.BOOL.fieldOf("pending").codec(), pending -> pending)
 					.copyOnDeath()
 					.build());
 

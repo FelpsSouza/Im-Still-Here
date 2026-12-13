@@ -246,7 +246,7 @@ public final class Greeting {
 		Set<UUID> nowNearby = new HashSet<>();
 		List<ServerPlayer> arrived = new ArrayList<>();
 		List<ServerPlayer> crouched = new ArrayList<>();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator() || player.distanceToSqr(jnpc) > limit * limit) {
 				continue;
 			}
@@ -302,7 +302,7 @@ public final class Greeting {
 		String refused = refusedTarget(jnpc, brain, player);
 		if (refused != null) {
 			if (forced) {
-				result(jnpc, "skipped " + player.getPlainTextName() + " (" + refused + ")");
+				result(jnpc, "skipped " + player.getScoreboardName() + " (" + refused + ")");
 			}
 			return false;
 		}
@@ -354,7 +354,7 @@ public final class Greeting {
 		long cooldown = Math.round(ImStillHereConfig.EVENTS_GREETING_STARE_COOLDOWN_MINUTES.get() * EventRules.TICKS_PER_MINUTE);
 		memory.stareReadyAt.put(player.getUUID(), now + cooldown);
 		brain.startGreeting(new GreetBehavior(jnpc, Kind.STARE, player.getUUID(), null));
-		ImStillHere.LOGGER.info("JNPC of {} is staring at crouching player {}", jnpc.getPlainTextName(), player.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is staring at crouching player {}", jnpc.getScoreboardName(), player.getScoreboardName());
 		return true;
 	}
 
@@ -371,7 +371,7 @@ public final class Greeting {
 		double limit = ImStillHereConfig.EVENTS_GREETING_DISTANCE.get();
 		JnpcPlayer best = null;
 		double bestAlignment = VIEW_CONE_COS;
-		for (ServerPlayer other : player.level().players()) {
+		for (ServerPlayer other : player.serverLevel().players()) {
 			if (other instanceof JnpcPlayer jnpc && jnpc.brain() != null && jnpc.isAlive() && jnpc.distanceToSqr(player) <= limit * limit) {
 				double alignment = viewAlignment(player, jnpc);
 				if (alignment >= bestAlignment && jnpc.hasLineOfSight(player)) {
@@ -385,7 +385,7 @@ public final class Greeting {
 		}
 		JnpcBrain brain = best.brain();
 		if (brain.greetingMemory().greeted.contains(player.getUUID())) {
-			result(best, "reply refused to " + player.getPlainTextName() + " (flag raised: already greeted in this appearance)");
+			result(best, "reply refused to " + player.getScoreboardName() + " (flag raised: already greeted in this appearance)");
 			return;
 		}
 		// Uma encarada em andamento vira a resposta (o jogador agachado que encara e cumprimenta).
@@ -433,7 +433,7 @@ public final class Greeting {
 		};
 		brain.startGreeting(new GreetBehavior(jnpc, kind, player.getUUID(), messageKey));
 		addRecord(server, record, player, kind);
-		String name = player.getPlainTextName();
+		String name = player.getScoreboardName();
 		String what = switch (kind) {
 			case FIRST -> "cumprimentou " + name;
 			case AGAIN -> "cumprimentou " + name + " de novo";
@@ -441,7 +441,7 @@ public final class Greeting {
 		};
 		ActivityLog.add(jnpc.getUUID(), "greeting:" + player.getUUID(), "saudação: " + what);
 		result(jnpc, "greeted " + name + " (" + kind.name().toLowerCase(java.util.Locale.ROOT) + (forced ? ", forced" : "") + ")");
-		ImStillHere.LOGGER.info("JNPC of {} {} ({})", jnpc.getPlainTextName(), what, kind);
+		ImStillHere.LOGGER.info("JNPC of {} {} ({})", jnpc.getScoreboardName(), what, kind);
 	}
 
 	/**
@@ -475,7 +475,7 @@ public final class Greeting {
 			greets++;
 		}
 		// Nomes de jogador não têm espaço (o detalhe é separado por espaços).
-		String detail = prefix + "name=" + player.getPlainTextName() + " greets=" + greets + " replies=" + replies;
+		String detail = prefix + "name=" + player.getScoreboardName() + " greets=" + greets + " replies=" + replies;
 		long now = server.overworld().getGameTime();
 		EventSavedData.get(server).putJnpc(record.uuid(), state.withRecordMerged(new EventRecord(EVENT_ID, outcome, now, detail), prefix));
 	}
@@ -722,6 +722,6 @@ public final class Greeting {
 	 */
 	private static void result(JnpcPlayer jnpc, String text) {
 		LAST_RESULT.put(jnpc.getUUID(), text);
-		ImStillHere.LOGGER.info("Greeting of JNPC {}: {}", jnpc.getPlainTextName(), text);
+		ImStillHere.LOGGER.info("Greeting of JNPC {}: {}", jnpc.getScoreboardName(), text);
 	}
 }

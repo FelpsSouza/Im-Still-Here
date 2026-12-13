@@ -4,23 +4,26 @@
  * mochilas (decisão do usuário na Fase 5, confirmada na etapa 8 em 2026-12-07): o JNPC come primeiro a
  * comida solta do inventário; quando ela acaba, come a de dentro das mochilas.
  *
- * CAPABILITY DE ITEM: assim como um bloco pode oferecer "um inventário" (Capabilities.Item.BLOCK, usado
- * no Baú de Expedição), um ITEM também pode (Capabilities.Item.ITEM). Quem oferece é o mod do item; o
- * nosso código não sabe que é uma mochila, nem de qual mod: pergunta "você tem inventário?" e, se sim,
- * lê e tira itens por um ResourceHandler. Por isso não há nenhum ID de mochila fixo no código.
+ * CAPABILITY DE ITEM: assim como um bloco pode oferecer "um inventário" (Capabilities.ItemHandler.BLOCK,
+ * usado no Baú de Expedição), um ITEM também pode (Capabilities.ItemHandler.ITEM). Quem oferece é o mod do
+ * item; o nosso código não sabe que é uma mochila, nem de qual mod: pergunta "você tem inventário?" e, se
+ * sim, lê e tira itens por um IItemHandler (o "inventário padrão" do NeoForge na 1.21.1: espaços numerados,
+ * com getStackInSlot, insertItem e extractItem). Por isso não há nenhum ID de mochila fixo no código.
  *
- * ITEMACCESS: a capability de um item precisa saber ONDE o item está (para poder mudá-lo, por exemplo
- * gravar o novo conteúdo da mochila). ItemAccess.forPlayerSlot diz "no espaço N do inventário deste
- * jogador".
+ * ONDE O ITEM ESTÁ (port para a 1.21.1): na 1.21.1, a capability é pedida à PRÓPRIA pilha que está no
+ * inventário (não a uma cópia). O mod da mochila grava o conteúdo novo nessa pilha (ou no armazenamento
+ * dele), e por isso a mudança fica no inventário do jogador. ARMADILHA: pedir a capability a uma cópia
+ * (getItem(slot).copy()) faria a comida sair da cópia e nunca da mochila de verdade (duplicação).
  *
- * TRANSAÇÃO: tirar um item de um ResourceHandler acontece dentro de uma transação; só depois do
- * commit a mudança vale. Sem commit (ou com erro no meio), nada muda: não há como perder nem duplicar
- * a comida.
+ * SIMULAR ANTES DE TIRAR (port para a 1.21.1): o IItemHandler não tem transações (a 26.1.2 tinha). Para
+ * não perder nem duplicar, takeOne primeiro SIMULA a retirada (extractItem com simulate = true) e só
+ * tira de verdade se a simulação devolveu exatamente o item esperado.
  *
  * MOCHILA VESTIDA (Curios, teste da Fase 5): o Curios guarda os acessórios vestidos (mochila nas costas,
  * anéis, cintos) fora do inventário comum e os mostra pela capability de entidade "curios:item_handler",
  * do tipo padrão de inventário do NeoForge. Uma capability é achada pelo nome e pelo tipo, então o mod a
- * pede sem depender do Curios (sem o Curios instalado, ela simplesmente não existe). Os espaços do Curios
+ * pede sem depender do Curios (sem o Curios instalado, ela simplesmente não existe). Na 1.21.1 o
+ * Curios a declara como EntityCapability<IItemHandler, Void> (conferido no código do Curios, branch 1.21.1). Os espaços do Curios
  * viram números a partir de CURIOS_SLOT_BASE, e o resto do código (JnpcHunger, FarClock) não precisa
  * saber de onde a mochila veio.
  *
@@ -31,7 +34,7 @@ package dev.imstillhere.ai;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodProperties;
@@ -39,10 +42,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.EntityCapability;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -69,8 +69,8 @@ public final class ContainerFood {
 	 * iguais aos do Curios: o NeoForge devolve a mesma capability). Sem o Curios, a entidade não a tem e
 	 * getCapability devolve null.
 	 */
-	private static final EntityCapability<ResourceHandler<ItemResource>, Void> CURIOS_ITEMS = EntityCapability.createVoid(
-			Identifier.fromNamespaceAndPath("curios", "item_handler"), ResourceHandler.asClass());
+	private static final EntityCapability<IItemHandler, Void> CURIOS_ITEMS = EntityCapability.createVoid(
+			ResourceLocation.fromNamespaceAndPath("curios", "item_handler"), IItemHandler.class);
 
 	/**
 	 * Uma comida dentro de um item com inventário.
@@ -78,11 +78,12 @@ public final class ContainerFood {
 	 * @param inventorySlot espaço do inventário do jogador onde está a mochila (a partir de
 	 *                      CURIOS_SLOT_BASE: espaço do Curios, mochila vestida)
 	 * @param index         posição da comida dentro da mochila
-	 * @param resource      o item (tipo e componentes), sem a quantidade
+	 * @param resource      uma cópia de UMA unidade do item (tipo e componentes), usada para conferir na hora
+	 *                      de tirar que a posição ainda guarda o mesmo item
 	 * @param amount        quantas unidades há nessa posição
 	 * @param food          quanto enche (componente FOOD)
 	 */
-	public record Entry(int inventorySlot, int index, ItemResource resource, int amount, FoodProperties food) {
+	public record Entry(int inventorySlot, int index, ItemStack resource, int amount, FoodProperties food) {
 	}
 
 	/** Construtor privado: a classe só tem métodos estáticos. */
@@ -96,20 +97,24 @@ public final class ContainerFood {
 	 * @param slot   o espaço do inventário
 	 * @return o inventário do item, ou {@code null} se o espaço está vazio ou o item não tem inventário
 	 */
-	private static @Nullable ResourceHandler<ItemResource> handler(ServerPlayer player, int slot) {
+	private static @Nullable IItemHandler handler(ServerPlayer player, int slot) {
+		ItemStack container;
 		if (slot >= CURIOS_SLOT_BASE) {
-			ResourceHandler<ItemResource> curios = player.getCapability(CURIOS_ITEMS);
+			IItemHandler curios = player.getCapability(CURIOS_ITEMS);
 			int index = slot - CURIOS_SLOT_BASE;
-			if (curios == null || index >= curios.size() || curios.getResource(index).isEmpty()) {
+			if (curios == null || index >= curios.getSlots()) {
 				return null;
 			}
-			// "Strict": a mudança no conteúdo da mochila volta só para este espaço do Curios.
-			return ItemAccess.forHandlerIndexStrict(curios, index).getCapability(Capabilities.Item.ITEM);
+			// A pilha que o Curios guarda nesse espaço (a própria, não uma cópia: ver o cabeçalho).
+			// TODO(port-1.21.1): confirmar no teste com o Curios e uma mochila vestida (etapa 10 do plano).
+			container = curios.getStackInSlot(index);
+		} else {
+			container = player.getInventory().getItem(slot);
 		}
-		if (player.getInventory().getItem(slot).isEmpty()) {
+		if (container.isEmpty()) {
 			return null;
 		}
-		return ItemAccess.forPlayerSlot(player, slot).getCapability(Capabilities.Item.ITEM);
+		return container.getCapability(Capabilities.ItemHandler.ITEM);
 	}
 
 	/**
@@ -119,7 +124,7 @@ public final class ContainerFood {
 	 * @param player o JNPC (ou o jogador)
 	 * @return o inventário do Curios, ou {@code null}
 	 */
-	static @Nullable ResourceHandler<ItemResource> curios(ServerPlayer player) {
+	static @Nullable IItemHandler curios(ServerPlayer player) {
 		return player.getCapability(CURIOS_ITEMS);
 	}
 
@@ -134,12 +139,12 @@ public final class ContainerFood {
 	 */
 	static ItemStack itemIn(ServerPlayer player, int slot) {
 		if (slot >= CURIOS_SLOT_BASE) {
-			ResourceHandler<ItemResource> curios = player.getCapability(CURIOS_ITEMS);
+			IItemHandler curios = player.getCapability(CURIOS_ITEMS);
 			int index = slot - CURIOS_SLOT_BASE;
-			if (curios == null || index >= curios.size()) {
+			if (curios == null || index >= curios.getSlots()) {
 				return ItemStack.EMPTY;
 			}
-			return curios.getResource(index).toStack(curios.getAmountAsInt(index));
+			return curios.getStackInSlot(index).copy();
 		}
 		return player.getInventory().getItem(slot).copy();
 	}
@@ -156,9 +161,9 @@ public final class ContainerFood {
 		for (int slot = 0; slot < MAIN_SLOTS; slot++) {
 			slots.add(slot);
 		}
-		ResourceHandler<ItemResource> curios = player.getCapability(CURIOS_ITEMS);
+		IItemHandler curios = player.getCapability(CURIOS_ITEMS);
 		if (curios != null) {
-			for (int index = 0; index < curios.size(); index++) {
+			for (int index = 0; index < curios.getSlots(); index++) {
 				slots.add(CURIOS_SLOT_BASE + index);
 			}
 		}
@@ -174,19 +179,20 @@ public final class ContainerFood {
 	public static List<Entry> list(ServerPlayer player) {
 		List<Entry> entries = new ArrayList<>();
 		for (int slot : containerSlots(player)) {
-			ResourceHandler<ItemResource> handler = handler(player, slot);
+			IItemHandler handler = handler(player, slot);
 			if (handler == null) {
 				continue;
 			}
-			for (int index = 0; index < handler.size(); index++) {
-				ItemResource resource = handler.getResource(index);
-				int amount = handler.getAmountAsInt(index);
-				if (resource.isEmpty() || amount <= 0) {
+			for (int index = 0; index < handler.getSlots(); index++) {
+				// getStackInSlot pode devolver a pilha de dentro da mochila: nunca mudá-la aqui (só ler).
+				ItemStack inside = handler.getStackInSlot(index);
+				int amount = inside.getCount();
+				if (inside.isEmpty() || amount <= 0) {
 					continue;
 				}
-				ItemStack sample = resource.toStack(1);
+				ItemStack sample = inside.copyWithCount(1);
 				if (JnpcHunger.isEdible(sample)) {
-					entries.add(new Entry(slot, index, resource, amount, sample.get(DataComponents.FOOD)));
+					entries.add(new Entry(slot, index, sample, amount, sample.get(DataComponents.FOOD)));
 				}
 			}
 		}
@@ -205,8 +211,8 @@ public final class ContainerFood {
 	 * @return {@code true} se o item tem inventário, mas com zero espaços
 	 */
 	public static boolean isUnopenedContainer(ServerPlayer player, int slot) {
-		ResourceHandler<ItemResource> handler = handler(player, slot);
-		return handler != null && handler.size() == 0;
+		IItemHandler handler = handler(player, slot);
+		return handler != null && handler.getSlots() == 0;
 	}
 
 	/**
@@ -251,21 +257,22 @@ public final class ContainerFood {
 	 * @param player        o jogador
 	 * @param inventorySlot espaço da mochila
 	 * @param index         posição da comida dentro dela
-	 * @param resource      o item esperado
+	 * @param resource      o item esperado (uma unidade; ver {@link Entry#resource})
 	 * @return a unidade tirada (quantidade 1), ou {@link ItemStack#EMPTY} se não deu
 	 */
-	public static ItemStack takeOne(ServerPlayer player, int inventorySlot, int index, ItemResource resource) {
-		ResourceHandler<ItemResource> handler = handler(player, inventorySlot);
-		if (handler == null || index >= handler.size() || !handler.getResource(index).equals(resource)) {
+	public static ItemStack takeOne(ServerPlayer player, int inventorySlot, int index, ItemStack resource) {
+		IItemHandler handler = handler(player, inventorySlot);
+		if (handler == null || index >= handler.getSlots()
+				|| !ItemStack.isSameItemSameComponents(handler.getStackInSlot(index), resource)) {
 			return ItemStack.EMPTY;
 		}
-		try (Transaction transaction = Transaction.openRoot()) {
-			int taken = handler.extract(index, resource, 1, transaction);
-			if (taken != 1) {
-				return ItemStack.EMPTY; // sem commit: nada mudou
-			}
-			transaction.commit();
+		// 1º simula: se a mochila não deixaria tirar exatamente uma unidade do mesmo item, nada muda.
+		ItemStack simulated = handler.extractItem(index, 1, true);
+		if (simulated.getCount() != 1 || !ItemStack.isSameItemSameComponents(simulated, resource)) {
+			return ItemStack.EMPTY;
 		}
-		return resource.toStack(1);
+		// 2º tira de verdade. O que sair é o que o JNPC come (nunca uma cópia criada do nada).
+		ItemStack taken = handler.extractItem(index, 1, false);
+		return taken.getCount() == 1 ? taken : ItemStack.EMPTY;
 	}
 }

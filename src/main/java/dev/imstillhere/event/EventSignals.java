@@ -32,7 +32,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -112,10 +111,13 @@ public final class EventSignals {
 	 * @return o instrumento, ou {@code null}
 	 */
 	public static @Nullable Holder<Instrument> hornOf(JnpcPlayer jnpc) {
-		for (ItemStack stack : jnpc.getInventory()) {
-			InstrumentComponent instrument = stack.get(DataComponents.INSTRUMENT);
+		// 1.21.1: o Inventory não é "percorrível" com for (a 26.1.2 era); percorre-se pelos números dos espaços
+		// (todos: principal, armadura e mão secundária). O componente INSTRUMENT já guarda o instrumento.
+		net.minecraft.world.entity.player.Inventory inventory = jnpc.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			Holder<Instrument> instrument = inventory.getItem(slot).get(DataComponents.INSTRUMENT);
 			if (instrument != null) {
-				return instrument.instrument();
+				return instrument;
 			}
 		}
 		return null;

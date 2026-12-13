@@ -73,7 +73,7 @@ import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,24 +84,21 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -119,7 +116,7 @@ public final class FarCombat {
 	 * com a mesma chance. Padrão: zumbi, esqueleto, aranha e creeper. O host pode mudar por datapack.
 	 */
 	public static final TagKey<EntityType<?>> UNKNOWN_LANDS_MOBS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_unknown_lands_mobs"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_unknown_lands_mobs"));
 
 	/** Ticks entre dois golpes de um monstro (a espera do ataque corpo a corpo comum é de 20 ticks). */
 	private static final int MOB_ATTACK_INTERVAL_TICKS = 20;
@@ -194,8 +191,8 @@ public final class FarCombat {
 	 * @param label      vazio para um monstro comum; "elite ..." ou "invader ..." para os do Apotheosis (log)
 	 * @param bonusLoot  loot tables extras sorteadas quando derrotado (invasores do Apotheosis)
 	 */
-	public record Foe(Identifier id, double day, double night, float damage, float exhaustion, int attacks, int armorWear, int xp,
-			String label, List<Identifier> bonusLoot) {
+	public record Foe(ResourceLocation id, double day, double night, float damage, float exhaustion, int attacks, int armorWear, int xp,
+			String label, List<ResourceLocation> bonusLoot) {
 
 		/**
 		 * Um monstro comum (sem rótulo de elite ou invasor e sem loot extra).
@@ -209,7 +206,7 @@ public final class FarCombat {
 		 * @param armorWear  desgaste da armadura
 		 * @param xp         XP
 		 */
-		public Foe(Identifier id, double day, double night, float damage, float exhaustion, int attacks, int armorWear, int xp) {
+		public Foe(ResourceLocation id, double day, double night, float damage, float exhaustion, int attacks, int armorWear, int xp) {
 			this(id, day, night, damage, exhaustion, attacks, armorWear, xp, "", List.of());
 		}
 
@@ -220,7 +217,7 @@ public final class FarCombat {
 		 * @param newBonusLoot loot tables extras quando derrotado
 		 * @return a cópia
 		 */
-		Foe special(String newLabel, List<Identifier> newBonusLoot) {
+		Foe special(String newLabel, List<ResourceLocation> newBonusLoot) {
 			return new Foe(this.id, this.day, this.night, this.damage, this.exhaustion, this.attacks, this.armorWear, this.xp,
 					newLabel, List.copyOf(newBonusLoot));
 		}
@@ -232,7 +229,7 @@ public final class FarCombat {
 	 * @param mob   o tipo do monstro (a loot table pode olhar quem morreu)
 	 * @param table a loot table
 	 */
-	public record BonusLoot(Identifier mob, Identifier table) {
+	public record BonusLoot(ResourceLocation mob, ResourceLocation table) {
 	}
 
 	/**
@@ -251,7 +248,7 @@ public final class FarCombat {
 	 * @param structure a estrutura onde ele mora (chave das regras e dos despojos)
 	 * @param fight     os números da luta; o peso é a fração dos lugares olhados dentro da estrutura
 	 */
-	record DragonFoe(Identifier structure, Special fight) {
+	record DragonFoe(ResourceLocation structure, Special fight) {
 	}
 
 
@@ -273,9 +270,9 @@ public final class FarCombat {
 	 * @param specials   elites e invasores enfrentados, pelo rótulo (para o log)
 	 * @param dragons    dragões derrotados, pela estrutura onde moravam (despojos em DragonRules)
 	 */
-	public record Summary(int fights, float damage, Map<Identifier, Integer> kills, int weaponSlot, int attacks, int armorWear, int xp,
-			boolean unknown, @Nullable Identifier killer, int rangedSlot, int shots, Map<BonusLoot, Integer> bonusLoot,
-			Map<String, Integer> specials, Map<Identifier, Integer> dragons) {
+	public record Summary(int fights, float damage, Map<ResourceLocation, Integer> kills, int weaponSlot, int attacks, int armorWear, int xp,
+			boolean unknown, @Nullable ResourceLocation killer, int rangedSlot, int shots, Map<BonusLoot, Integer> bonusLoot,
+			Map<String, Integer> specials, Map<ResourceLocation, Integer> dragons) {
 
 		/** Nada aconteceu (sem lutas). */
 		public static final Summary NONE = new Summary(0, 0.0F, Map.of(), CombatEquipment.NOT_FOUND, 0, 0, 0, false, null,
@@ -301,7 +298,7 @@ public final class FarCombat {
 		/** Dano tomado até agora. */
 		float damage;
 		/** Derrotados por ID. */
-		final Map<Identifier, Integer> kills = new LinkedHashMap<>();
+		final Map<ResourceLocation, Integer> kills = new LinkedHashMap<>();
 		/** Golpes dados. */
 		int attacks;
 		/** Desgaste de cada peça de armadura. */
@@ -309,7 +306,7 @@ public final class FarCombat {
 		/** XP ganho. */
 		int xp;
 		/** Quem teria matado o JNPC. */
-		@Nullable Identifier killer;
+		@Nullable ResourceLocation killer;
 		/** Tiros dados com a arma de longe (etapa 8). */
 		int shots;
 		/** Loot tables extras a sortear (invasores derrotados). */
@@ -317,7 +314,7 @@ public final class FarCombat {
 		/** Elites e invasores enfrentados, pelo rótulo. */
 		final Map<String, Integer> specials = new LinkedHashMap<>();
 		/** Dragões derrotados, pela estrutura. */
-		final Map<Identifier, Integer> dragons = new LinkedHashMap<>();
+		final Map<ResourceLocation, Integer> dragons = new LinkedHashMap<>();
 		/**
 		 * Desfaz a vitória da última luta (o monstro derrotado, os despojos e o XP), para quando o JNPC
 		 * morre nela. {@code null} = nada a desfazer.
@@ -641,7 +638,7 @@ public final class FarCombat {
 			tally.kills.merge(chosen.id, 1, Integer::sum);
 			if (!chosen.label().isEmpty()) {
 				tally.specials.merge(chosen.label(), 1, Integer::sum);
-				for (Identifier table : chosen.bonusLoot()) {
+				for (ResourceLocation table : chosen.bonusLoot()) {
 					tally.bonusLoot.merge(new BonusLoot(chosen.id(), table), 1, Integer::sum);
 				}
 			}
@@ -652,7 +649,7 @@ public final class FarCombat {
 				Tally.decrement(tally.kills, won.id);
 				if (!won.label().isEmpty()) {
 					Tally.decrement(tally.specials, won.label());
-					for (Identifier table : won.bonusLoot()) {
+					for (ResourceLocation table : won.bonusLoot()) {
 						Tally.decrement(tally.bonusLoot, new BonusLoot(won.id(), table));
 					}
 				}
@@ -731,7 +728,7 @@ public final class FarCombat {
 			// O dragão NÃO entra em kills (a loot table "comum" do tipo não é a dos despojos): entra em
 			// dragons, pela estrutura, e o apply sorteia as tabelas e itens da regra.
 			tally.dragons.merge(picked.structure(), 1, Integer::sum);
-			Identifier structure = picked.structure();
+			ResourceLocation structure = picked.structure();
 			int xp = chosen.xp;
 			tally.undoLast = () -> {
 				Tally.decrement(tally.dragons, structure);
@@ -746,7 +743,7 @@ public final class FarCombat {
 	 * 2026-12-07). Fica só para fichas gravadas naquela época: o aviso usa JnpcDeath.killerName, que o
 	 * traduz para "um dragão". Hoje quem mata é o próprio tipo do dragão.
 	 */
-	public static final Identifier DRAGON_KILLER = Identifier.fromNamespaceAndPath(dev.imstillhere.ImStillHere.MOD_ID, "dragon");
+	public static final ResourceLocation DRAGON_KILLER = ResourceLocation.fromNamespaceAndPath(dev.imstillhere.ImStillHere.MOD_ID, "dragon");
 
 
 	/**
@@ -771,7 +768,7 @@ public final class FarCombat {
 	 * @return o plano, ou {@code null} se não há luta possível (Pacífico, taxa 0, nenhum monstro)
 	 */
 	public static @Nullable Plan plan(ServerPlayer player, JnpcRecord record, long clockAtStart) {
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		syncEquipmentAttributes(player);
 		if (level.getDifficulty() == Difficulty.PEACEFUL || ImStillHereConfig.RISK_ENCOUNTERS_PER_HOUR.get() <= 0.0) {
 			return null;
@@ -800,7 +797,7 @@ public final class FarCombat {
 		// Dragões (Fase 5): um por estrutura de dragão vista, com a regra de DragonRules (idade, despojos).
 		// Estrutura sem regra (mod sem arquivo) não gera luta. A luta é a mesma conta dos outros monstros.
 		List<DragonFoe> dragons = new ArrayList<>();
-		for (Map.Entry<Identifier, Float> area : profile.dragonAreas().entrySet()) {
+		for (Map.Entry<ResourceLocation, Float> area : profile.dragonAreas().entrySet()) {
 			DragonRules.Rule rule = DragonRules.forStructure(area.getKey());
 			if (rule == null || area.getValue() <= 0.0F) {
 				continue;
@@ -810,7 +807,7 @@ public final class FarCombat {
 			if (melee == null) {
 				// A arma não fere o dragão: o JNPC o evita, como faz com os outros monstros.
 				ImStillHere.LOGGER.info("Far fights of {}: the dragon {} cannot be hurt with this weapon; avoided",
-						player.getPlainTextName(), rule.entity());
+						player.getScoreboardName(), rule.entity());
 				continue;
 			}
 			Foe ranged = bow.isEmpty() ? null : rangedFoe(player, level, bow, entry, List.of(), rule.nbt());
@@ -820,7 +817,7 @@ public final class FarCombat {
 		if (foes.isEmpty() && dragons.isEmpty()) {
 			return null;
 		}
-		boolean advanceTime = level.getGameRules().get(GameRules.ADVANCE_TIME);
+		boolean advanceTime = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
 		double rateFactor = isPacificPatrol(player, record) ? ImStillHereConfig.RISK_PACIFIC_ENCOUNTER_MULTIPLIER.get() : 1.0;
 		if (rateFactor <= 0.0) {
 			return null; // o host desligou as lutas da patrulha pacífica longe
@@ -876,7 +873,7 @@ public final class FarCombat {
 		plan.invaderChance = invaders.isEmpty() ? 0.0 : ApothMobs.invaderChance(level, tier);
 		plan.invaderCooldown = ApothMobs.invaderCooldown(level);
 		ImStillHere.LOGGER.debug("Far fights of {}: Apotheosis tier {}, {} elite version(s), {} invader version(s), invader chance {}",
-				player.getPlainTextName(), tier, versionsCount(elites), invaders.size(), plan.invaderChance);
+				player.getScoreboardName(), tier, versionsCount(elites), invaders.size(), plan.invaderChance);
 	}
 
 	/**
@@ -970,7 +967,7 @@ public final class FarCombat {
 			default -> 1.0;
 		};
 		double night = Math.min(1.0, (min + random.nextDouble() * (max - min)) * factor);
-		List<Identifier> mobs = new ArrayList<>();
+		List<ResourceLocation> mobs = new ArrayList<>();
 		for (Holder<EntityType<?>> holder : BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(UNKNOWN_LANDS_MOBS)) {
 			mobs.add(BuiltInRegistries.ENTITY_TYPE.getKey(holder.value()));
 		}
@@ -978,7 +975,7 @@ public final class FarCombat {
 			return DangerProfile.UNKNOWN;
 		}
 		List<DangerProfile.Entry> entries = new ArrayList<>();
-		for (Identifier mob : mobs) {
+		for (ResourceLocation mob : mobs) {
 			float share = (float) (night / mobs.size());
 			entries.add(new DangerProfile.Entry(mob, (float) (share * ImStillHereConfig.RISK_UNKNOWN_DAY_FACTOR.get()), share, 1.0F));
 		}
@@ -1003,9 +1000,10 @@ public final class FarCombat {
 	 * @param player o jogador (ou o JNPC, em que isto não muda nada)
 	 */
 	static void syncEquipmentAttributes(ServerPlayer player) {
-		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+		for (EquipmentSlot slot : EquipmentSlot.values()) {
 			ItemStack stack = player.getItemBySlot(slot);
-			if (stack.isEmpty() || stack.isBroken()) {
+			// "Quebrado" = sem durabilidade nenhuma (a mesma conta do ItemStack.isBroken da 26.1.2, que não existe na 1.21.1).
+			if (stack.isEmpty() || (stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage())) {
 				continue; // item quebrado não dá bônus (como no jogo)
 			}
 			stack.forEachModifier(slot, (attribute, modifier) -> {
@@ -1039,7 +1037,8 @@ public final class FarCombat {
 	static double withWeapon(ServerPlayer player, ItemStack weapon, Holder<Attribute> attribute) {
 		AttributeInstance live = player.getAttribute(attribute);
 		if (live == null) {
-			return weapon.getAttributeModifiers().compute(attribute, player.getAttributeBaseValue(attribute), EquipmentSlot.MAINHAND);
+			return dev.imstillhere.ai.CombatEquipment.compute(weapon.getAttributeModifiers(), attribute, player.getAttributeBaseValue(attribute),
+					EquipmentSlot.MAINHAND);
 		}
 		AttributeInstance copy = new AttributeInstance(attribute, changed -> { });
 		copy.replaceFrom(live);
@@ -1257,13 +1256,12 @@ public final class FarCombat {
 	 */
 	private static @Nullable LivingEntity createMob(ServerLevel level, EntityType<?> type, ServerPlayer player, @Nullable CompoundTag nbt) {
 		try {
-			Entity entity = type.create(level, EntitySpawnReason.NATURAL);
+			Entity entity = type.create(level);
 			if (entity instanceof LivingEntity living) {
 				if (nbt != null && !nbt.isEmpty()) {
-					TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-					living.saveWithoutId(saved);
-					CompoundTag merged = saved.buildResult().merge(nbt);
-					living.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), merged));
+					// 1.21.1: a entidade grava e lê o CompoundTag direto (a 26.1.2 usava ValueOutput/ValueInput).
+					CompoundTag merged = living.saveWithoutId(new CompoundTag()).merge(nbt);
+					living.load(merged);
 					living.setHealth(living.getMaxHealth());
 				}
 				living.setPos(player.position());
@@ -1307,7 +1305,7 @@ public final class FarCombat {
 		if (summary.fights() == 0) {
 			return 0L;
 		}
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		// Arma: só até o limite de durabilidade da config.
 		if (summary.weaponSlot() != CombatEquipment.NOT_FOUND && summary.attacks() > 0) {
 			ItemStack weapon = player.getInventory().getItem(summary.weaponSlot());
@@ -1345,7 +1343,7 @@ public final class FarCombat {
 		// Fase 5, A4: as loot tables extras dos invasores do Apotheosis (boss_drops) entram depois dos
 		// drops comuns, na mesma fila (com a mesma ida ao baú quando a bolsa enche).
 		List<Runnable> rollsInOrder = new ArrayList<>();
-		for (Map.Entry<Identifier, Integer> kill : summary.kills().entrySet()) {
+		for (Map.Entry<ResourceLocation, Integer> kill : summary.kills().entrySet()) {
 			for (int i = 0; i < kill.getValue(); i++) {
 				rollsInOrder.add(() -> rollLoot(player, kill.getKey(), rolls, overflow));
 			}
@@ -1356,7 +1354,7 @@ public final class FarCombat {
 			}
 		}
 		// Fase 5: os despojos dos dragões derrotados (regras de DragonRules: loot tables e itens).
-		for (Map.Entry<Identifier, Integer> dragon : summary.dragons().entrySet()) {
+		for (Map.Entry<ResourceLocation, Integer> dragon : summary.dragons().entrySet()) {
 			DragonRules.Rule rule = DragonRules.forStructure(dragon.getKey());
 			if (rule == null) {
 				continue; // a regra sumiu num /reload: sem despojos
@@ -1387,10 +1385,10 @@ public final class FarCombat {
 		}
 		ExpeditionBag.addXp(player, summary.xp());
 		if (deposits > 0) {
-			ImStillHere.LOGGER.info("Far fights of {}: {} trip(s) to the expedition chest for the drops", player.getPlainTextName(), deposits);
+			ImStillHere.LOGGER.info("Far fights of {}: {} trip(s) to the expedition chest for the drops", player.getScoreboardName(), deposits);
 		}
 		if (lost > 0) {
-			ImStillHere.LOGGER.info("Far fights of {}: {} dropped item(s) did not fit in the bag and were lost", player.getPlainTextName(), lost);
+			ImStillHere.LOGGER.info("Far fights of {}: {} dropped item(s) did not fit in the bag and were lost", player.getScoreboardName(), lost);
 		}
 		return tripTicks;
 	}
@@ -1409,7 +1407,7 @@ public final class FarCombat {
 		}
 		ItemStack ammo = player.getProjectile(weapon);
 		// processAmmoUse: quantas unidades um tiro gasta, com os encantamentos (Infinidade = 0).
-		if (!ammo.isEmpty() && EnchantmentHelper.processAmmoUse(player.level(), weapon, ammo, 1) == 0) {
+		if (!ammo.isEmpty() && EnchantmentHelper.processAmmoUse(player.serverLevel(), weapon, ammo, 1) == 0) {
 			return INFINITE_ARROWS;
 		}
 		long total = 0L;
@@ -1455,12 +1453,12 @@ public final class FarCombat {
 	 * @param rolls  quantas vezes sortear
 	 * @return {itens que entraram na bolsa, itens que não couberam}; {0, 0} se o tipo não existe mais
 	 */
-	public static int[] rollLoot(ServerPlayer player, Identifier id, int rolls) {
+	public static int[] rollLoot(ServerPlayer player, ResourceLocation id, int rolls) {
 		return rollLoot(player, id, rolls, null);
 	}
 
 	/**
-	 * Igual a {@link #rollLoot(ServerPlayer, Identifier, int)}, mas guarda numa lista o que não coube
+	 * Igual a {@link #rollLoot(ServerPlayer, ResourceLocation, int)}, mas guarda numa lista o que não coube
 	 * na bolsa em vez de perder. Usado pela caça longe (FarWork, ajuste 7c.6 da Fase 5): com a bolsa
 	 * cheia, o JNPC "vai" ao Baú de Expedição e a sobra do animal entra na bolsa depois do depósito.
 	 *
@@ -1470,13 +1468,13 @@ public final class FarCombat {
 	 * @param overflow onde pôr as pilhas que não couberam; {@code null} = perder (como antes)
 	 * @return {itens que entraram na bolsa, itens que não couberam}; {0, 0} se o tipo não existe mais
 	 */
-	public static int[] rollLoot(ServerPlayer player, Identifier id, int rolls, @Nullable List<ItemStack> overflow) {
+	public static int[] rollLoot(ServerPlayer player, ResourceLocation id, int rolls, @Nullable List<ItemStack> overflow) {
 		int[] result = {0, 0};
 		Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
 		if (type.isEmpty() || rolls <= 0) {
 			return result;
 		}
-		Optional<ResourceKey<LootTable>> key = type.get().getDefaultLootTable();
+		Optional<ResourceKey<LootTable>> key = Optional.of(type.get().getDefaultLootTable());
 		if (key.isEmpty()) {
 			return result;
 		}
@@ -1517,7 +1515,7 @@ public final class FarCombat {
 		for (DragonRules.LootRolls loot : rule.loot()) {
 			rollTable(player, type.get(), ResourceKey.create(Registries.LOOT_TABLE, loot.table()), loot.rolls(), overflow, rule.nbt());
 		}
-		for (Identifier id : rule.items()) {
+		for (ResourceLocation id : rule.items()) {
 			BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> {
 				ItemStack stack = new ItemStack(item);
 				ExpeditionBag.insertGathered(player, stack); // deixa na pilha só o que não coube (e anota no Diário)
@@ -1530,7 +1528,7 @@ public final class FarCombat {
 
 	/**
 	 * O sorteio de uma loot table de um monstro derrotado pelo jogador (a parte comum de
-	 * {@link #rollLoot(ServerPlayer, Identifier, int, List)} e {@link #rollBonusLoot}).
+	 * {@link #rollLoot(ServerPlayer, ResourceLocation, int, List)} e {@link #rollBonusLoot}).
 	 *
 	 * @param player   quem derrotou
 	 * @param type     o tipo do monstro (a cópia vira o "THIS_ENTITY" da loot table)
@@ -1559,7 +1557,7 @@ public final class FarCombat {
 	private static int[] rollTable(ServerPlayer player, EntityType<?> type, ResourceKey<LootTable> key, int rolls,
 			@Nullable List<ItemStack> overflow, @Nullable CompoundTag nbt) {
 		int[] result = {0, 0};
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		LivingEntity mob = createMob(level, type, player, nbt);
 		if (mob == null) {
 			return result;
@@ -1624,7 +1622,7 @@ public final class FarCombat {
 	 * @return golpes, cansaço e XP da caça, ou {@code null} se o animal não existe mais ou não pode ser
 	 *         derrotado com essa arma
 	 */
-	public static @Nullable Foe huntFoe(ServerPlayer player, Identifier animal) {
+	public static @Nullable Foe huntFoe(ServerPlayer player, ResourceLocation animal) {
 		return meleeFoe(player, animal);
 	}
 
@@ -1643,7 +1641,7 @@ public final class FarCombat {
 	 * @param type   o ID do tipo do mob
 	 * @return a chance de vencer, de 0 a 1
 	 */
-	public static double winChance(ServerPlayer player, Identifier type) {
+	public static double winChance(ServerPlayer player, ResourceLocation type) {
 		Foe foe = meleeFoe(player, type);
 		if (foe == null) {
 			return 0.0;
@@ -1698,7 +1696,7 @@ public final class FarCombat {
 		if (attacker.getAbilities().invulnerable || attacker.isInvulnerable() || attacker.isSpectator()) {
 			return 0.0;
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		// --- Golpes do JNPC no jogador.
 		int weaponSlot = CombatEquipment.bestMeleeSlot(jnpc);
 		ItemStack weapon = weaponSlot == CombatEquipment.NOT_FOUND ? ItemStack.EMPTY : jnpc.getInventory().getItem(weaponSlot);
@@ -1745,7 +1743,7 @@ public final class FarCombat {
 	 * @param type   o ID do tipo
 	 * @return os números da luta, ou {@code null} se o tipo não existe ou a arma não o fere
 	 */
-	public static float expectedDamage(ServerPlayer player, Identifier type) {
+	public static float expectedDamage(ServerPlayer player, ResourceLocation type) {
 		Foe foe = meleeFoe(player, type);
 		return foe == null ? Float.MAX_VALUE : foe.damage();
 	}
@@ -1757,9 +1755,9 @@ public final class FarCombat {
 	 * @param type   o ID do tipo do monstro
 	 * @return a luta, ou {@code null} se o monstro não existe ou a arma não o fere
 	 */
-	private static @Nullable Foe meleeFoe(ServerPlayer player, Identifier type) {
+	private static @Nullable Foe meleeFoe(ServerPlayer player, ResourceLocation type) {
 		int weaponSlot = CombatEquipment.bestMeleeSlot(player);
 		ItemStack weapon = weaponSlot == CombatEquipment.NOT_FOUND ? ItemStack.EMPTY : player.getInventory().getItem(weaponSlot);
-		return foe(player, player.level(), weapon, new DangerProfile.Entry(type, 1.0F, 1.0F, 1.0F), List.of());
+		return foe(player, player.serverLevel(), weapon, new DangerProfile.Entry(type, 1.0F, 1.0F, 1.0F), List.of());
 	}
 }

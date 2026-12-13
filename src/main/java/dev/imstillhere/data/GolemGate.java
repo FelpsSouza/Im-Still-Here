@@ -19,7 +19,7 @@ package dev.imstillhere.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Permissão e vila da Ajuda do golem numa sessão longe. Um record (não muda depois de criado).
@@ -34,7 +34,7 @@ import net.minecraft.resources.Identifier;
  * @param predicted   {@code true} se a previsão do fim (FarClock.predictEnd) calculou uma ajuda nesta sessão longe:
  *                    é a "reserva" de uma vaga do teto de eventos (EventRules.reservedSlots; ver EventSlots)
  */
-public record GolemGate(long farSince, boolean allowed, boolean forced, Optional<Identifier> village, boolean realVillage,
+public record GolemGate(long farSince, boolean allowed, boolean forced, Optional<ResourceLocation> village, boolean realVillage,
 		boolean predicted) {
 
 	/** Valor de farSince do "forçado" esperando a próxima sessão longe (o relógio do mundo nunca é negativo). */
@@ -45,7 +45,7 @@ public record GolemGate(long farSince, boolean allowed, boolean forced, Optional
 			Codec.LONG.fieldOf("far_since").forGetter(GolemGate::farSince),
 			Codec.BOOL.optionalFieldOf("allowed", false).forGetter(GolemGate::allowed),
 			Codec.BOOL.optionalFieldOf("forced", false).forGetter(GolemGate::forced),
-			Identifier.CODEC.optionalFieldOf("village").forGetter(GolemGate::village),
+			ResourceLocation.CODEC.optionalFieldOf("village").forGetter(GolemGate::village),
 			Codec.BOOL.optionalFieldOf("real_village", false).forGetter(GolemGate::realVillage),
 			Codec.BOOL.optionalFieldOf("predicted", false).forGetter(GolemGate::predicted)
 	).apply(instance, GolemGate::new));

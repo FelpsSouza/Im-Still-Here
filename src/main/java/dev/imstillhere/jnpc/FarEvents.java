@@ -55,7 +55,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -90,7 +90,7 @@ public final class FarEvents {
 	 * carga da besta dá. Lido pelo ID, sem depender do mod: sem ele instalado, o registro não tem esse
 	 * ID e o número de tiros extras é zero.
 	 */
-	private static final Identifier CRESCENDO_EFFECT = Identifier.fromNamespaceAndPath("apothic_enchanting", "crescendo");
+	private static final ResourceLocation CRESCENDO_EFFECT = ResourceLocation.fromNamespaceAndPath("apothic_enchanting", "crescendo");
 
 	/** Só métodos estáticos: ninguém cria um FarEvents. */
 	private FarEvents() {
@@ -130,7 +130,7 @@ public final class FarEvents {
 	 */
 	public static <T> T withMainHand(ServerPlayer player, ItemStack item, Supplier<T> action) {
 		Inventory inventory = player.getInventory();
-		int selected = inventory.getSelectedSlot();
+		int selected = inventory.selected;
 		ItemStack inHand = inventory.getItem(selected);
 		if (inHand == item) {
 			return action.get(); // já está na mão
@@ -196,7 +196,7 @@ public final class FarEvents {
 				if (!breakSpeedFailureLogged) {
 					breakSpeedFailureLogged = true;
 					ImStillHere.LOGGER.warn("A mod failed inside BreakSpeed during the far work of {}; using the speed without the event"
-							+ " (logged once per server run)", player.getPlainTextName(), e);
+							+ " (logged once per server run)", player.getScoreboardName(), e);
 				}
 				return original;
 			}
@@ -261,7 +261,9 @@ public final class FarEvents {
 	 * @return os itens que sobraram na lista; vazio se algum mod cancelou o evento
 	 */
 	public static List<ItemStack> livingDrops(ServerPlayer player, LivingEntity mob, DamageSource source, List<ItemStack> drops) {
-		mob.setLastHurtByPlayer(player, PLAYER_HURT_MEMORY_TICKS);
+		// 1.21.1: setLastHurtByPlayer marca o jogador e o momento; o jogo lembra por 100 ticks, fixo (a 26.1.2
+		// recebia o tempo de memória, PLAYER_HURT_MEMORY_TICKS, que tem o mesmo valor).
+		mob.setLastHurtByPlayer(player);
 		List<ItemEntity> entities = new ArrayList<>();
 		for (ItemStack drop : drops) {
 			entities.add(new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), drop));
@@ -305,7 +307,7 @@ public final class FarEvents {
 	 */
 	@SuppressWarnings("unchecked")
 	public static int crescendoShots(ServerLevel level, ItemStack weapon) {
-		DataComponentType<?> type = BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE.getValue(CRESCENDO_EFFECT);
+		DataComponentType<?> type = BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE.get(CRESCENDO_EFFECT);
 		if (type == null) {
 			return 0;
 		}

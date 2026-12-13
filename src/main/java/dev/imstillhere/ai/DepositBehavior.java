@@ -117,7 +117,7 @@ public class DepositBehavior implements JnpcBehavior {
 		}
 		// Ao alcance do braço: guarda agora (não precisa chegar "colado" no baú). O 0.0 é a folga
 		// além do alcance normal do jogador (4,5 blocos).
-		if (jnpc.isWithinBlockInteractionRange(pos, 0.0)) {
+		if (jnpc.canInteractWithBlock(pos, 0.0)) {
 			brain.navigator().stop();
 			this.depositNow(brain);
 			return;
@@ -177,7 +177,7 @@ public class DepositBehavior implements JnpcBehavior {
 		double distance = jnpc.position().distanceTo(Vec3.atCenterOf(pos));
 		long millis = (long) (2.0 * distance / ImStillHereConfig.PATROL_TRAVEL_SPEED.get() * 1000.0);
 		ImStillHere.LOGGER.info("JNPC of {} deposited {} item(s) in the far expedition chest at {} ({} blocks away)",
-				jnpc.getPlainTextName(), result.deposited(), pos.toShortString(), (long) distance);
+				jnpc.getScoreboardName(), result.deposited(), pos.toShortString(), (long) distance);
 		brain.endFullBagMode();
 		// Volta à mesma tarefa (resumeWith: a mesma linha, recomeçada) ou à linha de sucesso.
 		brain.depositTrip(this.resumeWith != null ? brain.taskIndex() : this.successIndex, millis);
@@ -198,7 +198,7 @@ public class DepositBehavior implements JnpcBehavior {
 		String problem = result.problem();
 		if (problem == null) {
 			ImStillHere.LOGGER.info("JNPC of {} deposited {} item(s) in the expedition chest at {} ({} left in the bag)",
-					brain.jnpc().getPlainTextName(), result.deposited(), this.chest.pos().toShortString(), result.left());
+					brain.jnpc().getScoreboardName(), result.deposited(), this.chest.pos().toShortString(), result.left());
 			if (result.left() > 0) {
 				problem = "o baú encheu";
 			}
@@ -223,11 +223,11 @@ public class DepositBehavior implements JnpcBehavior {
 		BlockPos origin = this.chest.pos();
 		List<BlockPos> used = new ArrayList<>();
 		// 1) os baús temporários que já existem (ao alcance do braço)
-		for (BlockPos pos : OverflowChests.temporaryChestsNear(jnpc.level(), jnpc.getUUID(), origin)) {
+		for (BlockPos pos : OverflowChests.temporaryChestsNear(jnpc.serverLevel(), jnpc.getUUID(), origin)) {
 			if (!brain.hasUnreservedItems()) {
 				break;
 			}
-			if (jnpc.isWithinBlockInteractionRange(pos, 0.0) && this.depositInTemporary(brain, pos)) {
+			if (jnpc.canInteractWithBlock(pos, 0.0) && this.depositInTemporary(brain, pos)) {
 				used.add(pos);
 			}
 		}
@@ -250,7 +250,7 @@ public class DepositBehavior implements JnpcBehavior {
 		}
 		String places = used.stream().map(BlockPos::toShortString).distinct().reduce((a, b) -> a + "; " + b).orElse("?");
 		ImStillHere.LOGGER.info("JNPC of {}: expedition chest at {} failed ({}); bag stored in temporary chest(s) at {}",
-				jnpc.getPlainTextName(), origin.toShortString(), problem, places);
+				jnpc.getScoreboardName(), origin.toShortString(), problem, places);
 		OwnerNotices.add(jnpc, "Seu personagem não conseguiu guardar a bolsa no Baú de Expedição (" + origin.toShortString()
 				+ "): " + problem + ". Guardou num baú temporário ao lado (" + places + "); ele some quando ficar vazio.");
 		this.succeed(brain);
@@ -266,7 +266,7 @@ public class DepositBehavior implements JnpcBehavior {
 	private boolean depositInTemporary(JnpcBrain brain, BlockPos pos) {
 		JnpcPlayer jnpc = brain.jnpc();
 		ExpeditionChest.Result result = ExpeditionChest.deposit(jnpc, pos, true, brain.reservedSaplings());
-		ImStillHere.LOGGER.info("JNPC of {} deposited {} item(s) in the temporary chest at {} ({} left){}", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} deposited {} item(s) in the temporary chest at {} ({} left){}", jnpc.getScoreboardName(),
 				result.deposited(), pos.toShortString(), result.left(), result.problem() != null ? ": " + result.problem() : "");
 		return result.problem() == null && result.deposited() > 0;
 	}
@@ -294,7 +294,7 @@ public class DepositBehavior implements JnpcBehavior {
 	 */
 	private void fail(JnpcBrain brain, String reason) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ImStillHere.LOGGER.info("JNPC of {} could not deposit in the expedition chest at {}: {}", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} could not deposit in the expedition chest at {}: {}", jnpc.getScoreboardName(),
 				this.chest.pos().toShortString(), reason);
 		OwnerNotices.add(jnpc, "Seu personagem não conseguiu guardar a bolsa no Baú de Expedição ("
 				+ this.chest.pos().toShortString() + "): " + reason + ".");

@@ -245,7 +245,7 @@ public class FollowBehavior implements JnpcBehavior {
 			return;
 		}
 		// O alvo foi para uma dimensão que não está na lista permitida (o End, dimensões de mods).
-		if (!ImStillHereConfig.FOLLOW_DIMENSIONS.get().contains(destination.identifier().toString())) {
+		if (!ImStillHereConfig.FOLLOW_DIMENSIONS.get().contains(destination.location().toString())) {
 			this.giveUp(brain, player, JnpcMessages.FOLLOW_CANNOT_GO);
 			return;
 		}
@@ -293,7 +293,7 @@ public class FollowBehavior implements JnpcBehavior {
 	 * @param messageKey o motivo da fala (constante de JnpcMessages); a frase é sorteada
 	 */
 	private void giveUp(JnpcBrain brain, ServerPlayer target, String messageKey) {
-		String message = JnpcMessages.pick(messageKey, brain.jnpc().getRandom(), brain.jnpc().getPlainTextName());
+		String message = JnpcMessages.pick(messageKey, brain.jnpc().getRandom(), brain.jnpc().getScoreboardName());
 		if (message != null) {
 			brain.sayTo(target, message); // motivo sem frases nos arquivos de falas: desiste calado
 		}

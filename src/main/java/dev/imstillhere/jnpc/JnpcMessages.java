@@ -39,18 +39,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor dos arquivos de falas e as frases já lidas, por motivo.
  */
-public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMessages.MessageFile> {
+public final class JnpcMessages extends CodecJsonReloadListener<JnpcMessages.MessageFile> {
 
 	/** Motivo: o JNPC sai do servidor por falta de comida. */
 	public static final String STARVATION = "starvation";
@@ -131,7 +131,7 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String PLAYER_PLACEHOLDER = "{player}";
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_messages");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_messages");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. */
 	private static final String FOLDER = "jnpc_messages";
@@ -166,8 +166,8 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new JnpcMessages());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new JnpcMessages());
 	}
 
 	/**
@@ -178,10 +178,10 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	 * @param profiler        medidor de desempenho do jogo (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, MessageFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+	protected void apply(Map<ResourceLocation, MessageFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
 		Map<String, List<String>> merged = new HashMap<>();
 		// TreeMap: ordem alfabética, para o "replace" ter o mesmo efeito em qualquer servidor.
-		for (Map.Entry<Identifier, MessageFile> file : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, MessageFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, List<String>> entry : file.getValue().messages().entrySet()) {
 				if (!KNOWN_KEYS.contains(entry.getKey())) {
 					ImStillHere.LOGGER.warn("Unknown JNPC message key \"{}\" in {} (known: {})", entry.getKey(), file.getKey(), KNOWN_KEYS);

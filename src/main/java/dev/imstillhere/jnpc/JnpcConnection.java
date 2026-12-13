@@ -12,7 +12,6 @@
  */
 package dev.imstillhere.jnpc;
 
-import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
@@ -85,7 +84,7 @@ public class JnpcConnection extends Connection {
 	 * @param flush    se o envio seria imediato (ignorado)
 	 */
 	@Override
-	public void send(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush) {
+	public void send(Packet<?> packet, @Nullable net.minecraft.network.PacketSendListener listener, boolean flush) {
 		if (packet instanceof ClientboundDisconnectPacket disconnectPacket) {
 			this.disconnectReason = disconnectPacket.reason();
 		}

@@ -1,7 +1,7 @@
 /*
  * EventSavedData.java: os dados dos eventos (Fase 6), salvos junto com o mundo.
  *
- * Arquivo no disco: world/data/im_still_here/events.dat
+ * Arquivo no disco: world/data/im_still_here_events.dat
  *
  * O QUE GUARDA (cresce evento a evento):
  *  - a ficha de eventos de cada JNPC (JnpcEventState), por UUID do jogador: contadores da sessão,
@@ -47,15 +47,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Os dados dos eventos do mundo.
  */
-public class EventSavedData extends SavedData {
+public class EventSavedData extends CodecSavedData<EventSavedData> {
+
+	/**
+	 * A receita de gravação deste arquivo (ver CodecSavedData).
+	 *
+	 * @return o {@link #CODEC}
+	 */
+	@Override
+	protected Codec<EventSavedData> codec() {
+		return CODEC;
+	}
+
 
 	/**
 	 * Codec do arquivo. UUIDUtil.STRING_CODEC grava o UUID como texto, porque as chaves de um mapa no
@@ -85,9 +94,8 @@ public class EventSavedData extends SavedData {
 					.forGetter(data -> Map.copyOf(data.greetingReadyAt))
 	).apply(instance, EventSavedData::new));
 
-	/** Tipo do saved data: o id {@code im_still_here:events} vira o arquivo {@code world/data/im_still_here/events.dat}. */
-	public static final SavedDataType<EventSavedData> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "events"), EventSavedData::new, CODEC);
+	/** Nome do arquivo: {@code world/data/im_still_here_events.dat} (ver CodecSavedData). */
+	public static final String FILE_NAME = ImStillHere.MOD_ID + "_events";
 
 	/** Fichas de eventos por UUID do jogador do JNPC. */
 	private final Map<UUID, JnpcEventState> jnpcs = new HashMap<>();
@@ -162,7 +170,7 @@ public class EventSavedData extends SavedData {
 	 * @return os dados (sempre o mesmo objeto enquanto o servidor estiver ligado)
 	 */
 	public static EventSavedData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return CodecSavedData.get(server, FILE_NAME, EventSavedData::new, CODEC);
 	}
 
 	/**

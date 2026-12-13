@@ -50,7 +50,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,7 +74,7 @@ public final class GolemHelpEvent {
 	 * vilas comuns). Um mod de vilas que não põe as dele em #minecraft:village pode ser somado aqui.
 	 */
 	public static final TagKey<Structure> VILLAGES = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_golem_villages"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_golem_villages"));
 
 	/**
 	 * "Sal" da semente da Ajuda do golem: um número qualquer misturado à semente da sessão longe, para este
@@ -123,7 +123,7 @@ public final class GolemHelpEvent {
 		boolean forced = stored.isPresent() && stored.get().forced();
 		boolean allowed = EventRules.canStart(server, record, EVENT_ID, ImStillHereConfig.EVENTS_GOLEM_HELP_ENABLED.get(), 1,
 				record.farSince());
-		Optional<Identifier> village = Optional.empty();
+		Optional<ResourceLocation> village = Optional.empty();
 		boolean real = false;
 		// A vila é procurada mesmo sem permissão: o comando de teste pode forçar a ajuda depois, com o JNPC já
 		// longe, e aí a área da base não está mais carregada para o teste da vila de verdade.
@@ -212,14 +212,14 @@ public final class GolemHelpEvent {
 	 * @param work   o ponto de trabalho
 	 * @return o ID da estrutura, ou vazio
 	 */
-	private static Optional<Identifier> knownVillage(ServerPlayer player, GlobalPos work) {
+	private static Optional<ResourceLocation> knownVillage(ServerPlayer player, GlobalPos work) {
 		ServerLevel level = player.level().getServer().getLevel(work.dimension());
 		if (level == null) {
 			return Optional.empty();
 		}
-		var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
 		List<ExpeditionPlace> villages = ExplorationFind.knownStructures(player, work, ImStillHereConfig.EVENTS_GOLEM_HELP_RADIUS.get(),
-				false, place -> registry.get(place.id()).map(holder -> holder.is(VILLAGES)).orElse(false));
+				false, place -> registry.getHolder(place.id()).map(holder -> holder.is(VILLAGES)).orElse(false));
 		return villages.stream()
 				.min(Comparator.comparingDouble(place -> place.pos().pos().distSqr(work.pos())))
 				.map(ExpeditionPlace::id);
@@ -246,7 +246,7 @@ public final class GolemHelpEvent {
 	 * @return o ID da estrutura, "vila de verdade" ou "nenhuma"
 	 */
 	static String villageName(GolemGate gate) {
-		return gate.village().map(Identifier::toString).orElse(gate.realVillage() ? "real village" : "none");
+		return gate.village().map(ResourceLocation::toString).orElse(gate.realVillage() ? "real village" : "none");
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -305,18 +305,18 @@ public final class GolemHelpEvent {
 		int hearts = (int) Math.floor(help.avoided() / 2.0F);
 		if (help.forced()) {
 			LAST_FORCED_RESULT.put(farRecord.uuid(), String.format(java.util.Locale.ROOT, "luta contra %s perto da %s, %.1f de dano evitado",
-					help.foe(), help.village().map(Identifier::toString).orElse("vila de verdade da base"), help.avoided()));
+					help.foe(), help.village().map(ResourceLocation::toString).orElse("vila de verdade da base"), help.avoided()));
 		}
 		String detail = "mob=" + help.foe() + " hearts=" + hearts
 				+ help.village().map(id -> " place_kind=" + ExpeditionPlace.STRUCTURE + " place_id=" + id).orElse("");
 		String outcome = help.village().isPresent() ? "helped" : "base";
 		EventRules.addRecord(server, farRecord.uuid(), farRecord.createdAtMillis(), EVENT_ID, outcome, detail);
-		String village = help.village().map(Identifier::getPath).orElse("vila da base");
+		String village = help.village().map(ResourceLocation::getPath).orElse("vila da base");
 		// Log do radar: uma linha (a chave leva a sessão longe, para não juntar com outra).
 		ActivityLog.add(farRecord.uuid(), "golem:" + farRecord.farSince(), String.format(java.util.Locale.ROOT,
 				"um golem de ferro ajudou numa luta contra %s (%s): %.1f de dano evitado", help.foe().getPath(), village, help.avoided()));
 		ImStillHere.LOGGER.info("Golem help for the JNPC of {}: fight against {} near {}, avoided {} damage{}", farRecord.name(),
-				help.foe(), help.village().map(Identifier::toString).orElse("a real village"),
+				help.foe(), help.village().map(ResourceLocation::toString).orElse("a real village"),
 				String.format(java.util.Locale.ROOT, "%.1f", help.avoided()), help.forced() ? " (forced)" : "");
 	}
 
@@ -373,7 +373,7 @@ public final class GolemHelpEvent {
 	 * @param realVillage {@code true} se foi a vila de verdade da base (ServerLevel.isVillage)
 	 * @param forced      {@code true} se veio do comando de teste
 	 */
-	public record Help(long at, Identifier foe, float avoided, Optional<Identifier> village, boolean realVillage, boolean forced) {
+	public record Help(long at, ResourceLocation foe, float avoided, Optional<ResourceLocation> village, boolean realVillage, boolean forced) {
 	}
 
 	/**
@@ -393,7 +393,7 @@ public final class GolemHelpEvent {
 		/** Quando o golem ajudou, em ticks da sessão longe (-1 = ainda não ajudou). */
 		private long at = -1L;
 		/** O monstro da luta com o golem. */
-		private @Nullable Identifier foe;
+		private @Nullable ResourceLocation foe;
 		/** Dano evitado na luta com o golem. */
 		private float avoided;
 		/** Depois de uma morte, nada mais é sorteado (a conta já parou, mas por segurança). */
@@ -422,7 +422,7 @@ public final class GolemHelpEvent {
 		 * @param damage o dano que o JNPC tomaria sem o golem (já com o bônus do Pedido de Socorro)
 		 * @return o multiplicador do dano desta luta (1 = sem golem)
 		 */
-		public double onFight(long t, Identifier foeId, float damage) {
+		public double onFight(long t, ResourceLocation foeId, float damage) {
 			double roll = this.random.nextDouble();
 			if (this.at >= 0L || this.over) {
 				return 1.0;

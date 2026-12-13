@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -250,8 +250,8 @@ public final class TaskParser {
 				return;
 			}
 		}
-		// BuiltInRegistries.BLOCK.get(tag): a lista de blocos da tag, se a tag existe no servidor.
-		if (BuiltInRegistries.BLOCK.get(tag).isEmpty()) {
+		// BuiltInRegistries.BLOCK.getTag(tag): a lista de blocos da tag, se a tag existe no servidor.
+		if (BuiltInRegistries.BLOCK.getTag(tag).isEmpty()) {
 			problems.add(where + ": a tag #" + tag.location() + " não existe neste servidor.");
 			return;
 		}
@@ -401,14 +401,14 @@ public final class TaskParser {
 	 */
 	private static @Nullable HuntTarget huntTarget(String text) {
 		boolean isTag = text.startsWith("#");
-		Identifier id = Identifier.tryParse(isTag ? text.substring(1) : text);
+		ResourceLocation id = ResourceLocation.tryParse(isTag ? text.substring(1) : text);
 		if (id == null) {
 			return null;
 		}
 		if (isTag) {
 			TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, id);
 			// get(tag): a lista de tipos da tag, se ela existe no servidor.
-			return BuiltInRegistries.ENTITY_TYPE.get(tag).isPresent() ? new HuntTarget(tag, null) : null;
+			return BuiltInRegistries.ENTITY_TYPE.getTag(tag).isPresent() ? new HuntTarget(tag, null) : null;
 		}
 		// getOptional: o tipo com esse nome, se existe (sem cair no tipo padrão do registro).
 		return BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(type -> new HuntTarget(null, type)).orElse(null);

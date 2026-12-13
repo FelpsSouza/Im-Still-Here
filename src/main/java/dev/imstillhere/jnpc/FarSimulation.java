@@ -110,7 +110,7 @@ public final class FarSimulation {
 			if (record == null || record.isTraveling()) {
 				continue; // sem ficha (não deveria acontecer) ou já saindo para viajar
 			}
-			if (hasRealPlayerNear(jnpc.level(), jnpc.chunkPosition(), simulationDistance)) {
+			if (hasRealPlayerNear(jnpc.serverLevel(), jnpc.chunkPosition(), simulationDistance)) {
 				SECONDS_ALONE.remove(jnpc.getUUID());
 				continue;
 			}
@@ -131,7 +131,7 @@ public final class FarSimulation {
 			if (level == null) {
 				continue; // dimensão que não existe mais (mod removido): a ficha fica até o jogador entrar
 			}
-			if (hasRealPlayerNear(level, ChunkPos.containing(pos.pos()), simulationDistance)) {
+			if (hasRealPlayerNear(level, new ChunkPos(pos.pos()), simulationDistance)) {
 				if (comeBack(server, data, record, "a real player came near")) {
 					// Fase 6, evento 1 (situação A): o encontro pode virar um Pedido de Socorro.
 					dev.imstillhere.event.SosEvents.onMeet(server, record);
@@ -354,7 +354,7 @@ public final class FarSimulation {
 	public static boolean isSafeFeet(ServerLevel level, BlockPos feet) {
 		BlockPos below = feet.below();
 		BlockPos head = feet.above();
-		if (!level.isInsideBuildHeight(below.getY()) || !level.isInsideBuildHeight(head.getY())) {
+		if (level.isOutsideBuildHeight(below.getY()) || level.isOutsideBuildHeight(head.getY())) {
 			return false;
 		}
 		return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
@@ -395,22 +395,22 @@ public final class FarSimulation {
 			// volta a ser dados NO LUGAR DE ANTES, com o perigo e o rendimento de lá (decisão do usuário). O
 			// lugar de verdade fica no .dat até ele voltar: a volta e o login usam a posição guardada.
 			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(restore.get().work());
-			ImStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getPlainTextName(),
+			ImStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getScoreboardName(),
 					restore.get().farPos().pos().toShortString());
 		} else {
 			// Perigo da área (etapa 3): olhado agora, enquanto os chunks em volta do JNPC estão carregados.
 			DangerProfile danger = DangerScanner.scan(jnpc, record.taskIndex());
-			ImStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getPlainTextName(), danger.summary());
+			ImStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getScoreboardName(), danger.summary());
 			// Rendimento possível da tarefa (etapa 6): os blocos-alvo da área, anotados pelo mesmo motivo.
 			WorkProfile work = WorkScanner.scan(jnpc, record.taskIndex());
-			ImStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getPlainTextName(), work.summary());
+			ImStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getScoreboardName(), work.summary());
 			far = record.withFar(pos, now).withDanger(danger).withWork(work);
 		}
 		long endsAt = FarClock.predictEnd(jnpc, far, now);
 		if (endsAt > 0L && endsAt <= now) {
 			// O fim já passou e o JNPC não saiu (não deveria acontecer): sem previsão, para ele não ficar
 			// voltando e saindo em ciclo. Ele volta quando alguém chegar perto ou o jogador entrar.
-			ImStillHere.LOGGER.warn("JNPC of {}: its far session should already have ended; no end predicted", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.warn("JNPC of {}: its far session should already have ended; no end predicted", jnpc.getScoreboardName());
 			endsAt = 0L;
 		}
 		data.put(far.withFarEndsAt(endsAt));
@@ -421,7 +421,7 @@ public final class FarSimulation {
 		jnpc.markLeavingForFar();
 		ImStillHere.LOGGER.info("JNPC of {} has no real player nearby: leaving the world as data at {} in {} ({})",
 				// O lugar da ficha (far.farPos): depois de um Pedido de Socorro da situação B é o lugar de antes.
-				jnpc.getPlainTextName(), far.farPos().orElse(pos).pos().toShortString(), far.farPos().orElse(pos).dimension().identifier(),
+				jnpc.getScoreboardName(), far.farPos().orElse(pos).pos().toShortString(), far.farPos().orElse(pos).dimension().location(),
 				endsAt > 0L ? "predicted end in " + (endsAt - now) / 1200L + " min" : "no end predicted");
 		jnpc.connection.disconnect(Component.literal("Longe dos jogadores"));
 	}

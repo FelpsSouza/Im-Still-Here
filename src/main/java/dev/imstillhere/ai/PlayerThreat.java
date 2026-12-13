@@ -51,11 +51,11 @@ public final class PlayerThreat {
 		double minimum = ImStillHereConfig.COMBAT_PLAYER_MIN_WIN_CHANCE.get();
 		if (chance >= minimum) {
 			ImStillHere.LOGGER.info("JNPC of {} was attacked by player {} and will fight back ({}% chance)",
-					jnpc.getPlainTextName(), attacker.getPlainTextName(), Math.round(chance * 100.0));
+					jnpc.getScoreboardName(), attacker.getScoreboardName(), Math.round(chance * 100.0));
 			brain.combat().defendAgainstPlayer(attacker);
 		} else {
 			ImStillHere.LOGGER.info("JNPC of {} was attacked by player {} and will flee ({}% chance)",
-					jnpc.getPlainTextName(), attacker.getPlainTextName(), Math.round(chance * 100.0));
+					jnpc.getScoreboardName(), attacker.getScoreboardName(), Math.round(chance * 100.0));
 			brain.combat().dropPlayer(attacker); // estava lutando com ele e a chance caiu: larga a luta
 			brain.raiders().fleeFromPlayer(attacker);
 		}

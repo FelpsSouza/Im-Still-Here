@@ -57,7 +57,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,11 +83,11 @@ public final class TreasureMaps {
 
 	/** A loot table do mapa do evento (data/im_still_here/loot_table/events/treasure_map.json). */
 	public static final ResourceKey<LootTable> TABLE = ResourceKey.create(Registries.LOOT_TABLE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "events/treasure_map"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "events/treasure_map"));
 
 	/** As estruturas onde o complemento pode acontecer (data/im_still_here/tags/worldgen/structure). */
 	public static final TagKey<Structure> PLACES = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_treasure_map_places"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_treasure_map_places"));
 
 	/**
 	 * "Sal" misturado à semente da sessão longe, para o sorteio do mapa não sair igual ao de outro sorteio
@@ -164,7 +164,7 @@ public final class TreasureMaps {
 				break;
 			}
 		}
-		ImStillHere.LOGGER.info("Treasure map roll in {} from {}: {} item(s), treasure at {} ({} ms)", level.dimension().identifier(),
+		ImStillHere.LOGGER.info("Treasure map roll in {} from {}: {} item(s), treasure at {} ({} ms)", level.dimension().location(),
 				BlockPos.containing(origin), items.size(), treasure, String.format(java.util.Locale.ROOT, "%.1f", nanos / 1_000_000.0));
 		return new Found(items, treasure, nanos);
 	}
@@ -224,12 +224,12 @@ public final class TreasureMaps {
 		if (memory.isMapped(target)) {
 			player.setData(ModAttachments.TREASURE_MAPS, memory);
 			ImStillHere.LOGGER.info("Treasure map from a chest for {} discarded: treasure at {} was already mapped",
-					player.getPlainTextName(), treasure);
+					player.getScoreboardName(), treasure);
 			return false;
 		}
 		player.setData(ModAttachments.TREASURE_MAPS, memory.withMapped(target));
 		player.setData(ModAttachments.EXPEDITION_STATE, player.getData(ModAttachments.EXPEDITION_STATE).withMapRolled());
-		ImStillHere.LOGGER.info("Treasure map from a chest for {}: new treasure at {}", player.getPlainTextName(), treasure);
+		ImStillHere.LOGGER.info("Treasure map from a chest for {}: new treasure at {}", player.getScoreboardName(), treasure);
 		announce(player, record, OUTCOME_CHEST, treasure);
 		return true;
 	}
@@ -258,7 +258,7 @@ public final class TreasureMaps {
 		Optional<ServerLevel> level = treasureLevel(player);
 		if (level.isEmpty() || (state.mapRolled() && !forced)) {
 			if (forced) {
-				ImStillHere.LOGGER.info("Forced treasure map for {}: not on an expedition to a shipwreck or ocean ruin", player.getPlainTextName());
+				ImStillHere.LOGGER.info("Forced treasure map for {}: not on an expedition to a shipwreck or ocean ruin", player.getScoreboardName());
 			}
 			return 0;
 		}
@@ -274,13 +274,13 @@ public final class TreasureMaps {
 				return 0;
 			}
 			if (random.nextDouble() >= ImStillHereConfig.EVENTS_TREASURE_MAP_CHANCE.get()) {
-				ImStillHere.LOGGER.info("Treasure map event for {}: not this expedition (chance)", player.getPlainTextName());
+				ImStillHere.LOGGER.info("Treasure map event for {}: not this expedition (chance)", player.getScoreboardName());
 				return 0;
 			}
 			TreasureMapMemory memory = player.getData(ModAttachments.TREASURE_MAPS);
 			Optional<Optional<GlobalPos>> known = memory.treasureOf(place.pos());
 			if (known.isPresent() && (known.get().isEmpty() || memory.isMapped(known.get().get()))) {
-				ImStillHere.LOGGER.info("Treasure map event for {}: the treasure near {} is {} (no search)", player.getPlainTextName(),
+				ImStillHere.LOGGER.info("Treasure map event for {}: the treasure near {} is {} (no search)", player.getScoreboardName(),
 						place.id(), known.get().isEmpty() ? "out of range" : "already mapped");
 				return 0;
 			}
@@ -323,14 +323,14 @@ public final class TreasureMaps {
 		boolean repeated = treasure.isPresent() && memory.isMapped(treasure.get());
 		if (treasure.isEmpty() || (repeated && !forced)) {
 			player.setData(ModAttachments.TREASURE_MAPS, memory);
-			ImStillHere.LOGGER.info("Treasure map event for {}: {} (no map, nothing counted)", player.getPlainTextName(),
+			ImStillHere.LOGGER.info("Treasure map event for {}: {} (no map, nothing counted)", player.getScoreboardName(),
 					treasure.isEmpty() ? "no treasure in range" : "treasure already mapped");
 			return new Delivery(found, repeated, 0); // os itens sorteados (um mapa vazio ou repetido) ficam de fora
 		}
 		player.setData(ModAttachments.TREASURE_MAPS, memory.withMapped(treasure.get()));
 		int items = Math.max(dev.imstillhere.jnpc.FarWork.putInBag(player, record, new java.util.ArrayList<>(found.items())), 0);
 		ImStillHere.LOGGER.info("Treasure map event for {}{}: found a map near {} to the treasure at {} ({} item(s) in the bag{})",
-				player.getPlainTextName(), forced ? " (forced)" : "", place.id(), treasure.get().pos(), items, repeated ? ", repeated" : "");
+				player.getScoreboardName(), forced ? " (forced)" : "", place.id(), treasure.get().pos(), items, repeated ? ", repeated" : "");
 		announce(player, record, OUTCOME_FOUND, treasure.get().pos());
 		return new Delivery(found, repeated, items);
 	}
@@ -389,8 +389,8 @@ public final class TreasureMaps {
 	 * @param id    o ID da estrutura
 	 * @return {@code true} se o complemento pode acontecer nela
 	 */
-	public static boolean isTreasurePlace(ServerLevel level, Identifier id) {
-		return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(id).map(holder -> holder.is(PLACES)).orElse(false);
+	public static boolean isTreasurePlace(ServerLevel level, ResourceLocation id) {
+		return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(id).map(holder -> holder.is(PLACES)).orElse(false);
 	}
 
 	/**
@@ -411,7 +411,7 @@ public final class TreasureMaps {
 		String detail = "place_kind=" + kind + " place_id=" + id + " x=" + treasure.getX() + " z=" + treasure.getZ();
 		EventRules.addRecord(player.level().getServer(), record.uuid(), record.createdAtMillis(), EVENT_ID, outcome, detail);
 		String text = dev.imstillhere.jnpc.JnpcMessages.pick(dev.imstillhere.jnpc.JnpcMessages.TREASURE_MAP_NOTICE, player.getRandom(),
-				player.getPlainTextName());
+				player.getScoreboardName());
 		if (text != null) {
 			dev.imstillhere.bag.OwnerNotices.add(player, text.replace("{place}", placeText(id)).replace("{x}", Integer.toString(treasure.getX()))
 					.replace("{z}", Integer.toString(treasure.getZ())));
@@ -429,7 +429,7 @@ public final class TreasureMaps {
 	 * @return o nome
 	 */
 	private static String placeText(String id) {
-		Identifier parsed = id.isEmpty() ? null : Identifier.tryParse(id);
+		ResourceLocation parsed = id.isEmpty() ? null : ResourceLocation.tryParse(id);
 		if (parsed == null) {
 			return "um lugar sem nome";
 		}

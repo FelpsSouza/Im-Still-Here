@@ -56,15 +56,11 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.network.ServerConnectionListener;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -83,6 +79,12 @@ import org.jetbrains.annotations.Nullable;
  * disparam nela. Por isso as listas abaixo não precisam de proteção contra acesso simultâneo.
  */
 public final class JnpcManager {
+	/**
+	 * O nome do campo da dimensão no .dat do jogador ("Dimension", o mesmo que o jogo usa). Ver o uso em
+	 * {@code spawn}.
+	 */
+	private static final String TAG_DIMENSION_KEY = "Dimension";
+
 
 	/**
 	 * Quantos ticks (20 por segundo) esperar o jogador real sair da lista antes de desistir de criar o
@@ -277,7 +279,7 @@ public final class JnpcManager {
 					.withDanger(DangerScanner.scan(jnpc, record.get().taskIndex()))
 					.withWork(WorkScanner.scan(jnpc, record.get().taskIndex()));
 			data.put(far.withFarEndsAt(FarClock.predictEnd(jnpc, far, now)));
-			ImStillHere.LOGGER.info("JNPC of {} saved as data for server shutdown; danger: {}; work: {}", jnpc.getPlainTextName(), far.danger().summary(),
+			ImStillHere.LOGGER.info("JNPC of {} saved as data for server shutdown; danger: {}; work: {}", jnpc.getScoreboardName(), far.danger().summary(),
 					far.work().summary());
 		}
 	}
@@ -310,14 +312,14 @@ public final class JnpcManager {
 			return; // Um JNPC saindo não gera outro JNPC.
 		}
 		if (serverStopping) {
-			ImStillHere.LOGGER.info("{} disconnected during server shutdown; no JNPC created", player.getPlainTextName());
+			ImStillHere.LOGGER.info("{} disconnected during server shutdown; no JNPC created", player.getScoreboardName());
 			return;
 		}
 		// Quem sai na tela de morte (sem ter clicado em "Renascer") continua morto no .dat. Um JNPC
 		// criado assim nasceria com vida 0, caído. O jogador volta à tela de morte no próximo login, como
 		// no jogo normal.
 		if (player.isDeadOrDying()) {
-			ImStillHere.LOGGER.info("{} disconnected while dead; no JNPC created", player.getPlainTextName());
+			ImStillHere.LOGGER.info("{} disconnected while dead; no JNPC created", player.getScoreboardName());
 			return;
 		}
 		// Fase 5 (decisão do usuário em 2026-12-07): quem sai no criativo ou no espectador não vira JNPC.
@@ -325,8 +327,8 @@ public final class JnpcManager {
 		// conta o trataria como sobrevivência; o inventário do criativo também viraria farm. O espectador
 		// não pode fazer tarefa nenhuma.
 		if (player.isCreative() || player.isSpectator()) {
-			ImStillHere.LOGGER.info("{} disconnected in {} mode; no JNPC created", player.getPlainTextName(),
-					player.gameMode().getName());
+			ImStillHere.LOGGER.info("{} disconnected in {} mode; no JNPC created", player.getScoreboardName(),
+					player.gameMode.getGameModeForPlayer().getName());
 			return;
 		}
 		PENDING.put(player.getUUID(), new PendingSpawn(player, JnpcRecord.fromPlayer(player), new int[]{0}));
@@ -349,7 +351,7 @@ public final class JnpcManager {
 		// Fase 5, etapa 5: entrar no servidor tira o jogador da fila de JNPCs. Ele recebe um aviso, para
 		// entender por que o personagem não fez nada enquanto ele esteve fora.
 		JnpcSavedData.get(player.level().getServer()).dequeue(player.getUUID()).ifPresent(queued -> {
-			ImStillHere.LOGGER.info("{} logged in while waiting in the JNPC queue; removed from the queue", player.getPlainTextName());
+			ImStillHere.LOGGER.info("{} logged in while waiting in the JNPC queue; removed from the queue", player.getScoreboardName());
 			player.sendSystemMessage(Component.literal("Enquanto você esteve fora, o servidor já tinha o máximo de JNPCs: "
 					+ "seu personagem ficou esperando na fila e não fez nenhuma tarefa."));
 		});
@@ -361,7 +363,7 @@ public final class JnpcManager {
 		JnpcSavedData.get(player.level().getServer()).removeDead(player.getUUID());
 		if (RECENTLY_REMOVED.remove(player.getUUID()) != null) {
 			ImStillHere.LOGGER.info("{} logged in: state restored from their JNPC (at {} in {})",
-					player.getPlainTextName(), player.blockPosition().toShortString(), player.level().dimension().identifier());
+					player.getScoreboardName(), player.blockPosition().toShortString(), player.level().dimension().location());
 		}
 		// O jogador entrou enquanto o JNPC viajava ou era "só dados": não há JNPC no mundo para o jogo
 		// tirar, então só falta apagar a ficha. O .dat já diz onde o jogador aparece: na base (viagem,
@@ -382,7 +384,7 @@ public final class JnpcManager {
 					: traveling
 							? "{} logged in while their JNPC was on a trip (expedition or deposit); they start at {}"
 							: "{} logged in while their JNPC was far from players (data only); they start where it left the world ({})",
-					player.getPlainTextName(), player.blockPosition().toShortString());
+					player.getScoreboardName(), player.blockPosition().toShortString());
 		}
 	}
 
@@ -556,15 +558,8 @@ public final class JnpcManager {
 	 * @param record a ficha do JNPC
 	 * @return a posição gravada, ou vazio se não há .dat
 	 */
-	public static Optional<ServerPlayer.SavedPosition> savedPosition(MinecraftServer server, JnpcRecord record) {
-		Optional<CompoundTag> savedTag = server.getPlayerList().loadPlayerData(new NameAndId(record.profile()));
-		if (savedTag.isEmpty()) {
-			return Optional.empty();
-		}
-		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(ImStillHere.LOGGER)) {
-			ValueInput input = TagValueInput.create(reporter, server.registryAccess(), savedTag.get());
-			return input.read(ServerPlayer.SavedPosition.MAP_CODEC);
-		}
+	public static Optional<PlayerDataFile.SavedPosition> savedPosition(MinecraftServer server, JnpcRecord record) {
+		return PlayerDataFile.read(server, record.uuid()).map(PlayerDataFile::savedPosition);
 	}
 
 	/**
@@ -597,29 +592,27 @@ public final class JnpcManager {
 	static boolean spawn(MinecraftServer server, JnpcRecord record, @Nullable JnpcRecord farRecord, @Nullable Vec3 at,
 			@Nullable ServerLevel atLevel) {
 		PlayerList playerList = server.getPlayerList();
-		NameAndId nameAndId = new NameAndId(record.profile());
 
 		if (playerList.getPlayer(record.uuid()) != null) {
 			ImStillHere.LOGGER.warn("Not creating JNPC for {}: a player with this UUID is already in the world", record.name());
 			return false;
 		}
-		if (playerList.getBans().isBanned(nameAndId) || !playerList.isWhiteListed(nameAndId)) {
+		if (playerList.getBans().isBanned(record.profile()) || !playerList.isWhiteListed(record.profile())) {
 			ImStillHere.LOGGER.info("Not creating JNPC for {}: player is banned or not whitelisted", record.name());
 			return false;
 		}
-		Optional<CompoundTag> savedTag = playerList.loadPlayerData(nameAndId);
+		// Port para a 1.21.1: o .dat é lido pelo UUID com o PlayerDataFile (ver o cabeçalho dele).
+		Optional<CompoundTag> savedTag = PlayerDataFile.read(server, record.uuid());
 		if (savedTag.isEmpty()) {
 			ImStillHere.LOGGER.warn("Not creating JNPC for {}: no player data file found", record.name());
 			return false;
 		}
 
-		// ProblemReporter: coleta avisos de leitura do NBT e os escreve no log ao fechar (try-with-resources).
-		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(ImStillHere.LOGGER)) {
-			// ValueInput: "leitor" do NBT do jogador, com acesso aos registros do jogo (itens, encantamentos...).
-			ValueInput input = TagValueInput.create(reporter, server.registryAccess(), savedTag.get());
-
-			ServerPlayer.SavedPosition savedPosition = input.read(ServerPlayer.SavedPosition.MAP_CODEC)
-					.orElse(ServerPlayer.SavedPosition.EMPTY);
+		// Bloco mantido da versão 26.1.2 (lá era um try-with-resources do leitor de NBT; na 1.21.1 o jogador
+		// lê o CompoundTag direto, em jnpc.load(tag)).
+		{
+			CompoundTag input = savedTag.get();
+			PlayerDataFile.SavedPosition savedPosition = PlayerDataFile.savedPosition(input);
 			ServerLevel level = atLevel != null ? atLevel : savedPosition.dimension().map(server::getLevel).orElse(null);
 			if (level == null || savedPosition.position().isEmpty()) {
 				ImStillHere.LOGGER.warn("Not creating JNPC for {}: saved position or dimension is missing", record.name());
@@ -644,17 +637,17 @@ public final class JnpcManager {
 			// tenha trocado o modo de jogo do JNPC. Devolver false apaga a ficha; o .dat não é tocado.
 			if (jnpc.isCreative() || jnpc.isSpectator()) {
 				ImStillHere.LOGGER.info("Not creating JNPC for {}: the saved player is in {} mode", record.name(),
-						jnpc.gameMode().getName());
+						jnpc.gameMode.getGameModeForPlayer().getName());
 				return false;
 			}
-			NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(jnpc, playerList.getPlayerIo().getPlayerDir(), jnpc.getStringUUID()));
+			NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(jnpc, PlayerDataFile.playerDir(server).toFile(), jnpc.getStringUUID()));
 			// Expedição (Fase 5): o lugar das terras desconhecidas foi sorteado sem conhecer o terreno (a
 			// altura é só um palpite). Nascendo ali, o JNPC precisa de um chão seguro, senão nasceria dentro
 			// da pedra ou no ar.
 			if (ExpeditionPlaces.state(jnpc).isPresent()) {
 				position = FarSimulation.groundForExpedition(level, position);
 			}
-			jnpc.snapTo(position, rotation.x, rotation.y);
+			jnpc.moveTo(position, rotation.x, rotation.y);
 			// Fase 5, etapa 4: começo da sessão de trabalho (rendimento decrescente). Só no nascimento
 			// depois do logout; voltando do longe ou de um reinício, o começo gravado no .dat continua.
 			WorkPace.startSessionIfNew(jnpc, server.overworld().getGameTime());
@@ -701,14 +694,16 @@ public final class JnpcManager {
 			// que se apresenta como um cliente NeoForge completo (ver JnpcConnection).
 			CommonListenerCookie cookie = new CommonListenerCookie(record.profile(), 0, jnpc.clientInformation(), false,
 					ConnectionType.NEOFORGE);
+			// Port para a 1.21.1: o placeNewPlayer do jogo lê o .dat de novo. Entregamos a ele os dados já
+			// lidos (PlayerListMixin), com a dimensão onde o JNPC está entrando (pode ser outra, no /ish debug
+			// resurrect): é por ela que o jogo escolhe o mundo. Com os mesmos dados, o próprio placeNewPlayer
+			// também põe de volta a montaria (o "RootVehicle" do .dat), como a 26.1.2 fazia com
+			// loadAndSpawnParentVehicle. (Pérolas do Fim gravadas no .dat e a espera "cliente carregou o
+			// mundo" só existem a partir da 1.21.2: nada a fazer aqui.)
+			CompoundTag spawnTag = input.copy();
+			spawnTag.putString(TAG_DIMENSION_KEY, level.dimension().location().toString());
+			jnpc.setSpawnTag(spawnTag);
 			playerList.placeNewPlayer(new JnpcConnection(), jnpc, cookie);
-			// Na 26.1.2 o servidor espera o cliente avisar "terminei de carregar o mundo" (ou 60 ticks)
-			// antes de aceitar pacotes dele e de deixá-lo levar dano. O JNPC não tem cliente: o aviso é
-			// dado aqui mesmo, logo depois de a conexão existir (placeNewPlayer a cria).
-			jnpc.connection.markClientLoaded();
-
-			jnpc.loadAndSpawnEnderPearls(input);
-			jnpc.loadAndSpawnParentVehicle(input);
 
 			// Cérebro: as tarefas vêm do livro To Do List que está no inventário (o do jogador no logout).
 			// Retoma a linha gravada na ficha (0 num JNPC novo; outra depois de um reinício).
@@ -737,7 +732,7 @@ public final class JnpcManager {
 			}
 
 			ImStillHere.LOGGER.info("JNPC created for {} at {} in {}",
-					record.name(), jnpc.blockPosition().toShortString(), level.dimension().identifier());
+					record.name(), jnpc.blockPosition().toShortString(), level.dimension().location());
 			if (farKiller != null) {
 				requestDeath(jnpc, farKiller);
 			}
@@ -822,7 +817,7 @@ public final class JnpcManager {
 		}
 		ServerLevel level = server.getLevel(dead.deathPos().dimension());
 		if (level == null) {
-			return "a dimensão da morte não existe mais (" + dead.deathPos().dimension().identifier() + ")";
+			return "a dimensão da morte não existe mais (" + dead.deathPos().dimension().location() + ")";
 		}
 		JnpcRecord record = dead.toFreshRecord();
 		data.put(record);
@@ -837,7 +832,7 @@ public final class JnpcManager {
 		saveNow(server);
 		ActivityLog.add(record.uuid(), "resurrect", "ressuscitado (teste) onde morreu");
 		ImStillHere.LOGGER.info("JNPC of {} resurrected at {} in {} (debug command)", dead.name(),
-				dead.deathPos().pos().toShortString(), dead.deathPos().dimension().identifier());
+				dead.deathPos().pos().toShortString(), dead.deathPos().dimension().location());
 		return null;
 	}
 
@@ -911,7 +906,7 @@ public final class JnpcManager {
 			}
 			sayToEveryone(server, jnpc, JnpcMessages.INACTIVITY);
 			ImStillHere.LOGGER.info("JNPC of {} is leaving the server: {} h of session without the player",
-					jnpc.getPlainTextName(), ImStillHereConfig.BALANCE_INACTIVITY_HOURS.get());
+					jnpc.getScoreboardName(), ImStillHereConfig.BALANCE_INACTIVITY_HOURS.get());
 			remove(server, jnpc.getUUID(), Component.literal("Saiu do servidor depois de muito tempo sem o jogador"));
 		}
 	}
@@ -948,7 +943,7 @@ public final class JnpcManager {
 				// mundo. O teleporte também troca de dimensão se a cama estiver em outra.
 				JnpcDeath.sendHome(jnpc);
 				ImStillHere.LOGGER.info("JNPC of {} left the queue at its base: {} in {}", record.name(),
-						jnpc.blockPosition().toShortString(), jnpc.level().dimension().identifier());
+						jnpc.blockPosition().toShortString(), jnpc.level().dimension().location());
 			}
 			saveNow(server);
 		}
@@ -972,7 +967,7 @@ public final class JnpcManager {
 				continue; // o jogador entrou neste mesmo tick
 			}
 			sayToEveryone(server, jnpc, JnpcMessages.STARVATION);
-			ImStillHere.LOGGER.info("JNPC of {} is leaving the server: out of food", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} is leaving the server: out of food", jnpc.getScoreboardName());
 			remove(server, jnpc.getUUID(), Component.literal("Saiu do servidor por falta de comida"));
 		}
 	}
@@ -1068,7 +1063,7 @@ public final class JnpcManager {
 			}
 			sayToEveryone(server, jnpc, JnpcMessages.FULL_BAG_LEAVE);
 			ImStillHere.LOGGER.info("JNPC of {} is leaving the server: expedition bag full with nowhere to store it",
-					jnpc.getPlainTextName());
+					jnpc.getScoreboardName());
 			remove(server, jnpc.getUUID(), Component.literal("Saiu do servidor com a bolsa cheia"));
 		}
 	}
@@ -1082,10 +1077,10 @@ public final class JnpcManager {
 	 * @param key    o motivo (constante de JnpcMessages)
 	 */
 	private static void sayToEveryone(MinecraftServer server, JnpcPlayer jnpc, String key) {
-		String message = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getPlainTextName());
+		String message = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (message != null) {
 			// "false" = mensagem de chat comum (não a barra acima do inventário).
-			server.getPlayerList().broadcastSystemMessage(Component.literal("<" + jnpc.getPlainTextName() + "> " + message), false);
+			server.getPlayerList().broadcastSystemMessage(Component.literal("<" + jnpc.getScoreboardName() + "> " + message), false);
 		}
 	}
 
@@ -1198,7 +1193,7 @@ public final class JnpcManager {
 			}
 			if (depositMillis != null) {
 				// Viagem de depósito (etapa 7c): destino = o próprio lugar; sem partida (não é encontrável).
-				startTrip(server, data, jnpc, record.get(), new HomePoint(jnpc.level(), jnpc.position(), jnpc.getYRot()),
+				startTrip(server, data, jnpc, record.get(), new HomePoint(jnpc.serverLevel(), jnpc.position(), jnpc.getYRot()),
 						Math.max(MIN_TRAVEL_MILLIS, depositMillis), false, null);
 				continue;
 			}
@@ -1268,12 +1263,12 @@ public final class JnpcManager {
 		jnpc.setTravelDestination(home);
 		if (meetable) {
 			ImStillHere.LOGGER.info("JNPC of {} is traveling home ({} blocks, {} s)",
-					jnpc.getPlainTextName(), (long) travelDistance(jnpc, home), millis / 1000L);
+					jnpc.getScoreboardName(), (long) travelDistance(jnpc, home), millis / 1000L);
 		} else if (ExpeditionPlaces.state(jnpc).filter(state -> state.phase() == dev.imstillhere.data.ExpeditionState.Phase.GOING).isPresent()) {
 			ImStillHere.LOGGER.info("JNPC of {} is traveling to its expedition place ({} blocks, {} s)",
-					jnpc.getPlainTextName(), (long) travelDistance(jnpc, home), millis / 1000L);
+					jnpc.getScoreboardName(), (long) travelDistance(jnpc, home), millis / 1000L);
 		} else {
-			ImStillHere.LOGGER.info("JNPC of {} is traveling to its expedition chest and back ({} s)", jnpc.getPlainTextName(), millis / 1000L);
+			ImStillHere.LOGGER.info("JNPC of {} is traveling to its expedition chest and back ({} s)", jnpc.getScoreboardName(), millis / 1000L);
 		}
 		// Diário de Expedição (Fase 6, evento 2): a viagem, pelo tipo.
 		dev.imstillhere.journal.JournalRecorder.onTrip(jnpc, meetable ? "home"
@@ -1329,7 +1324,7 @@ public final class JnpcManager {
 			Optional<GlobalPos> home = record.farPos();
 			ServerLevel homeLevel = home.map(pos -> server.getLevel(pos.dimension())).orElse(null);
 			if (home.isPresent() && homeLevel != null && !FarSimulation.hasRealPlayerNear(homeLevel,
-					ChunkPos.containing(home.get().pos()), server.getPlayerList().getSimulationDistance())) {
+					new ChunkPos(home.get().pos()), server.getPlayerList().getSimulationDistance())) {
 				// farSince NÃO muda: a sessão continua a mesma (etapa 7).
 				data.put(arrived);
 				saveNow(server);
@@ -1397,24 +1392,24 @@ public final class JnpcManager {
 		FarSimulation.forget(jnpc.getUUID());
 		if (jnpc.isTravelingHome()) {
 			// Saiu para viajar: a ficha fica (com a hora da chegada) e o JNPC volta em checkArrivals.
-			ImStillHere.LOGGER.info("JNPC of {} left the world to travel", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} left the world to travel", jnpc.getScoreboardName());
 			return;
 		}
 		if (jnpc.isLeavingForFar()) {
 			// Virou "só dados" (Fase 4): a ficha fica (com o lugar) e o JNPC volta pela FarSimulation.
-			ImStillHere.LOGGER.info("JNPC of {} left the world: it is now data only", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} left the world: it is now data only", jnpc.getScoreboardName());
 			ActivityLog.add(jnpc.getUUID(), "far-start", "saiu do mundo: nenhum jogador perto, agora é só dados (simulação longe)");
 			return;
 		}
 		if (serverStopping) {
-			ImStillHere.LOGGER.info("JNPC of {} saved for server shutdown; it will be restored on next start", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} saved for server shutdown; it will be restored on next start", jnpc.getScoreboardName());
 			return;
 		}
 		JnpcSavedData.get(server).remove(jnpc.getUUID());
 		saveNow(server);
 		RECENTLY_REMOVED.put(jnpc.getUUID(), Boolean.TRUE);
 		ImStillHere.LOGGER.info("JNPC of {} removed ({}); its state was saved to the player's data file",
-				jnpc.getPlainTextName(), reason.getString());
+				jnpc.getScoreboardName(), reason.getString());
 	}
 
 	// ------------------------------------------------------------------
@@ -1451,7 +1446,7 @@ public final class JnpcManager {
 				} else if (listener instanceof ServerConfigurationPacketListenerImpl configuration) {
 					profile = configuration.getOwner();
 				}
-				if (profile != null && uuid.equals(profile.id())) {
+				if (profile != null && uuid.equals(profile.getId())) {
 					return true;
 				}
 			}
@@ -1485,7 +1480,8 @@ public final class JnpcManager {
 	 */
 	static void saveNow(MinecraftServer server) {
 		if (!serverStopping) {
-			server.getDataStorage().scheduleSave();
+			// 1.21.1: os saved data do mod ficam na dimensão principal (ver CodecSavedData).
+			server.overworld().getDataStorage().save();
 		}
 	}
 }

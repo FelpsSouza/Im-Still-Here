@@ -88,7 +88,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			if (state.phase() == ExpeditionState.Phase.DONE) {
 				jnpc.setData(ModAttachments.EXPEDITION_STATE, state.withPhase(ExpeditionState.Phase.RETURNING));
 				JournalRecorder.onExpeditionWorkDone(jnpc, state.worked()); // log da expedição (Diário)
-				ImStillHere.LOGGER.info("JNPC of {} finished its expedition; going home", jnpc.getPlainTextName());
+				ImStillHere.LOGGER.info("JNPC of {} finished its expedition; going home", jnpc.getScoreboardName());
 				return new ReturnHomeBehavior(index + 1);
 			}
 			if (state.phase() == ExpeditionState.Phase.GOING && state.destination().isPresent()
@@ -114,7 +114,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 				// O livro é conferido ao ser editado (ToDoListBook), mas um livro antigo, ou um lugar que
 				// saiu da lista (limite expedition.max_places), cai aqui: vira terras desconhecidas.
 				ImStillHere.LOGGER.info("JNPC of {}: expedition target \"{}\" is not unlocked; going to unknown lands",
-						jnpc.getPlainTextName(), task.target());
+						jnpc.getScoreboardName(), task.target());
 			} else {
 				place = Optional.of(ExpeditionPlaces.nearest(jnpc, found));
 				unknown = false;
@@ -130,8 +130,8 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, going);
 		// Diário de Expedição (Fase 6): começa o log desta expedição, com a distância do destino até a base.
 		JournalRecorder.onExpeditionStarted(jnpc, going, destination, ExpeditionPlaces.distanceFromHome(jnpc, destination));
-		ImStillHere.LOGGER.info("JNPC of {} leaves on an expedition to {} at {} in {}", jnpc.getPlainTextName(), where(going),
-				destination.pos().toShortString(), destination.dimension().identifier());
+		ImStillHere.LOGGER.info("JNPC of {} leaves on an expedition to {} at {} in {}", jnpc.getScoreboardName(), where(going),
+				destination.pos().toShortString(), destination.dimension().location());
 		// A viagem acontece no fim do tick (JnpcManager): tirar um jogador do mundo no meio do tick dele
 		// é arriscado. Até lá, este comportamento não faz nada.
 		JnpcManager.requestExpedition(jnpc, destination);
@@ -188,7 +188,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 		}
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, ExpeditionState.NONE);
 		JournalRecorder.onExpeditionHome(jnpc); // log da expedição (Diário): voltou para casa
-		ImStillHere.LOGGER.info("JNPC of {} is back home from its expedition to {}", jnpc.getPlainTextName(), where(state));
+		ImStillHere.LOGGER.info("JNPC of {} is back home from its expedition to {}", jnpc.getScoreboardName(), where(state));
 		return true;
 	}
 }

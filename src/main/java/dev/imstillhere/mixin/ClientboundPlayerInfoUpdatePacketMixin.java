@@ -87,8 +87,8 @@ public abstract class ClientboundPlayerInfoUpdatePacketMixin {
 			ClientboundPlayerInfoUpdatePacket.Entry entry = this.entries.get(i);
 			if (players.get(i) instanceof JnpcPlayer) {
 				entry = new ClientboundPlayerInfoUpdatePacket.Entry(entry.profileId(), entry.profile(), false,
-						entry.latency(), entry.gameMode(), entry.displayName(), entry.showHat(), entry.listOrder(),
-						entry.chatSession());
+						entry.latency(), entry.gameMode(), entry.displayName(), entry.chatSession());
+				// (1.21.1: a entrada tem 7 campos; a 26.1.2 tinha também showHat e listOrder.)
 			}
 			updated.add(entry);
 		}

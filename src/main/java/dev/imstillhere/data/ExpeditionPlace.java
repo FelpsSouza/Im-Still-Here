@@ -24,7 +24,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Um lugar desbloqueado para expedições.
@@ -44,7 +44,7 @@ import net.minecraft.resources.Identifier;
  *                    0 = nunca contados (foto tirada antes do evento 7: completada na próxima visita de um
  *                    jogador real, ver ExpeditionPlaces.refreshBrushables)
  */
-public record ExpeditionPlace(String kind, Identifier id, GlobalPos pos, long unlockedAt, DangerProfile danger,
+public record ExpeditionPlace(String kind, ResourceLocation id, GlobalPos pos, long unlockedAt, DangerProfile danger,
 		List<WorkProfile.BlockCount> blocks, List<WorkProfile.AnimalCount> animals, List<WorkProfile.LootCount> chests, long lootReadyAt,
 		List<WorkProfile.LootCount> brushables, long brushablesScannedAt) {
 
@@ -57,7 +57,7 @@ public record ExpeditionPlace(String kind, Identifier id, GlobalPos pos, long un
 	/** Codec: como o lugar é gravado no .dat. Listas "lenient": um item ilegível não apaga o lugar. */
 	public static final Codec<ExpeditionPlace> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.STRING.fieldOf("kind").forGetter(ExpeditionPlace::kind),
-			Identifier.CODEC.fieldOf("id").forGetter(ExpeditionPlace::id),
+			ResourceLocation.CODEC.fieldOf("id").forGetter(ExpeditionPlace::id),
 			GlobalPos.CODEC.fieldOf("pos").forGetter(ExpeditionPlace::pos),
 			Codec.LONG.optionalFieldOf("unlocked_at", 0L).forGetter(ExpeditionPlace::unlockedAt),
 			DangerProfile.CODEC.optionalFieldOf("danger", DangerProfile.UNKNOWN).forGetter(ExpeditionPlace::danger),

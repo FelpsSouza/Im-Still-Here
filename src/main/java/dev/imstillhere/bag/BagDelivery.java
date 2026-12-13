@@ -105,6 +105,6 @@ public final class BagDelivery {
 			}
 		}
 		ImStillHere.LOGGER.info("Delivered expedition bag to {}: {} items ({} stacks did not fit), {} XP",
-				player.getPlainTextName(), bag.totalItems(), leftovers.size(), bag.xp());
+				player.getScoreboardName(), bag.totalItems(), leftovers.size(), bag.xp());
 	}
 }

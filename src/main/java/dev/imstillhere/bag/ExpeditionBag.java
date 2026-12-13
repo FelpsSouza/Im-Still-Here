@@ -43,7 +43,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -280,7 +280,7 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 				drop.setItem(stack); // só o que não coube cai no chão
 			}
 		}
-		if (event.getDroppedExperience() > 0 && event.getLevel().getGameRules().get(GameRules.BLOCK_DROPS)) {
+		if (event.getDroppedExperience() > 0 && event.getLevel().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) {
 			addXp(jnpc, event.getDroppedExperience());
 			event.setDroppedExperience(0);
 		}
@@ -364,6 +364,6 @@ public record ExpeditionBag(List<ItemStack> items, int xp) {
 		if (killer instanceof JnpcPlayer jnpc) {
 			return jnpc;
 		}
-		return recentlyHit && dead.getLastHurtByPlayer() instanceof JnpcPlayer jnpc ? jnpc : null;
+		return recentlyHit && dead.getKillCredit() instanceof JnpcPlayer jnpc ? jnpc : null;
 	}
 }

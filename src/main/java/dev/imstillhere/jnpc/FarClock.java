@@ -75,8 +75,7 @@ import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.UseRemainder;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 
 /**
  * Calcula e aplica a fome do tempo passado longe. Classe só com métodos estáticos.
@@ -243,7 +242,7 @@ public final class FarClock {
 		double starvingPatrolEnd = ImStillHereConfig.HUNGER_STARVING_PATROL_TIME.get() * TICKS_PER_MINUTE;
 		double starvingEnd = starvingPatrolEnd + ImStillHereConfig.HUNGER_STARVING_IDLE_TIME.get() * TICKS_PER_MINUTE;
 		double fullBagEnd = ImStillHereConfig.PATROL_FULL_BAG_PATROL_TIME.get() * TICKS_PER_MINUTE;
-		boolean naturalRegen = player.level().getGameRules().get(GameRules.NATURAL_HEALTH_REGENERATION);
+		boolean naturalRegen = player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION);
 		// No Pacífico o jogo não tira fome, só saturação (FoodData.tick).
 		boolean peaceful = player.level().getDifficulty() == Difficulty.PEACEFUL;
 		double walkRate = rate(ImStillHereConfig.HUNGER_WALK_COST.get());
@@ -672,7 +671,7 @@ public final class FarClock {
 		// do trabalho. ANTES do simulate (a conta lê o que ficou gravado) e com o JNPC ainda no mundo (a vila de
 		// verdade da base só pode ser olhada com a área carregada).
 		dev.imstillhere.event.GolemHelpEvent.rememberGate(player.level().getServer(), player, record);
-		Result result = simulate(player, record, MAX_PREDICTION_TICKS, player.level().getOverworldClockTime());
+		Result result = simulate(player, record, MAX_PREDICTION_TICKS, player.level().getDayTime());
 		// Fase 6, evento 4: grava a permissão do acampamento desta sessão longe (o cálculo de verdade, na volta,
 		// usa a mesma) e a janela prevista (para o radar dizer "acampando" com o JNPC em dados).
 		dev.imstillhere.event.CampEvent.rememberPrediction(player.level().getServer(), record, start, result.camp());
@@ -701,13 +700,13 @@ public final class FarClock {
 		}
 		long session = farRecord.farSince();
 		if (player.getData(ModAttachments.FAR_CLOCK_APPLIED) == session) {
-			ImStillHere.LOGGER.info("Far session {} of {} was already applied; skipping", session, player.getPlainTextName());
+			ImStillHere.LOGGER.info("Far session {} of {} was already applied; skipping", session, player.getScoreboardName());
 			return Optional.empty();
 		}
 		long elapsed = Math.max(0L, now - session);
 		// Relógio do dia no começo da sessão: o de agora menos o tempo passado (se o dia anda).
-		long clockNow = player.level().getOverworldClockTime();
-		long clockAtStart = player.level().getGameRules().get(GameRules.ADVANCE_TIME) ? clockNow - elapsed : clockNow;
+		long clockNow = player.level().getDayTime();
+		long clockAtStart = player.level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) ? clockNow - elapsed : clockNow;
 		Result result = simulate(player, farRecord, elapsed, clockAtStart);
 		// Fase 6, fechamento: as reservas de vaga do teto (ver EventSlots) passam a ser as da conta de verdade.
 		// ANTES do Achado e da Escavação, logo abaixo: eles olham o teto, e um acampamento ou uma ajuda que a
@@ -741,13 +740,13 @@ public final class FarClock {
 		dev.imstillhere.journal.JournalRecorder.onFarSession(player, elapsed, result.fights().fights(), result.fights().kills());
 		dev.imstillhere.journal.JournalRecorder.onFoodEaten(player, result.totalEaten());
 		ImStillHere.LOGGER.info("Far clock of {}: {} min away, ate {} item(s) {}, hunger {}, saturation {}, health {}{}{}",
-				player.getPlainTextName(), elapsed / 1200L, result.totalEaten(), result.eaten(), result.food(),
+				player.getScoreboardName(), elapsed / 1200L, result.totalEaten(), result.eaten(), result.food(),
 				String.format(java.util.Locale.ROOT, "%.1f", result.saturation()),
 				String.format(java.util.Locale.ROOT, "%.1f", result.health()),
 				result.starvingTicks() >= 0.0 ? ", out of food for " + (long) (result.starvingTicks() / TICKS_PER_MINUTE) + " min" : "",
 				result.end() == End.NONE ? "" : ", session ended: " + result.end());
 		if (result.fights().fights() > 0) {
-			ImStillHere.LOGGER.info("Far fights of {}: {}", player.getPlainTextName(), result.fights().describe());
+			ImStillHere.LOGGER.info("Far fights of {}: {}", player.getScoreboardName(), result.fights().describe());
 		}
 		// Log do radar (ActivityLog): o resumo da sessão longe numa linha (o que aconteceu enquanto o JNPC
 		// era só dados). A chave leva a sessão, para duas sessões seguidas nunca se juntarem.
@@ -778,10 +777,12 @@ public final class FarClock {
 				if (stack.isEmpty()) {
 					break; // não deveria acontecer: o cálculo partiu deste mesmo inventário
 				}
-				UseRemainder remainder = stack.get(DataComponents.USE_REMAINDER);
+				// O que sobra ao comer (a tigela da sopa...). 1.21.1: vem do próprio FOOD (usingConvertsTo);
+				// a 26.1.2 tinha o componente USE_REMAINDER. Lido ANTES do shrink, que pode esvaziar a pilha.
+				ItemStack remainder = remainderOf(stack);
 				stack.shrink(1);
-				if (remainder != null) {
-					ItemStack leftover = remainder.convertInto().create();
+				if (!remainder.isEmpty()) {
+					ItemStack leftover = remainder;
 					if (stack.isEmpty()) {
 						inventory.setItem(slot, leftover);
 					} else if (!inventory.add(leftover)) {
@@ -821,9 +822,9 @@ public final class FarClock {
 				if (one.isEmpty()) {
 					return;
 				}
-				UseRemainder remainder = one.get(DataComponents.USE_REMAINDER);
-				if (remainder != null) {
-					ItemStack leftover = remainder.convertInto().create();
+				ItemStack remainder = remainderOf(one);
+				if (!remainder.isEmpty()) {
+					ItemStack leftover = remainder;
 					if (!player.getInventory().add(leftover)) {
 						player.drop(leftover, false);
 					}
@@ -848,5 +849,19 @@ public final class FarClock {
 			case EXPEDITION_DONE -> "trabalho da expedição acabou";
 			case DEATH -> "morreu numa luta";
 		};
+	}
+
+	/**
+	 * O que sobra depois de comer uma unidade de um item (a tigela da sopa, por exemplo), como item novo.
+	 *
+	 * <p>Port para a 1.21.1: a sobra vem do componente FOOD (campo usingConvertsTo). A 26.1.2 tinha um
+	 * componente próprio para isso (USE_REMAINDER), que não existe na 1.21.1.
+	 *
+	 * @param stack a comida
+	 * @return uma cópia da sobra, ou {@link ItemStack#EMPTY} se não sobra nada
+	 */
+	private static ItemStack remainderOf(ItemStack stack) {
+		net.minecraft.world.food.FoodProperties food = stack.get(DataComponents.FOOD);
+		return food == null ? ItemStack.EMPTY : food.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
 	}
 }

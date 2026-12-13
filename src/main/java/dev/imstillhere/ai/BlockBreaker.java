@@ -47,7 +47,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -78,7 +78,7 @@ public class BlockBreaker {
 	 * resources/data/im_still_here/tags/block/jnpc_hand_breakable.json; o host muda por datapack.
 	 */
 	public static final TagKey<Block> HAND_BREAKABLE = TagKey.create(Registries.BLOCK,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hand_breakable"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hand_breakable"));
 
 	/** De quantos em quantos ticks o braço balança enquanto quebra (só visual). */
 	private static final int SWING_INTERVAL_TICKS = 4;
@@ -179,7 +179,7 @@ public class BlockBreaker {
 	 */
 	public boolean start(BlockPos pos, boolean keepLeaves) {
 		this.cancel();
-		ServerLevel level = this.jnpc.level();
+		ServerLevel level = this.jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		this.target = pos.immutable();
 		if (state.isAir()) {
@@ -188,7 +188,7 @@ public class BlockBreaker {
 		if (state.getDestroySpeed(level, pos) < 0.0F) {
 			return this.fail("bloco inquebrável");
 		}
-		if (!this.jnpc.isWithinBlockInteractionRange(pos, REACH_TOLERANCE)) {
+		if (!this.jnpc.canInteractWithBlock(pos, REACH_TOLERANCE)) {
 			return this.fail("fora do alcance do braço");
 		}
 		int slot = chooseTool(this.jnpc, state, keepLeaves);
@@ -225,13 +225,13 @@ public class BlockBreaker {
 		if (this.outcome != Outcome.BUSY || this.target == null || this.targetState == null) {
 			return;
 		}
-		ServerLevel level = this.jnpc.level();
+		ServerLevel level = this.jnpc.serverLevel();
 		BlockState now = level.getBlockState(this.target);
 		if (now != this.targetState) {
 			this.outcome = Outcome.DONE; // outro jogador (ou a física) quebrou/trocou o bloco
 			return;
 		}
-		if (!this.jnpc.isWithinBlockInteractionRange(this.target, REACH_TOLERANCE)) {
+		if (!this.jnpc.canInteractWithBlock(this.target, REACH_TOLERANCE)) {
 			this.sendAction(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK);
 			this.fail("saiu do alcance do braço");
 			return;
@@ -495,22 +495,22 @@ public class BlockBreaker {
 	private static void equip(JnpcPlayer jnpc, int slot) {
 		Inventory inventory = jnpc.getInventory();
 		if (slot == HAND) {
-			if (!inventory.getSelectedItem().isDamageableItem()) {
+			if (!inventory.getSelected().isDamageableItem()) {
 				return;
 			}
-			for (int hotbar = 0; hotbar < Inventory.SELECTION_SIZE; hotbar++) {
+			for (int hotbar = 0; hotbar < Inventory.getSelectionSize(); hotbar++) {
 				if (!inventory.getItem(hotbar).isDamageableItem()) {
-					inventory.setSelectedSlot(hotbar);
+					inventory.selected = hotbar;
 					return;
 				}
 			}
 			return;
 		}
 		if (Inventory.isHotbarSlot(slot)) {
-			inventory.setSelectedSlot(slot);
+			inventory.selected = slot;
 			return;
 		}
-		int selected = inventory.getSelectedSlot();
+		int selected = inventory.selected;
 		ItemStack inHand = inventory.getItem(selected);
 		inventory.setItem(selected, inventory.getItem(slot));
 		inventory.setItem(slot, inHand);
@@ -538,7 +538,7 @@ public class BlockBreaker {
 	 * @return {@code true} se o bloco saiu (ou mudou)
 	 */
 	public static boolean breakInstantly(JnpcPlayer jnpc, BlockPos pos, boolean keepLeaves) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) {
 			return false;
@@ -594,7 +594,7 @@ public class BlockBreaker {
 	 * @return {@code true} se ninguém recusou (e há ferramenta para o bloco)
 	 */
 	public static boolean breakAllowed(JnpcPlayer jnpc, BlockPos pos, boolean keepLeaves) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		int slot = chooseTool(jnpc, state, keepLeaves);
 		if (slot == NONE) {
@@ -639,8 +639,8 @@ public class BlockBreaker {
 		}
 		// A face do bloco virada para os olhos do JNPC (o cliente manda a face clicada).
 		Vec3 toEyes = this.jnpc.getEyePosition().subtract(Vec3.atCenterOf(pos));
-		Direction face = Direction.getApproximateNearest(toEyes.x, toEyes.y, toEyes.z);
-		int maxY = this.jnpc.level().getMaxY();
+		Direction face = Direction.getNearest(toEyes.x, toEyes.y, toEyes.z);
+		int maxY = this.jnpc.level().getMaxBuildHeight() - 1;
 		// O último número é a "sequência" do pacote, usada só para responder ao cliente (não há).
 		this.jnpc.gameMode.handleBlockBreakAction(pos, action, face, maxY, 0);
 	}

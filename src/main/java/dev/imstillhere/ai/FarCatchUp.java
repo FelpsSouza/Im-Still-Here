@@ -68,7 +68,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -150,9 +150,9 @@ public class FarCatchUp {
 			return false;
 		}
 		if (this.targets == null) {
-			this.targets = this.scan(jnpc.level(), home.blockPos(), radius, !brain.hunger().isStarving());
+			this.targets = this.scan(jnpc.serverLevel(), home.blockPos(), radius, !brain.hunger().isStarving());
 			ImStillHere.LOGGER.info("JNPC of {} is catching up its far patrol ({} s of work): {} target(s) in the area",
-					jnpc.getPlainTextName(), Math.round(brain.farCatchUpTicks() / TICKS_PER_SECOND), this.targets.size());
+					jnpc.getScoreboardName(), Math.round(brain.farCatchUpTicks() / TICKS_PER_SECOND), this.targets.size());
 		}
 		double walk = ImStillHereConfig.FAR_WALK_SECONDS_PER_BLOCK.get() * TICKS_PER_SECOND;
 		int budget = ImStillHereConfig.FAR_BLOCKS_PER_TICK.get();
@@ -198,7 +198,7 @@ public class FarCatchUp {
 	 */
 	private boolean harvest(JnpcBrain brain, BlockPos pos) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		if (!HarvestWork.isReady(level, pos, state)) {
 			return false; // mudou desde a busca
@@ -232,7 +232,7 @@ public class FarCatchUp {
 	 */
 	private boolean breakPaid(JnpcBrain brain, BlockPos pos) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		ItemStack tool = BlockBreaker.toolFor(jnpc, state, false);
 		double dig = tool == null ? -1.0 : FarWork.digTicks(jnpc, level, pos, state, tool);
@@ -259,7 +259,7 @@ public class FarCatchUp {
 	 */
 	private boolean startTree(JnpcBrain brain, BlockPos base) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		if (!level.getBlockState(base).is(BlockTags.LOGS)) {
 			return true; // já cortada (outra árvore misturada): segue para a próxima
 		}
@@ -381,7 +381,7 @@ public class FarCatchUp {
 	 * @return {@code true} se a árvore começou a sair
 	 */
 	private boolean startRemoval(JnpcPlayer jnpc, List<BlockPos> logs, Set<BlockPos> leaves) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		List<BlockPos> all = new ArrayList<>(leaves);
 		all.addAll(logs.reversed()); // troncos de cima para baixo: a árvore "encolhe" do topo
 		// 1. Permissão de todos os blocos.
@@ -391,7 +391,7 @@ public class FarCatchUp {
 			}
 			if (!BlockBreaker.clickAllowed(jnpc, pos) || !BlockBreaker.breakAllowed(jnpc, pos, false)) {
 				ImStillHere.LOGGER.info("JNPC of {} may not break {} of the tree at {}; the whole tree stays",
-						jnpc.getPlainTextName(), pos.toShortString(), logs.get(0).toShortString());
+						jnpc.getScoreboardName(), pos.toShortString(), logs.get(0).toShortString());
 				return false;
 			}
 		}
@@ -405,7 +405,7 @@ public class FarCatchUp {
 			this.bigTreeBase = logs.get(0).immutable();
 			dev.imstillhere.journal.JournalRecorder.onBigTreeStarted(jnpc, this.bigTreeBase, logs.size(), level.getBlockState(this.bigTreeBase));
 			ImStillHere.LOGGER.info("JNPC of {} is removing a big tree ({} blocks) at {} gradually",
-					jnpc.getPlainTextName(), all.size(), logs.get(0).toShortString());
+					jnpc.getScoreboardName(), all.size(), logs.get(0).toShortString());
 			return true;
 		}
 		for (BlockPos pos : all) {
@@ -429,7 +429,7 @@ public class FarCatchUp {
 	 * @param pos  o bloco
 	 */
 	private void removeTreeBlock(JnpcPlayer jnpc, BlockPos pos) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir()) {
 			return; // já saiu (outro mod, ou uma folha que caiu)
@@ -441,7 +441,7 @@ public class FarCatchUp {
 		boolean isLeaf = this.treeLeaves.contains(pos);
 		boolean canHarvest = !state.requiresCorrectToolForDrops() || (!tool.isEmpty() && tool.isCorrectToolForDrops(state));
 		BlockEntity blockEntity = level.getBlockEntity(pos);
-		if (level.getGameRules().get(GameRules.BLOCK_DROPS) && canHarvest) {
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) && canHarvest) {
 			// A ferramenta ANTES do desgaste, como no jogo (destroyBlock usa uma cópia de antes).
 			for (ItemStack drop : Block.getDrops(state, level, pos, blockEntity, jnpc, tool.copy())) {
 				if (isLeaf && drop.is(ItemTags.SAPLINGS)) {
@@ -509,14 +509,14 @@ public class FarCatchUp {
 			}
 		}
 		if (best == null || this.treeBases.isEmpty()) {
-			ImStillHere.LOGGER.info("JNPC of {} cut a tree while catching up but got no sapling from it", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} cut a tree while catching up but got no sapling from it", jnpc.getScoreboardName());
 			return;
 		}
 		Item sapling = best;
 		int needed = this.treeBases.size() >= 4 ? 4 : 1;
 		if (after.getOrDefault(sapling, 0) < needed) {
 			ImStillHere.LOGGER.info("JNPC of {} cut a 2x2 tree while catching up but has only {} sapling(s); not replanted",
-					jnpc.getPlainTextName(), after.getOrDefault(sapling, 0));
+					jnpc.getScoreboardName(), after.getOrDefault(sapling, 0));
 			return;
 		}
 		for (int i = 0; i < needed; i++) {
@@ -553,8 +553,8 @@ public class FarCatchUp {
 	private ArrayDeque<Target> scan(ServerLevel level, BlockPos center, int radius, boolean withTrees) {
 		List<Target> plants = new ArrayList<>();
 		List<Target> trees = new ArrayList<>();
-		int minY = Math.max(level.getMinY(), center.getY() - radius);
-		int maxY = Math.min(level.getMaxY(), center.getY() + radius);
+		int minY = Math.max(level.getMinBuildHeight(), center.getY() - radius);
+		int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + radius);
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		for (int chunkX = (center.getX() - radius) >> 4; chunkX <= (center.getX() + radius) >> 4; chunkX++) {
 			for (int chunkZ = (center.getZ() - radius) >> 4; chunkZ <= (center.getZ() + radius) >> 4; chunkZ++) {
@@ -620,6 +620,6 @@ public class FarCatchUp {
 	private void finish(JnpcBrain brain, String reason) {
 		brain.spendFarCatchUpTicks(brain.farCatchUpTicks());
 		ImStillHere.LOGGER.info("JNPC of {} caught up its far patrol: {} plant(s), {} tree(s), {} block(s) broken; stopped: {}",
-				brain.jnpc().getPlainTextName(), this.crops, this.trees, this.blocks, reason);
+				brain.jnpc().getScoreboardName(), this.crops, this.trees, this.blocks, reason);
 	}
 }

@@ -34,7 +34,7 @@ import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -63,10 +63,10 @@ public class PotionSupport {
 	 * Esta agrupa POÇÕES (o tipo de poção, não o item) que o JNPC nunca deve jogar.
 	 */
 	public static final TagKey<Potion> BLOCKED_POTIONS = TagKey.create(Registries.POTION,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_blocked"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_blocked"));
 
 	/** Buffs de combate, na ordem em que são jogados. */
-	private static final List<Holder<MobEffect>> COMBAT_BUFFS = List.of(MobEffects.STRENGTH, MobEffects.SPEED, MobEffects.RESISTANCE);
+	private static final List<Holder<MobEffect>> COMBAT_BUFFS = List.of(MobEffects.DAMAGE_BOOST, MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_RESISTANCE);
 
 	/**
 	 * Raio (blocos) do respingo, conferido nos fontes (AbstractThrownPotion.SPLASH_RANGE = 4). Usado
@@ -153,7 +153,7 @@ public class PotionSupport {
 			this.buffsThrown.add(wanted);
 		}
 		this.cooldownTicks = ImStillHereConfig.POTIONS_COOLDOWN.get() * 20;
-		ImStillHere.LOGGER.debug("JNPC of {} threw a {} potion at {}", jnpc.getPlainTextName(), wanted.getRegisteredName(), target.getPlainTextName());
+		ImStillHere.LOGGER.debug("JNPC of {} threw a {} potion at {}", jnpc.getScoreboardName(), wanted.getRegisteredName(), target.getScoreboardName());
 		return true;
 	}
 
@@ -167,8 +167,8 @@ public class PotionSupport {
 	private @Nullable Holder<MobEffect> chooseEffect(ServerPlayer target) {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		if (target.getHealth() * 100.0F < target.getMaxHealth() * ImStillHereConfig.POTIONS_HEAL_BELOW.get()) {
-			if (findPotion(jnpc, MobEffects.INSTANT_HEALTH) != CombatEquipment.NOT_FOUND) {
-				return MobEffects.INSTANT_HEALTH;
+			if (findPotion(jnpc, MobEffects.HEAL) != CombatEquipment.NOT_FOUND) {
+				return MobEffects.HEAL;
 			}
 			if (!target.hasEffect(MobEffects.REGENERATION) && findPotion(jnpc, MobEffects.REGENERATION) != CombatEquipment.NOT_FOUND) {
 				return MobEffects.REGENERATION;

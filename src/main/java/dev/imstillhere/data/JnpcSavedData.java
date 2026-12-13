@@ -12,7 +12,7 @@
  * (DeadJnpc) fica no campo "dead" até o jogador entrar ou o JNPC ser ressuscitado pelo
  * /ish debug resurrect. Não entra na conta do limite de JNPCs (não está no mundo).
  *
- * Arquivo no disco: world/data/im_still_here/jnpcs.dat
+ * Arquivo no disco: world/data/im_still_here_jnpcs.dat
  */
 package dev.imstillhere.data;
 
@@ -26,10 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Lista de fichas de JNPC, guardada como "saved data" do mundo.
@@ -39,10 +37,21 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * nas gravações automáticas e ao desligar, mas só se o objeto estiver marcado como "sujo"
  * ({@link #setDirty()}): por isso todo método que muda a lista chama {@code setDirty()}.
  *
- * <p>Na 26.1.2 existe um armazenamento do servidor inteiro ({@link MinecraftServer#getDataStorage()}),
- * independente das dimensões; é ele que guarda esta lista.
+ * <p>Na 1.21.1 o armazenamento fica na dimensão principal (ver CodecSavedData); é ele que guarda esta
+ * lista, para o mundo todo.
  */
-public class JnpcSavedData extends SavedData {
+public class JnpcSavedData extends CodecSavedData<JnpcSavedData> {
+
+	/**
+	 * A receita de gravação deste arquivo (ver CodecSavedData).
+	 *
+	 * @return o {@link #CODEC}
+	 */
+	@Override
+	protected Codec<JnpcSavedData> codec() {
+		return CODEC;
+	}
+
 
 	/** Codec da lista: no arquivo, um campo "jnpcs" com a lista de fichas. */
 	public static final Codec<JnpcSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -55,13 +64,11 @@ public class JnpcSavedData extends SavedData {
 	).apply(instance, JnpcSavedData::new));
 
 	/**
-	 * Tipo do saved data: id (que vira o caminho do arquivo), como criar um vazio e como ler/gravar.
-	 * O id {@code im_still_here:jnpcs} vira o arquivo {@code world/data/im_still_here/jnpcs.dat}.
-	 * Sem conversor de versões (DataFixTypes): o NeoForge aceita isso oficialmente (comentário no
-	 * próprio SavedDataType); se o formato mudar, os campos novos entram como opcionais no codec.
+	 * Nome do arquivo: {@code world/data/im_still_here_jnpcs.dat} (ver CodecSavedData). Sem conversor de
+	 * versões (DataFixTypes): o NeoForge aceita isso oficialmente (comentário no SavedData.Factory da
+	 * 1.21.1); se o formato mudar, os campos novos entram como opcionais no codec.
 	 */
-	public static final SavedDataType<JnpcSavedData> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpcs"), JnpcSavedData::new, CODEC);
+	public static final String FILE_NAME = ImStillHere.MOD_ID + "_jnpcs";
 
 	/** Fichas por UUID do jogador. LinkedHashMap mantém a ordem de criação (o /ish list fica estável). */
 	private final Map<UUID, JnpcRecord> records = new LinkedHashMap<>();
@@ -103,7 +110,7 @@ public class JnpcSavedData extends SavedData {
 	 * @return a lista de JNPCs (sempre o mesmo objeto enquanto o servidor estiver ligado)
 	 */
 	public static JnpcSavedData get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return CodecSavedData.get(server, FILE_NAME, JnpcSavedData::new, CODEC);
 	}
 
 	/**

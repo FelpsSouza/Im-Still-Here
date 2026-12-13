@@ -43,10 +43,11 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.util.RandomSource;
@@ -140,7 +141,7 @@ public final class JournalBook {
 		player.removeData(ModAttachments.JOURNAL_PENDING.get());
 		player.sendSystemMessage(Component.literal("Seu JNPC escreveu no " + TITLE + " (edição nº " + history.edition() + ").")
 				.withStyle(ChatFormatting.GOLD));
-		ImStillHere.LOGGER.info("Journal of {}: edition {} delivered{}", player.getPlainTextName(), history.edition(),
+		ImStillHere.LOGGER.info("Journal of {}: edition {} delivered{}", player.getScoreboardName(), history.edition(),
 				slot >= 0 ? " in place of the newest journal (slot " + slot + ")" : "");
 		return true;
 	}
@@ -168,8 +169,9 @@ public final class JournalBook {
 			return -1;
 		}
 		// Diários do 0.6.0-alpha guardam a pasta com o nome antigo; readItemFolder lê as duas.
-		return LegacyNameMigration.readItemFolder(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), DATA_KEY)
-				.getIntOr(EDITION_KEY, -1);
+		CompoundTag folder = LegacyNameMigration.readItemFolder(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag(), DATA_KEY);
+		// 1.21.1: getInt devolve 0 quando o campo não existe; por isso a checagem antes (a 26.1.2 tinha getIntOr).
+		return folder.contains(EDITION_KEY, net.minecraft.nbt.Tag.TAG_INT) ? folder.getInt(EDITION_KEY) : -1;
 	}
 
 	/**
@@ -203,7 +205,7 @@ public final class JournalBook {
 	 * @return o livro pronto
 	 */
 	public static ItemStack build(ServerPlayer player, JournalHistory history) {
-		String nick = player.getPlainTextName();
+		String nick = player.getScoreboardName();
 		Pages pages = new Pages();
 
 		// Capa: título, autor, edição e uma frase (sorteada pela semente da sessão mais nova).
@@ -493,7 +495,7 @@ public final class JournalBook {
 		// versão no singular (".one"), ex.: "achei um Diamante" em vez de "achei 1 Diamante".
 		Optional<String> itemId = detail(record.detail(), "item");
 		if (itemId.isPresent()) {
-			Identifier parsed = Identifier.tryParse(itemId.get());
+			ResourceLocation parsed = ResourceLocation.tryParse(itemId.get());
 			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
 			values.put("item", item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(itemId.get())));
 			long count = detail(record.detail(), "count").map(JournalBook::parseLongOrOne).orElse(1L);
@@ -539,7 +541,7 @@ public final class JournalBook {
 		long count = detail(record.detail(), "count").map(JournalBook::parseLongOrOne).orElse(0L);
 		values.put("count", number(count));
 		detail(record.detail(), "item").ifPresent(itemId -> {
-			Identifier parsed = Identifier.tryParse(itemId);
+			ResourceLocation parsed = ResourceLocation.tryParse(itemId);
 			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
 			values.put("item", item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(itemId)));
 		});
@@ -602,7 +604,7 @@ public final class JournalBook {
 			int star = entry.lastIndexOf('*');
 			String id = star < 0 ? entry : entry.substring(0, star);
 			long count = star < 0 ? 1L : parseLongOrOne(entry.substring(star + 1));
-			Identifier parsed = Identifier.tryParse(id);
+			ResourceLocation parsed = ResourceLocation.tryParse(id);
 			Optional<Item> item = parsed == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(parsed);
 			Component name = item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(id));
 			parts.add(count == 1L ? name : Component.empty().append(number(count)).append(" ").append(name));
@@ -732,7 +734,7 @@ public final class JournalBook {
 				list.append(i == shown - 1 ? " e " : ", ");
 			}
 			Map.Entry<String, Integer> entry = top.get(i);
-			Identifier id = Identifier.tryParse(entry.getKey());
+			ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
 			Optional<Item> item = id == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(id);
 			list.append(entry.getValue() + " ").append(item.map(found -> new ItemStack(found).getHoverName())
 					.orElse(Component.literal(entry.getKey())));
@@ -785,7 +787,7 @@ public final class JournalBook {
 	 * @return o tipo, se existe
 	 */
 	private static Optional<EntityType<?>> entityType(String id) {
-		Identifier parsed = Identifier.tryParse(id);
+		ResourceLocation parsed = ResourceLocation.tryParse(id);
 		return parsed == null ? Optional.empty() : BuiltInRegistries.ENTITY_TYPE.getOptional(parsed);
 	}
 
@@ -796,7 +798,7 @@ public final class JournalBook {
 	 * @return o nome
 	 */
 	private static Component blockName(String id) {
-		Identifier parsed = id.isEmpty() ? null : Identifier.tryParse(id);
+		ResourceLocation parsed = id.isEmpty() ? null : ResourceLocation.tryParse(id);
 		Optional<Block> block = parsed == null ? Optional.empty() : BuiltInRegistries.BLOCK.getOptional(parsed);
 		return block.<Component>map(Block::getName).orElse(Component.literal("árvore"));
 	}
@@ -810,7 +812,7 @@ public final class JournalBook {
 	 * @return o nome
 	 */
 	public static Component placeName(String kind, String id) {
-		Identifier parsed = id.isEmpty() ? null : Identifier.tryParse(id);
+		ResourceLocation parsed = id.isEmpty() ? null : ResourceLocation.tryParse(id);
 		if (parsed == null) {
 			return Component.literal("um lugar sem nome");
 		}

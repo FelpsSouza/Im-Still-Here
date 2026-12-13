@@ -59,10 +59,10 @@ public final class DropClaims {
 	 * @param cut  o bloco que ele vai cortar (não entra: esse já tem "quem quebrou")
 	 */
 	public static void claimColumn(JnpcPlayer jnpc, BlockPos cut) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		long expireAt = level.getGameTime() + CLAIM_TICKS;
 		BlockPos pos = cut.above();
-		for (int i = 0; i < MAX_COLUMN && pos.getY() <= level.getMaxY() && !level.getBlockState(pos).isAir(); i++) {
+		for (int i = 0; i < MAX_COLUMN && pos.getY() <= level.getMaxBuildHeight() - 1 && !level.getBlockState(pos).isAir(); i++) {
 			CLAIMS.put(GlobalPos.of(level.dimension(), pos), new Claim(jnpc.getUUID(), expireAt));
 			pos = pos.above();
 		}

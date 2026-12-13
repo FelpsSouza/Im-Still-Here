@@ -16,7 +16,7 @@ import dev.imstillhere.ImStillHere;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -43,7 +43,7 @@ public final class ModNetwork {
 
 		/** Identificador do pacote na rede: {@code im_still_here:presence}. */
 		public static final CustomPacketPayload.Type<ModPresencePayload> TYPE =
-				new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "presence"));
+				new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "presence"));
 
 		/** Codec de rede: como o pacote não tem dados, "unit" sempre devolve o mesmo objeto vazio. */
 		public static final StreamCodec<RegistryFriendlyByteBuf, ModPresencePayload> STREAM_CODEC =

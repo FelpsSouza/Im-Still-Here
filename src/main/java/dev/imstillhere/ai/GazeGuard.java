@@ -32,7 +32,7 @@ import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,7 +49,7 @@ public final class GazeGuard {
 	 * padrão: a górgona do Ice and Fire, opcional).
 	 */
 	public static final TagKey<EntityType<?>> AVOID_GAZE = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_avoid_gaze"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_avoid_gaze"));
 
 	/**
 	 * Até que distância (blocos) procurar mobs da tag jnpc_avoid_gaze. A górgona do Ice and Fire só
@@ -107,7 +107,7 @@ public final class GazeGuard {
 		Vec3 view = jnpc.getViewVector(1.0F).normalize();
 		// Górgona (e outros da tag): sempre.
 		List<LivingEntity> gazers = jnpc.level().getEntitiesOfClass(LivingEntity.class, jnpc.getBoundingBox().inflate(AVOID_GAZE_RANGE),
-				entity -> entity.isAlive() && entity.is(AVOID_GAZE));
+				entity -> entity.isAlive() && entity.getType().is(AVOID_GAZE));
 		for (LivingEntity gazer : gazers) {
 			if (dot(view, eyes, gazer.getEyePosition()) > GORGON_SAFE_DOT) {
 				lookAtGroundToward(jnpc, gazer);
@@ -148,7 +148,7 @@ public final class GazeGuard {
 			double chance = FarCombat.winChance(jnpc, BuiltInRegistries.ENTITY_TYPE.getKey(enderman.getType()));
 			cached = new double[] {now, chance};
 			WIN_CHANCE_CACHE.put(jnpc.getUUID(), cached);
-			ImStillHere.LOGGER.info("JNPC of {} has a {}% chance against an enderman", jnpc.getPlainTextName(), Math.round(chance * 100.0));
+			ImStillHere.LOGGER.info("JNPC of {} has a {}% chance against an enderman", jnpc.getScoreboardName(), Math.round(chance * 100.0));
 		}
 		return cached[1];
 	}

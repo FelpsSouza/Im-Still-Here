@@ -109,7 +109,7 @@ public final class CombatEvents {
 	public static void onEffectApplicable(MobEffectEvent.Applicable event) {
 		if (event.getEntity() instanceof JnpcPlayer jnpc && event.getEffectInstance().is(MobEffects.RAID_OMEN)) {
 			event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
-			ImStillHere.LOGGER.info("Blocked Raid Omen on the JNPC of {}: no raids while the owner is offline", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("Blocked Raid Omen on the JNPC of {}: no raids while the owner is offline", jnpc.getScoreboardName());
 		}
 	}
 

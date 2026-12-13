@@ -11,7 +11,7 @@
  *    bloco, quando fica vazio e fechado. Com itens dentro, continua lá: nenhum item se perde.
  *
  * COMO O MOD SABE QUAIS BAÚS SÃO "DE SOBRA": uma lista salva no mundo (SavedData, arquivo
- * world/data/im_still_here/overflow_chests.dat) com posição, jogador e "já foi aberto". A cada segundo
+ * world/data/im_still_here_overflow_chests.dat) com posição, jogador e "já foi aberto". A cada segundo
  * o mod olha os baús da lista que estão carregados: vazio e sem ninguém olhando → some.
  * Se o bloco já não for um baú (explosão, outro mod), ele sai da lista.
  *
@@ -52,7 +52,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,20 +64,30 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import dev.imstillhere.data.CodecSavedData;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A lista de baús de sobra do mundo e as regras deles.
  */
-public class OverflowChests extends SavedData {
+public class OverflowChests extends CodecSavedData<OverflowChests> {
+
+	/**
+	 * A receita de gravação deste arquivo (ver CodecSavedData).
+	 *
+	 * @return o {@link #CODEC}
+	 */
+	@Override
+	protected Codec<OverflowChests> codec() {
+		return CODEC;
+	}
+
 
 	/**
 	 * Um baú de sobra.
@@ -112,9 +122,8 @@ public class OverflowChests extends SavedData {
 			Entry.CODEC.listOf().fieldOf("chests").forGetter(data -> List.copyOf(data.chests.values()))
 	).apply(instance, OverflowChests::new));
 
-	/** Tipo do SavedData: nome do arquivo (world/data/im_still_here/overflow_chests.dat), como criar um vazio e a receita. */
-	public static final SavedDataType<OverflowChests> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "overflow_chests"), OverflowChests::new, CODEC);
+	/** Nome do arquivo: {@code world/data/im_still_here_overflow_chests.dat} (ver CodecSavedData). */
+	public static final String FILE_NAME = ImStillHere.MOD_ID + "_overflow_chests";
 
 	/** De quantos em quantos ticks os baús são conferidos (20 ticks = 1 s). */
 	private static final int CHECK_INTERVAL_TICKS = 20;
@@ -144,7 +153,7 @@ public class OverflowChests extends SavedData {
 	 * @return a lista
 	 */
 	public static OverflowChests get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return CodecSavedData.get(server, FILE_NAME, OverflowChests::new, CODEC);
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -160,7 +169,7 @@ public class OverflowChests extends SavedData {
 	 * @return as posições dos baús criados (vazia se tudo caiu no chão)
 	 */
 	public static List<BlockPos> place(ServerPlayer owner, List<ItemStack> stacks) {
-		ServerLevel level = owner.level();
+		ServerLevel level = owner.serverLevel();
 		OverflowChests data = get(level.getServer());
 		List<BlockPos> placed = new ArrayList<>();
 		List<BlockPos> free = findFreePositions(owner);
@@ -188,7 +197,7 @@ public class OverflowChests extends SavedData {
 			data.chests.put(globalPos, new Entry(globalPos, owner.getUUID(), false, false));
 			data.setDirty();
 			placed.add(pos);
-			ImStillHere.LOGGER.info("Placed overflow chest for {} at {}", owner.getPlainTextName(), pos.toShortString());
+			ImStillHere.LOGGER.info("Placed overflow chest for {} at {}", owner.getScoreboardName(), pos.toShortString());
 		}
 		return placed;
 	}
@@ -243,7 +252,7 @@ public class OverflowChests extends SavedData {
 	 * @return onde o baú ficou, ou {@code null} se não houve lugar livre e permitido ao alcance
 	 */
 	public static @Nullable BlockPos placeTemporary(JnpcPlayer jnpc, BlockPos center) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		AABB body = jnpc.getBoundingBox();
 		List<BlockPos> candidates = new ArrayList<>();
 		int spread = TEMPORARY_CHEST_SPREAD;
@@ -253,7 +262,7 @@ public class OverflowChests extends SavedData {
 			if (!pos.equals(center.above()) && level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos)
 					&& level.getBlockState(pos).isAir()
 					&& level.getBlockState(below).isFaceSturdy(level, below, Direction.UP) && !body.intersects(new AABB(pos))
-					&& jnpc.isWithinBlockInteractionRange(pos, 0.0)) {
+					&& jnpc.canInteractWithBlock(pos, 0.0)) {
 				candidates.add(pos.immutable());
 			}
 		}
@@ -269,7 +278,7 @@ public class OverflowChests extends SavedData {
 			if (EventHooks.onBlockPlace(jnpc, snapshot, Direction.UP)) {
 				snapshot.restore();
 				ImStillHere.LOGGER.info("JNPC of {}: temporary chest refused at {} (a mod cancelled the placement)",
-						jnpc.getPlainTextName(), pos.toShortString());
+						jnpc.getScoreboardName(), pos.toShortString());
 				continue;
 			}
 			OverflowChests data = get(level.getServer());
@@ -277,7 +286,7 @@ public class OverflowChests extends SavedData {
 			data.chests.put(globalPos, new Entry(globalPos, jnpc.getUUID(), false, true));
 			data.setDirty();
 			jnpc.swing(InteractionHand.MAIN_HAND);
-			ImStillHere.LOGGER.info("JNPC of {} placed a temporary chest at {}", jnpc.getPlainTextName(), pos.toShortString());
+			ImStillHere.LOGGER.info("JNPC of {} placed a temporary chest at {}", jnpc.getScoreboardName(), pos.toShortString());
 			return pos;
 		}
 		return null;
@@ -293,7 +302,7 @@ public class OverflowChests extends SavedData {
 	 * @return os lugares, ordenados pela distância
 	 */
 	private static List<BlockPos> findFreePositions(ServerPlayer owner) {
-		ServerLevel level = owner.level();
+		ServerLevel level = owner.serverLevel();
 		int radius = ImStillHereConfig.GATHER_OVERFLOW_CHEST_RADIUS.get();
 		BlockPos center = owner.blockPosition();
 		AABB body = owner.getBoundingBox();
@@ -352,7 +361,7 @@ public class OverflowChests extends SavedData {
 			return;
 		}
 		if (!event.getEntity().getUUID().equals(entry.owner())) {
-			event.getEntity().sendOverlayMessage(Component.literal("Este baú de sobra é de outro jogador; ele precisa abrir primeiro."));
+			event.getEntity().displayClientMessage(Component.literal("Este baú de sobra é de outro jogador; ele precisa abrir primeiro."), true);
 			event.setCanceled(true);
 			event.setCancellationResult(InteractionResult.FAIL);
 			return;
@@ -367,12 +376,12 @@ public class OverflowChests extends SavedData {
 	 *
 	 * @param event o evento (jogador, mundo, posição)
 	 */
-	public static void onBreakBlock(BreakBlockEvent event) {
+	public static void onBreakBlock(BlockEvent.BreakEvent event) {
 		if (!(event.getLevel() instanceof ServerLevel level)) {
 			return;
 		}
 		if (get(level.getServer()).chests.containsKey(GlobalPos.of(level.dimension(), event.getPos()))) {
-			event.getPlayer().sendOverlayMessage(Component.literal("Este baú de sobra some sozinho quando ficar vazio."));
+			event.getPlayer().displayClientMessage(Component.literal("Este baú de sobra some sozinho quando ficar vazio."), true);
 			event.setCanceled(true);
 		}
 	}

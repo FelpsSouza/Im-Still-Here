@@ -48,16 +48,16 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.MoveToSkySeeingSpot;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.DyeColor;
@@ -79,7 +79,7 @@ public class CelebrateBehavior implements JnpcBehavior {
 	 * sem mexer no código.
 	 */
 	public static final TagKey<EntityType<?>> CELEBRATING_VILLAGERS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_celebrating_villagers"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_celebrating_villagers"));
 
 	/** Quantos saltos o JNPC dá (pedido do usuário: "saltos e o ato de agachar durante os saltos"). */
 	private static final int JUMPS = 3;
@@ -178,7 +178,7 @@ public class CelebrateBehavior implements JnpcBehavior {
 	@Override
 	public void tick(JnpcBrain brain) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		long now = level.getGameTime();
 		if (this.startGameTime < 0L) {
 			this.begin(brain, level, now);
@@ -226,7 +226,7 @@ public class CelebrateBehavior implements JnpcBehavior {
 		// getEntitiesOfClass: as entidades de um tipo (Mob) dentro de uma caixa em volta do JNPC; o filtro
 		// fica com a tag, a vida e a distância de verdade (a caixa é um cubo).
 		List<Mob> found = level.getEntitiesOfClass(Mob.class, jnpc.getBoundingBox().inflate(radius),
-				mob -> mob.is(CELEBRATING_VILLAGERS) && mob.isAlive() && mob.distanceToSqr(jnpc) <= (double) radius * radius);
+				mob -> mob.getType().is(CELEBRATING_VILLAGERS) && mob.isAlive() && mob.distanceToSqr(jnpc) <= (double) radius * radius);
 		for (Mob mob : found) {
 			this.villagers.put(mob, FIRST_JUMP_TICK + jnpc.getRandom().nextInt(VILLAGER_JUMP_MAX_TICKS));
 			if (jnpc.getRandom().nextDouble() < VILLAGER_ROCKET_CHANCE) {
@@ -320,7 +320,8 @@ public class CelebrateBehavior implements JnpcBehavior {
 			// Como no jogo: só ao ar livre (nada acima do aldeão), senão o foguete explodiria no teto.
 			if (mob.isAlive() && mob.level() == level && MoveToSkySeeingSpot.hasNoBlocksAbove(level, mob, mob.blockPosition())) {
 				ItemStack firework = villagerFirework(mob);
-				Projectile.spawnProjectile(new FireworkRocketEntity(level, mob, mob.getX(), mob.getEyeY(), mob.getZ(), firework), level, firework);
+				// 1.21.1: o foguete é criado e posto no mundo direto (a 26.1.2 tinha Projectile.spawnProjectile).
+				level.addFreshEntity(new FireworkRocketEntity(level, mob, mob.getX(), mob.getEyeY(), mob.getZ(), firework));
 				this.villagerRocketsFired++;
 			}
 		}
@@ -354,14 +355,14 @@ public class CelebrateBehavior implements JnpcBehavior {
 		// Com algo para contar, a fala do caso (expedição ou pilhas); senão (comando de teste), a genérica.
 		String key = this.haul.count() <= 0 ? JnpcMessages.TRIUMPHANT_RETURN
 				: this.haul.expedition() ? JnpcMessages.TRIUMPHANT_RETURN_EXPEDITION : JnpcMessages.TRIUMPHANT_RETURN_STACKS;
-		String text = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getPlainTextName());
+		String text = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (text == null) {
 			return;
 		}
 		text = text.replace(JnpcMessages.COUNT_PLACEHOLDER, Integer.toString(this.haul.count()));
-		Component line = Component.literal("<" + jnpc.getPlainTextName() + "> ").append(withPlace(text, TriumphantReturn.placeName(this.haul)));
+		Component line = Component.literal("<" + jnpc.getScoreboardName() + "> ").append(withPlace(text, TriumphantReturn.placeName(this.haul)));
 		double limit = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (!(player instanceof JnpcPlayer) && player.distanceToSqr(jnpc) <= limit * limit) {
 				player.sendSystemMessage(line);
 			}
@@ -399,9 +400,9 @@ public class CelebrateBehavior implements JnpcBehavior {
 		jnpc.setJumping(false);
 		List<String> witnesses = new ArrayList<>();
 		double limit = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (!(player instanceof JnpcPlayer) && !player.isSpectator() && player.distanceToSqr(jnpc) <= limit * limit) {
-				witnesses.add(player.getPlainTextName());
+				witnesses.add(player.getScoreboardName());
 			}
 		}
 		TriumphantReturn.onCelebrated(jnpc, this.haul, this.usedHorn, this.rocketsFired, this.villagers.size(),

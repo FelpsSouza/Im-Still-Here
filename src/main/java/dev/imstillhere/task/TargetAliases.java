@@ -20,9 +20,9 @@
  * minúsculas, e "_" ou "-" contam como espaço ("carvalho escuro" = "carvalho_escuro").
  *
  * RECARGA (reload listener): o jogo lê os arquivos de dados ao abrir o mundo e de novo no comando
- * /reload. O NeoForge avisa os mods com o evento AddServerReloadListenersEvent, onde cada mod
+ * /reload. O NeoForge avisa os mods com o evento AddReloadListenerEvent, onde cada mod
  * inscreve o seu "leitor" (onAddReloadListeners, abaixo). A classe-base
- * SimpleJsonResourceReloadListener do jogo já lê todos os JSON da pasta e os converte com o Codec;
+ * CodecJsonReloadListener (do mod, ver lá) lê todos os JSON da pasta e os converte com o Codec;
  * nós só juntamos o resultado num mapa (apply).
  *
  * CONEXÕES: inscrito em ImStillHere; consultado pelo TaskParser ao ler o livro.
@@ -39,22 +39,22 @@ import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor do arquivo de apelidos e o mapa "apelido → tag" já lido.
  */
-public final class TargetAliases extends SimpleJsonResourceReloadListener<TargetAliases.AliasFile> {
+public final class TargetAliases extends CodecJsonReloadListener<TargetAliases.AliasFile> {
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_targets");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_targets");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. Mudar aqui muda onde o host põe os apelidos. */
 	private static final String FOLDER = "jnpc_targets";
@@ -89,8 +89,8 @@ public final class TargetAliases extends SimpleJsonResourceReloadListener<Target
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new TargetAliases());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new TargetAliases());
 	}
 
 	/**
@@ -102,11 +102,11 @@ public final class TargetAliases extends SimpleJsonResourceReloadListener<Target
 	 * @param profiler        medidor de desempenho do jogo (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, AliasFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+	protected void apply(Map<ResourceLocation, AliasFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
 		Map<String, TagKey<Block>> merged = new HashMap<>();
 		// TreeMap: percorre os arquivos em ordem alfabética, para que "quem vence" num apelido
 		// repetido seja sempre o mesmo, em qualquer servidor.
-		for (Map.Entry<Identifier, AliasFile> file : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, AliasFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, String> entry : file.getValue().aliases().entrySet()) {
 				TagKey<Block> tag = parseTag(entry.getValue());
 				if (tag == null) {
@@ -142,7 +142,7 @@ public final class TargetAliases extends SimpleJsonResourceReloadListener<Target
 	 */
 	public static @Nullable TagKey<Block> parseTag(String text) {
 		String id = text.startsWith("#") ? text.substring(1) : text;
-		Identifier identifier = Identifier.tryParse(id);
+		ResourceLocation identifier = ResourceLocation.tryParse(id);
 		return identifier == null ? null : TagKey.create(Registries.BLOCK, identifier);
 	}
 

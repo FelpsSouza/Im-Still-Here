@@ -37,7 +37,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.InstrumentComponent;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -123,10 +122,13 @@ public final class SosEvent {
 			Optional<Holder<Instrument>> horn = Optional.empty();
 			ItemStack rocket = ItemStack.EMPTY;
 			int rockets = 0;
-			for (ItemStack stack : jnpc.getInventory()) {
-				InstrumentComponent instrument = stack.get(DataComponents.INSTRUMENT);
+			// 1.21.1: percorre o inventário pelos números dos espaços (ver EventSignals.hornOf).
+			net.minecraft.world.entity.player.Inventory inventory = jnpc.getInventory();
+			for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+				ItemStack stack = inventory.getItem(slot);
+				Holder<Instrument> instrument = stack.get(DataComponents.INSTRUMENT);
 				if (horn.isEmpty() && instrument != null) {
-					horn = Optional.of(instrument.instrument());
+					horn = Optional.of(instrument);
 				}
 				if (stack.has(DataComponents.FIREWORKS)) {
 					rockets += stack.getCount();

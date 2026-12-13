@@ -41,7 +41,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +49,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.storage.ServerLevelData;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -93,7 +93,7 @@ public final class MishapEvents {
 	 * sem recompilar o mod. Padrão: minas abandonadas, cidades ancestrais, fortalezas e câmaras de desafio.
 	 */
 	public static final TagKey<Structure> STORM_SHELTERED = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_storm_sheltered"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_storm_sheltered"));
 
 	/**
 	 * Duração da tempestade forçada pelo comando de teste quando não há trovoada de verdade no mundo, em minutos.
@@ -235,18 +235,21 @@ public final class MishapEvents {
 			return;
 		}
 		ServerLevel level = server.getLevel(place.get().pos().dimension());
-		if (level == null || !level.canHaveWeather()) {
+		// "Pode ter clima": com céu e sem teto, fora do Fim (a mesma regra do Level.canHaveWeather da 26.1.2,
+		// que não existe na 1.21.1).
+		if (level == null || !level.dimensionType().hasSkyLight() || level.dimensionType().hasCeiling()
+				|| level.dimension() == net.minecraft.world.level.Level.END) {
 			data.removeStorm(record.uuid());
 			return;
 		}
 		// Lugar subterrâneo (estrutura da tag jnpc_storm_sheltered): a tempestade não pega o JNPC.
-		if (place.get().isStructure() && level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(place.get().id())
+		if (place.get().isStructure() && level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(place.get().id())
 				.map(holder -> holder.is(STORM_SHELTERED)).orElse(false)) {
 			data.removeStorm(record.uuid());
 			return;
 		}
 		Biome.Precipitation precipitation = level.getBiome(place.get().pos().pos()).value()
-				.getPrecipitationAt(place.get().pos().pos(), level.getSeaLevel());
+				.getPrecipitationAt(place.get().pos().pos());
 		if (precipitation == Biome.Precipitation.NONE) {
 			data.removeStorm(record.uuid());
 			return;
@@ -275,7 +278,7 @@ public final class MishapEvents {
 	 * vê acaba no primeiro dos dois. O começo é agora (ou a chegada ao lugar, se o JNPC ainda está na viagem de
 	 * ida); o fim é o fim da trovoada, com teto de events.mishap_storm_max_minutes desde o começo.
 	 *
-	 * <p>O CLIMA DO SERVIDOR É UM SÓ (server.getWeatherData): todas as dimensões com clima chovem juntas.
+	 * <p>O CLIMA DO SERVIDOR É UM SÓ (o da dimensão principal): todas as dimensões com clima chovem juntas.
 	 *
 	 * @param server o servidor
 	 */
@@ -286,7 +289,9 @@ public final class MishapEvents {
 			return;
 		}
 		long now = server.overworld().getGameTime();
-		WeatherData weather = server.getWeatherData();
+		// 1.21.1: o clima fica nos dados da dimensão principal (a 26.1.2 tinha um WeatherData separado). Os
+		// nomes dos métodos (isThundering, getRainTime...) são os mesmos.
+		ServerLevelData weather = server.getWorldData().overworldData();
 		boolean thunderstorm = weather.isThundering() && weather.isRaining();
 		JnpcSavedData jnpcs = JnpcSavedData.get(server);
 		for (Map.Entry<UUID, StormGate> entry : storms.entrySet()) {
@@ -599,7 +604,9 @@ public final class MishapEvents {
 			return "esta sessão longe não pode ter tempestade (fora da expedição, Nether ou Fim, bioma sem chuva ou lugar da tag jnpc_storm_sheltered)";
 		}
 		long now = server.overworld().getGameTime();
-		WeatherData weather = server.getWeatherData();
+		// 1.21.1: o clima fica nos dados da dimensão principal (a 26.1.2 tinha um WeatherData separado). Os
+		// nomes dos métodos (isThundering, getRainTime...) são os mesmos.
+		ServerLevelData weather = server.getWorldData().overworldData();
 		long remaining = weather.isThundering() && weather.isRaining() ? Math.min(weather.getThunderTime(), weather.getRainTime()) : 0L;
 		long duration = remaining > 0L ? remaining : FORCED_STORM_MINUTES * TICKS_PER_MINUTE;
 		long start = Math.max(now, gate.get().arrivalTick());

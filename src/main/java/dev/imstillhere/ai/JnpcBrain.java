@@ -362,7 +362,7 @@ public class JnpcBrain {
 	 * @param text   o texto
 	 */
 	public void sayTo(ServerPlayer player, String text) {
-		player.sendSystemMessage(Component.literal("<" + this.jnpc.getPlainTextName() + "> " + text));
+		player.sendSystemMessage(Component.literal("<" + this.jnpc.getScoreboardName() + "> " + text));
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -401,7 +401,7 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = celebration;
-		ImStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -522,14 +522,14 @@ public class JnpcBrain {
 				this.behavior = candidate;
 				// Diário de Expedição (Fase 6): anota a tarefa (uma vez por sessão, ver JournalRecorder).
 				dev.imstillhere.journal.JournalRecorder.onTaskStarted(this.jnpc, this.tasks.get(i));
-				ImStillHere.LOGGER.info("JNPC of {} started task \"{}\"", this.jnpc.getPlainTextName(), this.tasks.get(i).describe());
+				ImStillHere.LOGGER.info("JNPC of {} started task \"{}\"", this.jnpc.getScoreboardName(), this.tasks.get(i).describe());
 				return;
 			}
-			ImStillHere.LOGGER.info("JNPC of {} skipped task \"{}\" (cannot start now)", this.jnpc.getPlainTextName(), this.tasks.get(i).describe());
+			ImStillHere.LOGGER.info("JNPC of {} skipped task \"{}\" (cannot start now)", this.jnpc.getScoreboardName(), this.tasks.get(i).describe());
 		}
 		this.setTaskIndex(this.tasks.size());
 		this.behavior = null;
-		ImStillHere.LOGGER.info("JNPC of {} has no task left; standing still", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} has no task left; standing still", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -571,7 +571,7 @@ public class JnpcBrain {
 	 * A tarefa abandonada só volta quando o jogador relogar (o índice só anda para a frente).
 	 */
 	public void abandonTask() {
-		ImStillHere.LOGGER.info("JNPC of {} abandoned task {}", this.jnpc.getPlainTextName(), this.taskIndex);
+		ImStillHere.LOGGER.info("JNPC of {} abandoned task {}", this.jnpc.getScoreboardName(), this.taskIndex);
 		this.goHome(this.taskIndex + 1);
 	}
 
@@ -646,7 +646,7 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = new DepositBehavior(chest.get(), resumeWith, afterDeposit, ifFailed);
-		ImStillHere.LOGGER.info("JNPC of {} is taking the expedition bag to the chest at {}", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} is taking the expedition bag to the chest at {}", this.jnpc.getScoreboardName(),
 				chest.get().pos().toShortString());
 	}
 
@@ -655,7 +655,7 @@ public class JnpcBrain {
 	 * Avisos iguais seguidos não se repetem (OwnerNotices).
 	 */
 	void noticeFullBagWithoutChest() {
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full and there is no expedition chest", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full and there is no expedition chest", this.jnpc.getScoreboardName());
 		OwnerNotices.add(this.jnpc, "Seu personagem encheu a bolsa de expedição, mas não tem Baú de Expedição. "
 				+ "Escolha um com Shift + botão direito segurando o To Do List.");
 	}
@@ -671,7 +671,7 @@ public class JnpcBrain {
 		this.navigator().stop();
 		this.home = null;
 		this.behavior = resumed;
-		ImStillHere.LOGGER.info("JNPC of {} resumed \"{}\"", this.jnpc.getPlainTextName(), resumed.describe());
+		ImStillHere.LOGGER.info("JNPC of {} resumed \"{}\"", this.jnpc.getScoreboardName(), resumed.describe());
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -698,7 +698,7 @@ public class JnpcBrain {
 		this.pendingReplants.add(pending);
 		while (this.pendingReplants.size() > ImStillHereConfig.GATHER_MAX_PENDING_REPLANTS.get()) {
 			PendingReplant dropped = this.pendingReplants.removeFirst();
-			ImStillHere.LOGGER.info("JNPC of {} forgot the oldest pending 2x2 replant at {}", this.jnpc.getPlainTextName(),
+			ImStillHere.LOGGER.info("JNPC of {} forgot the oldest pending 2x2 replant at {}", this.jnpc.getScoreboardName(),
 					dropped.spots().getFirst().toShortString());
 		}
 		JnpcManager.savePendingReplants(this.jnpc, this.pendingReplants);
@@ -801,7 +801,7 @@ public class JnpcBrain {
 	 * @param killer quem matou, em texto (para o aviso ao jogador)
 	 */
 	public void onLethalHit(String killer) {
-		ImStillHere.LOGGER.info("JNPC of {} took a lethal hit from {}: it dies", this.jnpc.getPlainTextName(), killer);
+		ImStillHere.LOGGER.info("JNPC of {} took a lethal hit from {}: it dies", this.jnpc.getScoreboardName(), killer);
 		this.navigator().stop();
 		JnpcManager.requestDeath(this.jnpc, killer);
 	}
@@ -815,7 +815,7 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = new StarvingBehavior(patrolTask, this.firstHuntTask());
-		ImStillHere.LOGGER.info("JNPC of {} is out of food: patrolling around the base before leaving", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is out of food: patrolling around the base before leaving", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -910,7 +910,7 @@ public class JnpcBrain {
 		double limit = ImStillHereConfig.PATROL_NEARBY_PLAYER_DISTANCE.get();
 		ServerPlayer nearest = null;
 		double best = limit * limit;
-		for (ServerPlayer player : this.jnpc.level().players()) {
+		for (ServerPlayer player : this.jnpc.serverLevel().players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator()) {
 				continue;
 			}
@@ -1179,7 +1179,7 @@ public class JnpcBrain {
 		}
 		this.fullBagTicks = 0.0;
 		JnpcManager.saveFullBagTicks(this.jnpc, this.fullBagTicks);
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full during patrol", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full during patrol", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -1191,7 +1191,7 @@ public class JnpcBrain {
 		}
 		this.fullBagTicks = NOT_FULL_BAG;
 		JnpcManager.saveFullBagTicks(this.jnpc, this.fullBagTicks);
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag stored, back to normal patrol", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag stored, back to normal patrol", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -1277,7 +1277,7 @@ public class JnpcBrain {
 		this.breaker.cancel();
 		if (this.debugBreaking) {
 			this.debugBreaking = false;
-			ImStillHere.LOGGER.info("JNPC of {} debug break cancelled", this.jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} debug break cancelled", this.jnpc.getScoreboardName());
 		}
 	}
 
@@ -1308,7 +1308,7 @@ public class JnpcBrain {
 		this.debugBreaking = false;
 		BlockBreaker.Outcome outcome = this.breaker.outcome();
 		String detail = outcome == BlockBreaker.Outcome.FAILED ? " (" + this.breaker.problem() + ")" : "";
-		ImStillHere.LOGGER.info("JNPC of {} debug break at {}: {}{}", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} debug break at {}: {}{}", this.jnpc.getScoreboardName(),
 				this.breaker.target() != null ? this.breaker.target().toShortString() : "?", outcome, detail);
 	}
 

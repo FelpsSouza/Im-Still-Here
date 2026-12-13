@@ -30,6 +30,16 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Build da 1.21.1 (etapa 1 do port):** os arquivos de build seguem o MDK oficial da 1.21.1 (Java 21, ModDevGradle 2.0.150, NeoForge 21.1.268, a mesma versão do ATM10 8.7). Diferença que pega: na 1.21.1 o `neoforge.mods.toml` **exige** `modLoader="javafml"` e `loaderVersion`, que a 26.1 deixou de pedir. A primeira compilação deu 1.132 erros, quase todos de nomes que mudaram entre as versões.
 **Lição:** compare o projeto com o MDK da versão nova arquivo por arquivo (`diff`), em vez de confiar na memória do que mudou.
 
+**Código da 1.21.1 (etapa 2 do port, 2026-12-13):** de 1.132 erros a zero. A maior parte foi troca de nome (`Identifier` → `ResourceLocation`, pacotes de entidades, efeitos, regras do jogo). As mudanças que pediram código novo:
+- **Inventários de blocos e itens:** a 1.21.1 não tem a API de transferência com transações da 26.1; usa `IItemHandler`. Sem transação, o mod **simula antes de tirar** (`extractItem(..., true)`) e só depois tira de verdade, e devolve à bolsa o que não coube no baú.
+- **Dados salvos do mundo:** sem `SavedDataType`; a classe `CodecSavedData` refaz o "salvar por codec". Os arquivos passam a ser `world/data/im_still_here_<nome>.dat`.
+- **JSON de datapack:** o leitor da 1.21.1 entrega o JSON cru; a classe `CodecJsonReloadListener` refaz a leitura por codec, com as condições do NeoForge.
+- **Leitura do .dat do jogador:** a classe `PlayerDataFile` lê o arquivo e atualiza os dados de versões antigas do jogo.
+- **Entrada do JNPC no mundo:** na 1.21.1, o `placeNewPlayer` lê o .dat do disco **de novo** e o aplica ao jogador, o que desfaria a posição e o tempo longe calculados pelo mod. Um mixin (`PlayerListMixin`) entrega ao jogo os dados já lidos, sem aplicá-los outra vez.
+- **Dano de queda:** a 1.21.1 só calcula a queda de um jogador quando chega o pacote de movimento do cliente; o JNPC não tem cliente. Ele chama a mesma conta a cada movimento (como o jogador falso do Carpet).
+- **Itens sem os componentes da 26.1:** escudo pela habilidade `SHIELD_BLOCK` do NeoForge; comida pelo componente `FOOD` (a sobra, como a tigela, vem dele); a tag do jogo `burn_in_daylight` não existe e virou a tag do mod `jnpc_burn_in_daylight`.
+**Lição:** um método com o mesmo nome pode fazer outra coisa em outra versão. O `compute` dos modificadores de atributo da 1.21.1 soma **todos** os atributos juntos (a 26.1 filtrava por atributo), e o `placeNewPlayer` da 1.21.1 relê o .dat. Compilar não pega isso: é preciso ler o método nos fontes.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login

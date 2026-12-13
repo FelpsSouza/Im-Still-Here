@@ -30,7 +30,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -38,7 +38,7 @@ import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -51,7 +51,7 @@ public final class HuntRules {
 
 	/** Tag dos animais caçáveis. Arquivo: data/im_still_here/tags/entity_type/jnpc_huntable.json. */
 	public static final TagKey<EntityType<?>> HUNTABLE = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_huntable"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_huntable"));
 
 	/**
 	 * Tag dos mobs que o livro recusa com o aviso "não é possível caçar ... no momento" (Fase 5, etapa 6,
@@ -60,7 +60,7 @@ public final class HuntRules {
 	 * o aviso do livro: o HuntRules nunca caçaria esses mobs de qualquer jeito (não estão na jnpc_huntable).
 	 */
 	public static final TagKey<EntityType<?>> HUNT_UNAVAILABLE = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hunt_unavailable"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hunt_unavailable"));
 
 	/**
 	 * Máximo de posições examinadas no teste de saída. Um quadrado de 16 blocos de raio tem 33 x 33 =
@@ -89,7 +89,7 @@ public final class HuntRules {
 	 * @return o motivo em português, ou {@code null}
 	 */
 	public static @Nullable String problem(Animal animal) {
-		if (!animal.is(HUNTABLE)) {
+		if (!animal.getType().is(HUNTABLE)) {
 			return "não está na tag jnpc_huntable";
 		}
 		String protectedReason = protectionReason(animal);
@@ -124,10 +124,11 @@ public final class HuntRules {
 		// (OwnableEntity), inclusive de outros mods que usam essas classes do jogo.
 		if ((animal instanceof TamableAnimal tamable && tamable.isTame())
 				|| (animal instanceof AbstractHorse horse && horse.isTamed())
-				|| (animal instanceof OwnableEntity owned && owned.getOwnerReference() != null)) {
+				|| (animal instanceof OwnableEntity owned && owned.getOwnerUUID() != null)) {
 			return "é domesticado";
 		}
-		if (animal.isSaddled()) {
+		// 1.21.1: "selado" é da interface Saddleable (porco, cavalo, lhama...; a 26.1.2 tinha isSaddled em todo mob).
+		if (animal instanceof net.minecraft.world.entity.Saddleable saddleable && saddleable.isSaddled()) {
 			return "está selado";
 		}
 		if (animal.isBaby()) {

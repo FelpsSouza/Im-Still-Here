@@ -44,15 +44,14 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.Weighted;
-import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -79,7 +78,7 @@ public final class DangerScanner {
 	 * bioma (o jogo os sortearia), mas não viram perigo.
 	 */
 	public static final TagKey<EntityType<?>> IGNORED = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_risk_ignored"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_risk_ignored"));
 
 	/**
 	 * Monstros conferidos com as regras normais de criação (motivo NATURAL), sem a fórmula de luz deste
@@ -95,7 +94,7 @@ public final class DangerScanner {
 	 * ser adicionados a esta tag pelo host.
 	 */
 	public static final TagKey<EntityType<?>> OWN_RULES = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_risk_own_rules"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_risk_own_rules"));
 
 	/**
 	 * Quantos lugares da área entram na conta. Mais lugares = número mais estável, mas conta mais
@@ -202,7 +201,7 @@ public final class DangerScanner {
 			JnpcTask task = tasks.get(i);
 			if (task instanceof JnpcTask.Expedition) {
 				// Expedição, já no lugar: em volta do JNPC, no raio da foto do lugar.
-				return new Area(jnpc.level(), jnpc.blockPosition(), ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get(),
+				return new Area(jnpc.serverLevel(), jnpc.blockPosition(), ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get(),
 						jnpc.level().canSeeSky(jnpc.blockPosition()), "expedição");
 			}
 			if (task instanceof JnpcTask.Patrol || task instanceof JnpcTask.Hunt || task instanceof JnpcTask.Gather) {
@@ -216,7 +215,7 @@ public final class DangerScanner {
 				return new Area(home.level(), home.blockPos(), radius, !(task instanceof JnpcTask.Gather), task.toString());
 			}
 		}
-		return new Area(jnpc.level(), jnpc.blockPosition(), ImStillHereConfig.RISK_DANGER_RADIUS.get(), false, "entorno do JNPC");
+		return new Area(jnpc.serverLevel(), jnpc.blockPosition(), ImStillHereConfig.RISK_DANGER_RADIUS.get(), false, "entorno do JNPC");
 	}
 
 	/**
@@ -244,7 +243,7 @@ public final class DangerScanner {
 		Map<EntityType<?>, Sum> sums = new LinkedHashMap<>();
 		int spots = 0;
 		int dragonSpots = 0;
-		Map<Identifier, Integer> dragonStructures = new LinkedHashMap<>(); // estrutura → lugares dentro dela
+		Map<ResourceLocation, Integer> dragonStructures = new LinkedHashMap<>(); // estrutura → lugares dentro dela
 		for (int i = 0; i < SPOTS; i++) {
 			int x = area.center().getX() + spotRandom.nextIntBetweenInclusive(-area.radius(), area.radius());
 			int z = area.center().getZ() + spotRandom.nextIntBetweenInclusive(-area.radius(), area.radius());
@@ -261,7 +260,7 @@ public final class DangerScanner {
 			}
 			BlockPos pos = findFloor(area, x, z, startY);
 			// Área de dragão: olhada no chão achado ou, sem chão, na altura do centro da área.
-			Identifier dragonArea = dragonArea(level, pos != null ? pos : new BlockPos(x, area.center().getY(), z));
+			ResourceLocation dragonArea = dragonArea(level, pos != null ? pos : new BlockPos(x, area.center().getY(), z));
 			if (dragonArea != null) {
 				dragonSpots++;
 				dragonStructures.merge(dragonArea, 1, Integer::sum);
@@ -276,8 +275,8 @@ public final class DangerScanner {
 		if (spots == 0) {
 			return profile;
 		}
-		Map<Identifier, Float> shares = new LinkedHashMap<>();
-		for (Map.Entry<Identifier, Integer> entry : dragonStructures.entrySet()) {
+		Map<ResourceLocation, Float> shares = new LinkedHashMap<>();
+		for (Map.Entry<ResourceLocation, Integer> entry : dragonStructures.entrySet()) {
 			shares.put(entry.getKey(), (float) entry.getValue() / spots);
 		}
 		return new DangerProfile(profile.spots(), profile.entries(), (float) dragonSpots / spots, Map.copyOf(shares));
@@ -309,8 +308,8 @@ public final class DangerScanner {
 			bottom = centerY - area.radius();
 			top = bottom + startY % (2 * area.radius() + 1);
 		}
-		bottom = Math.max(bottom, level.getMinY() + 1);
-		top = Math.min(top, level.getMaxY());
+		bottom = Math.max(bottom, level.getMinBuildHeight() + 1);
+		top = Math.min(top, level.getMaxBuildHeight() - 1);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, top, z);
 		for (int y = top; y >= bottom; y--) {
 			pos.setY(y);
@@ -333,24 +332,25 @@ public final class DangerScanner {
 	 * @param sums   as somas por monstro (alteradas aqui)
 	 */
 	private static void addSpot(ServerLevel level, BlockPos pos, RandomSource random, Map<EntityType<?>, Sum> sums) {
-		List<Weighted<MobSpawnSettings.SpawnerData>> list = monstersAt(level, pos).unwrap();
+		// 1.21.1: cada SpawnerData já carrega o próprio peso (getWeight); a 26.1.2 o embrulhava num Weighted.
+		List<MobSpawnSettings.SpawnerData> list = monstersAt(level, pos).unwrap();
 		int totalWeight = 0;
-		for (Weighted<MobSpawnSettings.SpawnerData> entry : list) {
-			totalWeight += entry.weight();
+		for (MobSpawnSettings.SpawnerData entry : list) {
+			totalWeight += entry.getWeight().asInt();
 		}
 		if (totalWeight <= 0) {
 			return;
 		}
 		// A luz do lugar não depende do monstro: calculada uma vez (preguiçosamente, só se algum precisar).
 		double[] light = null;
-		for (Weighted<MobSpawnSettings.SpawnerData> entry : list) {
-			MobSpawnSettings.SpawnerData data = entry.value();
-			EntityType<?> type = data.type();
+		for (MobSpawnSettings.SpawnerData data : list) {
+			int weight = data.getWeight().asInt();
+			EntityType<?> type = data.type;
 			// builtInRegistryHolder(): a "ficha de registro" do tipo, que sabe em quais tags ele está.
-			if (type.builtInRegistryHolder().is(IGNORED) || entry.weight() <= 0) {
+			if (type.builtInRegistryHolder().is(IGNORED) || weight <= 0) {
 				continue;
 			}
-			double share = (double) entry.weight() / totalWeight;
+			double share = (double) weight / totalWeight;
 			// Mesmas checagens de NaturalSpawner.isValidSpawnPostitionForType, menos a distância do jogador:
 			// pode ser criado por comando, o tipo de lugar (chão, água...) serve, e a caixa do monstro cabe.
 			if (!type.canSummon() || !SpawnPlacements.isSpawnPositionOk(type, level, pos)
@@ -378,7 +378,7 @@ public final class DangerScanner {
 			sum.day += day;
 			sum.night += night;
 			// Tamanho do grupo: média de mínimo e máximo, ponderada pela chance (a de noite, a maior).
-			sum.groupTotal += (data.minCount() + data.maxCount()) / 2.0 * Math.max(day, night);
+			sum.groupTotal += (data.minCount + data.maxCount) / 2.0 * Math.max(day, night);
 			sum.groupWeight += Math.max(day, night);
 		}
 	}
@@ -392,11 +392,11 @@ public final class DangerScanner {
 	 * @param pos   o lugar
 	 * @return a lista com pesos
 	 */
-	private static WeightedList<MobSpawnSettings.SpawnerData> monstersAt(ServerLevel level, BlockPos pos) {
+	private static WeightedRandomList<MobSpawnSettings.SpawnerData> monstersAt(ServerLevel level, BlockPos pos) {
 		StructureManager structures = level.structureManager();
 		if (NaturalSpawner.isInNetherFortressBounds(pos, level, MobCategory.MONSTER, structures)) {
-			StructureSpawnOverride fortress = structures.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-					.getValueOrThrow(BuiltinStructures.FORTRESS).spawnOverrides().get(MobCategory.MONSTER);
+			StructureSpawnOverride fortress = structures.registryAccess().registryOrThrow(Registries.STRUCTURE)
+					.getOrThrow(BuiltinStructures.FORTRESS).spawnOverrides().get(MobCategory.MONSTER);
 			// Mods de estrutura podem apagar a lista da fortaleza: aí vale a do bioma, como no jogo.
 			if (fortress != null) {
 				return EventHooks.getPotentialSpawns(level, MobCategory.MONSTER, pos, fortress.spawns());
@@ -421,7 +421,7 @@ public final class DangerScanner {
 	 * @return de 0 a 1
 	 */
 	private static double rulesChance(EntityType<?> type, ServerLevel level, BlockPos pos, RandomSource random, boolean ownRules) {
-		EntitySpawnReason reason = ownRules ? EntitySpawnReason.NATURAL : EntitySpawnReason.TRIAL_SPAWNER;
+		MobSpawnType reason = ownRules ? MobSpawnType.NATURAL : MobSpawnType.TRIAL_SPAWNER;
 		int passed = 0;
 		try {
 			for (int i = 0; i < RULE_TRIALS; i++) {
@@ -502,7 +502,7 @@ public final class DangerScanner {
 	 * e esta tag marca o lugar. Pedido do usuário em 2026-12-07; o host pode pôr outras estruturas.
 	 */
 	public static final TagKey<net.minecraft.world.level.levelgen.structure.Structure> DRAGON_AREAS = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_dragon_areas"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_dragon_areas"));
 
 	/**
 	 * Diz se um lugar fica dentro da ÁREA de uma estrutura da tag {@link #DRAGON_AREAS}: a planta (x e z)
@@ -514,11 +514,11 @@ public final class DangerScanner {
 	 * @param pos   o lugar
 	 * @return o ID da estrutura de dragão, ou {@code null} se não é área de dragão
 	 */
-	static @Nullable Identifier dragonArea(ServerLevel level, BlockPos pos) {
+	static @Nullable ResourceLocation dragonArea(ServerLevel level, BlockPos pos) {
 		net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.Structure> registry =
-				level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+				level.registryAccess().registryOrThrow(Registries.STRUCTURE);
 		for (net.minecraft.world.level.levelgen.structure.StructureStart start : level.structureManager().startsForStructure(
-				net.minecraft.world.level.ChunkPos.containing(pos), structure -> registry.wrapAsHolder(structure).is(DRAGON_AREAS))) {
+				new net.minecraft.world.level.ChunkPos(pos), structure -> registry.wrapAsHolder(structure).is(DRAGON_AREAS))) {
 			// Só a planta (x e z): o dragão voa, então a altura não importa. Sem isso, um morro acima da
 			// caixa da estrutura (que só vai até o telhado mais alto) ficaria fora da área.
 			net.minecraft.world.level.levelgen.structure.BoundingBox box = start.getBoundingBox();

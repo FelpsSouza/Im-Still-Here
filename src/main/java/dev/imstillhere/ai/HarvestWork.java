@@ -63,14 +63,14 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -181,7 +181,7 @@ public class HarvestWork {
 	 * @return a tag
 	 */
 	private static TagKey<Block> tag(String path) {
-		return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, path));
+		return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, path));
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -243,7 +243,7 @@ public class HarvestWork {
 	 * @return {@code true} se usou o tick
 	 */
 	private boolean tickIdle(JnpcBrain brain, int radius, boolean foodOnly) {
-		ServerLevel level = brain.jnpc().level();
+		ServerLevel level = brain.jnpc().serverLevel();
 		if (this.scanning) {
 			// A busca é feita "de fundo": a patrulha continua andando enquanto ela não termina.
 			if (level.getGameTime() != this.lastScanStepTick) {
@@ -335,7 +335,7 @@ public class HarvestWork {
 			this.harvestNow(brain, pos);
 			return;
 		}
-		BlockPos standNear = BlockReach.approachPoint(jnpc.level(), pos);
+		BlockPos standNear = BlockReach.approachPoint(jnpc.serverLevel(), pos);
 		if (standNear == null) {
 			this.skip(brain, pos, "nenhuma face aberta para chegar perto");
 			return;
@@ -357,7 +357,7 @@ public class HarvestWork {
 	 * @param pos   a planta
 	 */
 	private void startBreaking(JnpcBrain brain, BlockPos pos) {
-		ServerLevel level = brain.jnpc().level();
+		ServerLevel level = brain.jnpc().serverLevel();
 		BlockState state = level.getBlockState(pos);
 		if (state.is(TALL_PLANTS)) {
 			DropClaims.claimColumn(brain.jnpc(), pos);
@@ -399,19 +399,22 @@ public class HarvestWork {
 	 * @param crop como ela era antes de colhida
 	 */
 	static void replantCrop(JnpcPlayer jnpc, BlockPos pos, BlockState crop) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		if (!level.getBlockState(pos).isAir()) {
 			return; // algo ocupou o lugar (ou a colheita não tirou a planta)
 		}
-		ItemStack wanted = crop.getCloneItemStack(pos, level, false, jnpc);
+		// 1.21.1 (NeoForge): o "item do bloco" (o do botão do meio) pede um ponto de mira; um clique no topo
+		// do bloco serve. A 26.1.2 pedia só a posição.
+		ItemStack wanted = crop.getCloneItemStack(new net.minecraft.world.phys.BlockHitResult(
+				net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false), level, pos, jnpc);
 		if (wanted.isEmpty()) {
 			return;
 		}
 		switch (Planting.plantFromBag(jnpc, pos, stack -> ItemStack.isSameItem(stack, wanted))) {
-			case NO_ITEM -> ImStillHere.LOGGER.info("JNPC of {} harvested {} at {} but has no {} to replant", jnpc.getPlainTextName(),
+			case NO_ITEM -> ImStillHere.LOGGER.info("JNPC of {} harvested {} at {} but has no {} to replant", jnpc.getScoreboardName(),
 					crop.getBlock().getName().getString(), pos.toShortString(), wanted.getHoverName().getString());
 			case REFUSED -> ImStillHere.LOGGER.info("JNPC of {} could not replant at {} (refused or invalid soil)",
-					jnpc.getPlainTextName(), pos.toShortString());
+					jnpc.getScoreboardName(), pos.toShortString());
 			case PLANTED -> {
 			}
 		}
@@ -448,7 +451,7 @@ public class HarvestWork {
 	 */
 	private void skip(JnpcBrain brain, BlockPos pos, String reason) {
 		this.skipped.put(pos, brain.jnpc().level().getGameTime() + (long) (ImStillHereConfig.PATROL_HARVEST_RETRY_MINUTES.get() * 1200.0));
-		ImStillHere.LOGGER.info("JNPC of {} skipped plant at {} during patrol: {}", brain.jnpc().getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} skipped plant at {} during patrol: {}", brain.jnpc().getScoreboardName(),
 				pos.toShortString(), reason);
 	}
 
@@ -490,14 +493,14 @@ public class HarvestWork {
 	 */
 	private void startScan(JnpcBrain brain, int radius) {
 		BlockPos center = brain.home().blockPos();
-		ServerLevel level = brain.jnpc().level();
+		ServerLevel level = brain.jnpc().serverLevel();
 		long now = level.getGameTime();
 		this.minX = center.getX() - radius;
 		this.maxX = center.getX() + radius;
 		this.minZ = center.getZ() - radius;
 		this.maxZ = center.getZ() + radius;
-		this.minY = Math.max(level.getMinY(), center.getY() - radius);
-		this.maxY = Math.min(level.getMaxY(), center.getY() + radius);
+		this.minY = Math.max(level.getMinBuildHeight(), center.getY() - radius);
+		this.maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + radius);
 		this.cursorX = this.minX;
 		this.cursorY = this.minY;
 		this.cursorZ = this.minZ;
@@ -515,7 +518,7 @@ public class HarvestWork {
 	 * @param brain o cérebro
 	 */
 	private void continueScan(JnpcBrain brain) {
-		ServerLevel level = brain.jnpc().level();
+		ServerLevel level = brain.jnpc().serverLevel();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int examined = 0; examined < SCAN_BLOCKS_PER_TICK; examined++) {
 			if (this.cursorY > this.maxY) {
@@ -634,7 +637,7 @@ public class HarvestWork {
 		if (brain.hunger().isStarving() || ExpeditionBag.of(jnpc).isFull()) {
 			return null;
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		while (!this.treeBases.isEmpty()) {
 			BlockPos nearest = this.treeBases.get(0);
 			for (BlockPos base : this.treeBases) {
@@ -685,7 +688,7 @@ public class HarvestWork {
 	 * @return {@code true} se vale
 	 */
 	private boolean isTarget(JnpcBrain brain, BlockPos pos) {
-		ServerLevel level = brain.jnpc().level();
+		ServerLevel level = brain.jnpc().serverLevel();
 		BlockState state = BlockReach.loadedState(level, pos);
 		if (state == null || this.skipped.getOrDefault(pos, 0L) > level.getGameTime()) {
 			return false;
@@ -725,7 +728,7 @@ public class HarvestWork {
 			// Sem idade (flor-tocha, jarro): só em terra arada. O jarro tem duas metades; só a de baixo
 			// está sobre a terra arada, então só ela vale (quebrá-la derruba a planta inteira).
 			BlockState below = BlockReach.loadedState(level, pos.below());
-			return below != null && below.getBlock() instanceof FarmlandBlock;
+			return below != null && below.getBlock() instanceof FarmBlock;
 		}
 		if (state.is(CROPS)) {
 			return isMaxAge(state);

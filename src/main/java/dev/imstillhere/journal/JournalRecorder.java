@@ -59,7 +59,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -108,17 +108,17 @@ public final class JournalRecorder {
 		if (current.active()) {
 			// Não deveria acontecer (o login sempre encerra a sessão). Se acontecer (ex.: um .dat antigo
 			// restaurado à mão), a sessão velha é descartada: contar os fatos dela como desta seria errado.
-			ImStillHere.LOGGER.warn("Journal of {}: discarding unfinished session {} (new session {})", jnpc.getPlainTextName(),
+			ImStillHere.LOGGER.warn("Journal of {}: discarding unfinished session {} (new session {})", jnpc.getScoreboardName(),
 					current.sessionId(), sessionId);
 		}
 		MinecraftServer server = jnpc.level().getServer();
 		long now = server.overworld().getGameTime();
 		// Dia do Minecraft pelo relógio do dia do mundo principal (o mesmo que /time query day), a partir do Dia 1.
-		long day = jnpc.level().getOverworldClockTime() / TICKS_PER_DAY + 1L;
+		long day = jnpc.level().getDayTime() / TICKS_PER_DAY + 1L;
 		// Semente do sorteio dos trechos: fixa para a sessão inteira, para o mesmo texto sair a cada login.
 		long seed = jnpc.getRandom().nextLong();
 		jnpc.setData(ModAttachments.JOURNAL_SESSION.get(), JournalSession.start(sessionId, seed, Math.max(1L, now), day));
-		ImStillHere.LOGGER.info("Journal of {}: session {} started (day {})", jnpc.getPlainTextName(), sessionId, day);
+		ImStillHere.LOGGER.info("Journal of {}: session {} started (day {})", jnpc.getScoreboardName(), sessionId, day);
 	}
 
 	/**
@@ -164,14 +164,14 @@ public final class JournalRecorder {
 		double minimum = ImStillHereConfig.EVENTS_JOURNAL_MIN_MINUTES.get() * TICKS_PER_MINUTE;
 		if (session.durationTicks() < minimum) {
 			ImStillHere.LOGGER.info("Journal of {}: session {} lasted {} tick(s), shorter than the minimum; not recorded",
-					player.getPlainTextName(), session.sessionId(), session.durationTicks());
+					player.getScoreboardName(), session.sessionId(), session.durationTicks());
 			return null;
 		}
 		JournalHistory history = player.getData(ModAttachments.JOURNAL_HISTORY.get())
 				.withSession(session, ImStillHereConfig.EVENTS_JOURNAL_SESSIONS.get());
 		player.setData(ModAttachments.JOURNAL_HISTORY.get(), history);
 		ImStillHere.LOGGER.info("Journal of {}: session {} recorded as edition {} ({} min, {} item(s), {} block(s), {} kill(s), {} event(s){})",
-				player.getPlainTextName(), session.sessionId(), history.edition(), session.durationTicks() / 1200L,
+				player.getScoreboardName(), session.sessionId(), history.edition(), session.durationTicks() / 1200L,
 				session.items().total(), session.totals().blocks, session.kills().total(), events.size(),
 				session.death().isPresent() ? ", died" : "");
 		// O livro é montado pelo histórico e entregue (ou fica pendente com o inventário cheio).
@@ -266,7 +266,7 @@ public final class JournalRecorder {
 	 * @param id     o id do tipo do mob
 	 * @param count  quantos
 	 */
-	public static void onKills(ServerPlayer player, Identifier id, int count) {
+	public static void onKills(ServerPlayer player, ResourceLocation id, int count) {
 		JournalSession session = active(player);
 		if (session != null && count > 0) {
 			session.kills().add(id.toString(), count);
@@ -320,7 +320,7 @@ public final class JournalRecorder {
 	 * @param fights quantas lutas
 	 * @param kills  os mobs derrotados, por tipo
 	 */
-	public static void onFarSession(ServerPlayer player, long ticks, int fights, Map<Identifier, Integer> kills) {
+	public static void onFarSession(ServerPlayer player, long ticks, int fights, Map<ResourceLocation, Integer> kills) {
 		JournalSession session = active(player);
 		if (session == null) {
 			return;
@@ -442,7 +442,7 @@ public final class JournalRecorder {
 	public static void onBigTreeStarted(ServerPlayer jnpc, BlockPos base, int logs, BlockState block) {
 		JournalSession session = active(jnpc);
 		if (session != null) {
-			session.addHalfTree(new JournalSession.HalfTree(jnpc.level().dimension().identifier().toString(), base.immutable(),
+			session.addHalfTree(new JournalSession.HalfTree(jnpc.level().dimension().location().toString(), base.immutable(),
 					block.getBlock().builtInRegistryHolder().getRegisteredName(), logs));
 		}
 	}
@@ -456,7 +456,7 @@ public final class JournalRecorder {
 	public static void onBigTreeFinished(ServerPlayer jnpc, BlockPos base) {
 		JournalSession session = active(jnpc);
 		if (session != null) {
-			session.removeHalfTree(jnpc.level().dimension().identifier().toString(), base);
+			session.removeHalfTree(jnpc.level().dimension().location().toString(), base);
 		}
 	}
 
@@ -495,7 +495,7 @@ public final class JournalRecorder {
 		if (base == null) {
 			return; // nenhum tronco de pé: a árvore acabou, não ficou pela metade
 		}
-		session.addHalfTree(new JournalSession.HalfTree(cut.dimension().identifier().toString(), base.immutable(), block, standing));
+		session.addHalfTree(new JournalSession.HalfTree(cut.dimension().location().toString(), base.immutable(), block, standing));
 	}
 
 	/**
@@ -516,7 +516,7 @@ public final class JournalRecorder {
 		String id = state.place().map(place -> place.id().toString()).orElse("");
 		jnpc.setData(ModAttachments.JOURNAL_EXPEDITION.get(), ExpeditionLog.start(session.sessionId(),
 				jnpc.level().getServer().overworld().getGameTime(), kind, id, state.unknown(),
-				destination.dimension().identifier().toString(), distance));
+				destination.dimension().location().toString(), distance));
 	}
 
 	/**
@@ -576,7 +576,7 @@ public final class JournalRecorder {
 			int itemsAfter, int xpBefore, int xpAfter) {
 		JournalSession session = active(player);
 		if (session != null) {
-			session.setDeath(new JournalSession.Death(killer, player.level().dimension().identifier().toString(), pos.immutable(),
+			session.setDeath(new JournalSession.Death(killer, player.level().dimension().location().toString(), pos.immutable(),
 					kept, grave, itemsBefore, itemsAfter, xpBefore, xpAfter));
 		}
 		ExpeditionLog log = expedition(player);

@@ -41,7 +41,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -1621,6 +1621,6 @@ public final class ImStillHereConfig {
 	 * @return true se for um id válido
 	 */
 	private static boolean isIdentifier(Object value) {
-		return value instanceof String text && Identifier.tryParse(text) != null;
+		return value instanceof String text && ResourceLocation.tryParse(text) != null;
 	}
 }

@@ -31,7 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -132,7 +132,7 @@ public class JnpcNavigator {
 		Zombie pathMob = this.ghost();
 		// Coloca o fantasma onde o JNPC está e diz que ele está no chão: o navegador dos mobs
 		// recusa calcular caminho para quem está no ar (GroundPathNavigation.canUpdatePath).
-		pathMob.snapTo(this.jnpc.getX(), this.jnpc.getY(), this.jnpc.getZ(), this.jnpc.getYRot(), 0.0F);
+		pathMob.moveTo(this.jnpc.getX(), this.jnpc.getY(), this.jnpc.getZ(), this.jnpc.getYRot(), 0.0F);
 		pathMob.setOnGround(true);
 		Path newPath = pathMob.getNavigation().createPath(target, accuracy);
 		this.stuck = false;
@@ -315,8 +315,20 @@ public class JnpcNavigator {
 			// "new Zombie(level)" só cria o objeto Java; sem level.addFreshEntity ele não entra no mundo.
 			Zombie created = new Zombie(this.jnpc.level());
 			PathNavigation navigation = created.getNavigation();
-			navigation.setRequiredPathLength(MAX_PATH_LENGTH); // caminhos longos (raio da patrulha)
-			navigation.setCanOpenDoors(false);                 // a Fase 2 não abre portas
+			// Caminhos longos (raio da patrulha). Port para a 1.21.1: a 26.1.2 tinha setRequiredPathLength.
+			// Na 1.21.1 o alcance da busca é o atributo FOLLOW_RANGE do mob, e o número de passos que a
+			// busca pode testar foi fixado na criação (FOLLOW_RANGE de então × 16). Por isso: o alcance sobe
+			// para MAX_PATH_LENGTH e o multiplicador de passos cresce na mesma proporção, o que dá o mesmo
+			// resultado da 26.1.2 (MAX_PATH_LENGTH × 16 passos).
+			net.minecraft.world.entity.ai.attributes.AttributeInstance followRange =
+					created.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+			if (followRange != null && followRange.getValue() > 0.0) {
+				navigation.setMaxVisitedNodesMultiplier(MAX_PATH_LENGTH / (float) followRange.getValue());
+				followRange.setBaseValue(MAX_PATH_LENGTH);
+			}
+			if (navigation instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground) {
+				ground.setCanOpenDoors(false);             // a Fase 2 não abre portas
+			}
 			navigation.setCanFloat(true);                      // pode atravessar água nadando
 			this.ghost = created;
 		}

@@ -171,8 +171,8 @@ public final class RadarExport {
 					continue;
 				}
 				JsonObject entry = new JsonObject();
-				entry.addProperty("name", names ? player.getPlainTextName() : anonymousName(player.getUUID(), "Jogador"));
-				entry.addProperty("dimension", player.level().dimension().identifier().toString());
+				entry.addProperty("name", names ? player.getScoreboardName() : anonymousName(player.getUUID(), "Jogador"));
+				entry.addProperty("dimension", player.level().dimension().location().toString());
 				entry.addProperty("spectator", player.isSpectator());
 				addPosition(entry, "pos", player.position(), hide);
 				players.add(entry);
@@ -195,7 +195,7 @@ public final class RadarExport {
 				// Destino da viagem: a base, o lugar de uma expedição ou o Baú de Expedição (a ficha guarda em
 				// farPos onde o JNPC estará ao chegar). Sem ele, a página diria sempre "chega em casa".
 				record.farPos().ifPresent(to -> {
-					entry.addProperty("destinationDimension", to.dimension().identifier().toString());
+					entry.addProperty("destinationDimension", to.dimension().location().toString());
 					addPosition(entry, "destination", Vec3.atBottomCenterOf(to.pos()), hide);
 				});
 			} else if (record.isFar()) {
@@ -243,7 +243,7 @@ public final class RadarExport {
 	 */
 	private static void describeLive(JsonObject entry, JnpcPlayer jnpc, long gameTime, boolean hide) {
 		entry.addProperty("state", "live");
-		entry.addProperty("dimension", jnpc.level().dimension().identifier().toString());
+		entry.addProperty("dimension", jnpc.level().dimension().location().toString());
 		addPosition(entry, "pos", jnpc.position(), hide);
 		entry.addProperty("health", jnpc.getHealth());
 		entry.addProperty("maxHealth", jnpc.getMaxHealth());
@@ -264,7 +264,7 @@ public final class RadarExport {
 		entry.addProperty("activity", brain.describe());
 		HomePoint home = brain.home();
 		JsonObject base = new JsonObject();
-		base.addProperty("dimension", home.level().dimension().identifier().toString());
+		base.addProperty("dimension", home.level().dimension().location().toString());
 		addPosition(base, "pos", home.position(), hide);
 		entry.add("base", base);
 		JnpcTask task = brain.currentTask();
@@ -371,7 +371,7 @@ public final class RadarExport {
 	 * @param hide  se desloca X e Z
 	 */
 	private static void addGlobal(JsonObject entry, String key, GlobalPos pos, boolean hide) {
-		entry.addProperty("dimension", pos.dimension().identifier().toString());
+		entry.addProperty("dimension", pos.dimension().location().toString());
 		addPosition(entry, key, Vec3.atBottomCenterOf(pos.pos()), hide);
 	}
 

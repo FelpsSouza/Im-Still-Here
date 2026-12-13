@@ -6,7 +6,7 @@
  * do Diário já guardam esse registro, mesmo que ninguém o leia ainda.
  *
  * Guardado na lista de registros da ficha de eventos do JNPC (JnpcEventState), dentro do arquivo
- * world/data/im_still_here/events.dat (EventSavedData).
+ * world/data/im_still_here_events.dat (EventSavedData).
  */
 package dev.imstillhere.data;
 

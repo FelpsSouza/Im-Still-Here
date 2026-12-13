@@ -45,7 +45,7 @@ import dev.imstillhere.jnpc.JnpcManager;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodConstants;
@@ -66,7 +66,7 @@ public class JnpcHunger {
 	 * acrescentar ou tirar itens sem recompilar o mod.
 	 */
 	public static final TagKey<Item> INEDIBLE = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_inedible"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_inedible"));
 
 	/** De quantos em quantos ticks o JNPC olha o inventário para comer (20 ticks = 1 s). */
 	private static final int EAT_CHECK_INTERVAL_TICKS = 20;
@@ -191,7 +191,8 @@ public class JnpcHunger {
 	 * Diz se o JNPC aceita comer este item.
 	 *
 	 * <p>COMPONENTES: os itens guardam suas propriedades em "componentes" (dados com nome). Um item
-	 * é comida se tem o componente FOOD (quanto enche) e o CONSUMABLE (como é consumido). Comidas de
+	 * é comida se tem o componente FOOD (quanto enche). Na 1.21.1 o FOOD sozinho já diz que o item é
+	 * comido (a 26.1.2 pedia também o componente CONSUMABLE, que não existe na 1.21.1). Comidas de
 	 * outros mods seguem a mesma regra, sem lista fixa no código. Comida que não enche nada
 	 * (nutrition 0) é ignorada, senão o JNPC comeria sem parar.
 	 *
@@ -199,7 +200,7 @@ public class JnpcHunger {
 	 * @return {@code true} se é comida, enche algo e não está na tag de exclusão
 	 */
 	public static boolean isEdible(ItemStack stack) {
-		if (stack.isEmpty() || stack.is(INEDIBLE) || !stack.has(DataComponents.CONSUMABLE)) {
+		if (stack.isEmpty() || stack.is(INEDIBLE) || !stack.has(DataComponents.FOOD)) {
 			return false;
 		}
 		FoodProperties food = stack.get(DataComponents.FOOD);
@@ -248,7 +249,7 @@ public class JnpcHunger {
 		if (result != stack) {
 			inventory.setItem(slot, result);
 		}
-		ImStillHere.LOGGER.info("JNPC of {} ate {} (hunger now {}{})", this.jnpc.getPlainTextName(), name,
+		ImStillHere.LOGGER.info("JNPC of {} ate {} (hunger now {}{})", this.jnpc.getScoreboardName(), name,
 				food.getFoodLevel(), fits ? "" : ", eaten early to heal");
 		dev.imstillhere.jnpc.ActivityLog.add(this.jnpc.getUUID(), "eat:" + name, "comeu " + name);
 		dev.imstillhere.journal.JournalRecorder.onFoodEaten(this.jnpc, 1); // Diário de Expedição (Fase 6)
@@ -277,7 +278,7 @@ public class JnpcHunger {
 		if (!leftover.isEmpty() && !this.jnpc.getInventory().add(leftover)) {
 			this.jnpc.drop(leftover, false);
 		}
-		ImStillHere.LOGGER.info("JNPC of {} ate {} from a container item in slot {} (hunger now {}{})", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} ate {} from a container item in slot {} (hunger now {}{})", this.jnpc.getScoreboardName(),
 				name, entry.inventorySlot(), food.getFoodLevel(), fits ? "" : ", eaten early to heal");
 		dev.imstillhere.jnpc.ActivityLog.add(this.jnpc.getUUID(), "eat:" + name, "comeu " + name + " (de dentro de uma mochila)");
 		dev.imstillhere.journal.JournalRecorder.onFoodEaten(this.jnpc, 1); // Diário de Expedição (Fase 6)
@@ -295,7 +296,7 @@ public class JnpcHunger {
 		}
 		this.starvingTicks = 0.0;
 		JnpcManager.saveStarvingTicks(this.jnpc, this.starvingTicks);
-		ImStillHere.LOGGER.info("JNPC of {} has no food left (hunger {})", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} has no food left (hunger {})", this.jnpc.getScoreboardName(),
 				this.jnpc.getFoodData().getFoodLevel());
 		brain.onStarving();
 	}

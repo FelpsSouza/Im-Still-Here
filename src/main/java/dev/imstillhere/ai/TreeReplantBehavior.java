@@ -44,7 +44,7 @@ import dev.imstillhere.bag.ExpeditionBag;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.data.PendingReplant;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import java.util.ArrayList;
@@ -77,7 +77,7 @@ public class TreeReplantBehavior implements JnpcBehavior {
 	 * O host pode pôr mudas de outros mods aqui por datapack.
 	 */
 	public static final TagKey<Item> NO_SQUARE_REPLANT = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_no_square_replant"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_no_square_replant"));
 
 	/**
 	 * Espera (ticks) antes de examinar as folhas. Ao sair o último tronco, o jogo recalcula a
@@ -271,7 +271,7 @@ public class TreeReplantBehavior implements JnpcBehavior {
 		switch (this.phase) {
 			case SETTLING -> {
 				if (this.ticks >= SETTLE_TICKS) {
-					this.findLeaves(brain.jnpc().level());
+					this.findLeaves(brain.jnpc().serverLevel());
 					this.phase = Phase.CHOOSING_LEAF;
 				}
 			}
@@ -397,7 +397,7 @@ public class TreeReplantBehavior implements JnpcBehavior {
 			this.startBreakingLeaf(brain, next);
 			return;
 		}
-		BlockPos standNear = BlockReach.approachPoint(jnpc.level(), next);
+		BlockPos standNear = BlockReach.approachPoint(jnpc.serverLevel(), next);
 		if (standNear == null || !brain.navigator().moveTo(standNear, APPROACH_ACCURACY, false)) {
 			this.skippedLeaves.add(next);
 			this.target = null;
@@ -414,9 +414,9 @@ public class TreeReplantBehavior implements JnpcBehavior {
 	 * @return {@code true} se vale
 	 */
 	private boolean isLeafValid(JnpcPlayer jnpc, BlockPos pos) {
-		BlockState state = BlockReach.loadedState(jnpc.level(), pos);
-		return state != null && !this.skippedLeaves.contains(pos) && isLooseLeaf(jnpc.level(), pos, state)
-				&& BlockReach.hasOpenFace(jnpc.level(), pos) && BlockBreaker.canBreak(jnpc, state);
+		BlockState state = BlockReach.loadedState(jnpc.serverLevel(), pos);
+		return state != null && !this.skippedLeaves.contains(pos) && isLooseLeaf(jnpc.serverLevel(), pos, state)
+				&& BlockReach.hasOpenFace(jnpc.serverLevel(), pos) && BlockBreaker.canBreak(jnpc, state);
 	}
 
 	/**
@@ -516,8 +516,8 @@ public class TreeReplantBehavior implements JnpcBehavior {
 		}
 		List<BlockPos> high = new ArrayList<>();
 		for (BlockPos pos : this.skippedLeaves) {
-			BlockState state = BlockReach.loadedState(jnpc.level(), pos);
-			if (state != null && isLooseLeaf(jnpc.level(), pos, state)) {
+			BlockState state = BlockReach.loadedState(jnpc.serverLevel(), pos);
+			if (state != null && isLooseLeaf(jnpc.serverLevel(), pos, state)) {
 				high.add(pos);
 			}
 		}
@@ -558,8 +558,8 @@ public class TreeReplantBehavior implements JnpcBehavior {
 				BlockPos best = null;
 				int higher = 0;
 				for (BlockPos pos : this.allLeaves) {
-					BlockState state = BlockReach.loadedState(jnpc.level(), pos);
-					if (state == null || !isLooseLeaf(jnpc.level(), pos, state) || this.pillarBadLeaves.contains(pos) || !BlockBreaker.canBreak(jnpc, state)) {
+					BlockState state = BlockReach.loadedState(jnpc.serverLevel(), pos);
+					if (state == null || !isLooseLeaf(jnpc.serverLevel(), pos, state) || this.pillarBadLeaves.contains(pos) || !BlockBreaker.canBreak(jnpc, state)) {
 						continue;
 					}
 					if (BlockReach.canHitSafely(jnpc, pos)) {
@@ -614,14 +614,14 @@ public class TreeReplantBehavior implements JnpcBehavior {
 		Item sapling = this.chooseSapling(brain.jnpc());
 		if (this.bases.isEmpty() || sapling == null) {
 			ImStillHere.LOGGER.info("JNPC of {} broke {} leaf block(s) but has no sapling from this tree: replant skipped",
-					brain.jnpc().getPlainTextName(), this.leavesBroken);
+					brain.jnpc().getScoreboardName(), this.leavesBroken);
 			this.finish(brain);
 			return;
 		}
 		if (this.isSquare() && new ItemStack(sapling).is(NO_SQUARE_REPLANT)) {
 			// Pinheiro gigante (ou outra muda da tag): nunca planta nem reserva; as mudas ficam na bolsa.
 			ImStillHere.LOGGER.info("JNPC of {} kept {} {} from a 2x2 tree at {}: this tree is never replanted (tag {})",
-					brain.jnpc().getPlainTextName(), countSaplings(brain.jnpc()).getOrDefault(sapling, 0),
+					brain.jnpc().getScoreboardName(), countSaplings(brain.jnpc()).getOrDefault(sapling, 0),
 					new ItemStack(sapling).getHoverName().getString(), this.bases.get(0).toShortString(), "im_still_here:jnpc_no_square_replant");
 			this.finish(brain);
 			return;
@@ -630,7 +630,7 @@ public class TreeReplantBehavior implements JnpcBehavior {
 			// 2x2 sem as 4 mudas: reserva o lugar e guarda as mudas até juntar 4 (decisão do usuário).
 			brain.addPendingReplant(new PendingReplant(List.copyOf(this.bases), sapling));
 			ImStillHere.LOGGER.info("JNPC of {} has {} {} for a 2x2 tree at {}: replant reserved until it has {}",
-					brain.jnpc().getPlainTextName(), countSaplings(brain.jnpc()).getOrDefault(sapling, 0),
+					brain.jnpc().getScoreboardName(), countSaplings(brain.jnpc()).getOrDefault(sapling, 0),
 					new ItemStack(sapling).getHoverName().getString(), this.bases.get(0).toShortString(), SQUARE_SAPLINGS);
 			this.finish(brain);
 			return;
@@ -694,9 +694,9 @@ public class TreeReplantBehavior implements JnpcBehavior {
 	private void tickPlanting(JnpcBrain brain) {
 		JnpcPlayer jnpc = brain.jnpc();
 		BlockPos first = this.bases.get(0);
-		if (!jnpc.isWithinBlockInteractionRange(first.below(), 0.0)) {
+		if (!jnpc.canInteractWithBlock(first.below(), 0.0)) {
 			if (++this.walkTicks > TARGET_TIMEOUT_TICKS) {
-				ImStillHere.LOGGER.info("JNPC of {} could not reach {} to replant the tree", jnpc.getPlainTextName(), first.toShortString());
+				ImStillHere.LOGGER.info("JNPC of {} could not reach {} to replant the tree", jnpc.getScoreboardName(), first.toShortString());
 				this.finish(brain);
 			} else if (!brain.navigator().isMoving()) {
 				brain.navigator().moveTo(first, APPROACH_ACCURACY, false);
@@ -724,9 +724,9 @@ public class TreeReplantBehavior implements JnpcBehavior {
 				// Nenhuma pegou: o chão recusou a muda (ex.: muda de mod que só nasce num solo da própria
 				// dimensão). As mudas continuam na bolsa; nada se perde.
 				ImStillHere.LOGGER.info("JNPC of {} could not plant {} at {}: the ground refused it ({} leaf block(s) broken)",
-						jnpc.getPlainTextName(), new ItemStack(sapling).getHoverName().getString(), first.toShortString(), this.leavesBroken);
+						jnpc.getScoreboardName(), new ItemStack(sapling).getHoverName().getString(), first.toShortString(), this.leavesBroken);
 			} else {
-				ImStillHere.LOGGER.info("JNPC of {} replanted {} {} at {} ({} leaf block(s) broken)", jnpc.getPlainTextName(), planted,
+				ImStillHere.LOGGER.info("JNPC of {} replanted {} {} at {} ({} leaf block(s) broken)", jnpc.getScoreboardName(), planted,
 						new ItemStack(sapling).getHoverName().getString(), first.toShortString(), this.leavesBroken);
 			}
 		}

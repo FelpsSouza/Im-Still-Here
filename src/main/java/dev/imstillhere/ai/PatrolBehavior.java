@@ -376,7 +376,7 @@ public class PatrolBehavior implements JnpcBehavior {
 		}
 		this.harvest.stop(brain);
 		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full while starving; storing it before looking for food",
-				brain.jnpc().getPlainTextName());
+				brain.jnpc().getScoreboardName());
 		brain.depositThen(brain.behavior(), brain.taskIndex(), brain.taskIndex());
 		return FullBag.HANDED_OFF;
 	}

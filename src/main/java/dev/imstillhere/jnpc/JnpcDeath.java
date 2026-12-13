@@ -47,8 +47,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.neoforged.fml.ModList;
 
 /**
@@ -73,7 +73,7 @@ public final class JnpcDeath {
 	 * @return {@code true} se os itens não se perdem
 	 */
 	public static boolean keepsItems(ServerPlayer player) {
-		return player.level().getGameRules().get(GameRules.KEEP_INVENTORY) || graveModLoaded();
+		return player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY) || graveModLoaded();
 	}
 
 	/**
@@ -128,7 +128,7 @@ public final class JnpcDeath {
 			return false;
 		}
 		GameRules rules = jnpc.level().getGameRules();
-		boolean keepInventory = rules.get(GameRules.KEEP_INVENTORY);
+		boolean keepInventory = rules.getBoolean(GameRules.RULE_KEEPINVENTORY);
 		Inventory inventory = jnpc.getInventory();
 		List<ItemStack> kept = new ArrayList<>();
 		int xpLevel = jnpc.experienceLevel;
@@ -152,12 +152,12 @@ public final class JnpcDeath {
 		net.minecraft.core.BlockPos where = jnpc.blockPosition();
 		try {
 			if (keepInventory) {
-				rules.set(GameRules.KEEP_INVENTORY, false, null); // null: não avisa os clientes
+				rules.getRule(GameRules.RULE_KEEPINVENTORY).set(false, null); // null: não avisa os clientes
 			}
 			jnpc.die(source);
 		} finally {
 			if (keepInventory) {
-				rules.set(GameRules.KEEP_INVENTORY, true, null);
+				rules.getRule(GameRules.RULE_KEEPINVENTORY).set(true, null);
 			}
 		}
 		if (keepInventory) {
@@ -182,9 +182,9 @@ public final class JnpcDeath {
 		reviveLikeRespawn(jnpc);
 		net.neoforged.neoforge.event.EventHooks.firePlayerRespawnEvent(jnpc, false);
 		ImStillHere.LOGGER.info("JNPC of {} really died at {} for the grave mod ({}): {} bag stack(s) moved into the inventory",
-				jnpc.getPlainTextName(), where.toShortString(), keepInventory ? "keepInventory: bag only" : "everything", moved);
+				jnpc.getScoreboardName(), where.toShortString(), keepInventory ? "keepInventory: bag only" : "everything", moved);
 		OwnerNotices.add(jnpc, "Uma lápide com " + (keepInventory ? "os itens da bolsa de expedição" : "os seus itens")
-				+ " ficou onde o JNPC morreu: " + where.toShortString() + " em " + jnpc.level().dimension().identifier() + ".");
+				+ " ficou onde o JNPC morreu: " + where.toShortString() + " em " + jnpc.level().dimension().location() + ".");
 		return true;
 	}
 
@@ -262,7 +262,7 @@ public final class JnpcDeath {
 			bagText = loseBag(player, loss, random);
 		}
 		String reason = keep ? "keepInventory ou lápide" : "sem keepInventory";
-		ImStillHere.LOGGER.info("JNPC of {} died (killed by {}; {}): {} item(s) worn, {}", player.getPlainTextName(), killer, reason, worn, bagText);
+		ImStillHere.LOGGER.info("JNPC of {} died (killed by {}; {}): {} item(s) worn, {}", player.getScoreboardName(), killer, reason, worn, bagText);
 		ActivityLog.add(player.getUUID(), "death", "morreu (morto por " + killer + "): " + bagText);
 		OwnerNotices.add(player, "Seu JNPC morreu na exploração (morto por " + killer + "). " + capitalize(bagText) + "; "
 				+ worn + " item(ns) perderam durabilidade.");
@@ -350,8 +350,8 @@ public final class JnpcDeath {
 	 */
 	public static void sendHome(ServerPlayer player) {
 		HomePoint home = HomePoint.of(player);
-		player.teleport(new TeleportTransition(home.level(), home.position(), net.minecraft.world.phys.Vec3.ZERO, home.yaw(), 0.0F,
-				TeleportTransition.DO_NOTHING));
+		// 1.21.1: teleportTo com mundo, posição e rotação (a 26.1.2 recebia um "pacote" de teleporte).
+		player.teleportTo(home.level(), home.position().x, home.position().y, home.position().z, home.yaw(), 0.0F);
 	}
 
 	/**
@@ -361,7 +361,7 @@ public final class JnpcDeath {
 	 * @param id o ID do tipo de entidade, ou {@code null}
 	 * @return o nome
 	 */
-	public static String killerName(net.minecraft.resources.@org.jetbrains.annotations.Nullable Identifier id) {
+	public static String killerName(net.minecraft.resources.@org.jetbrains.annotations.Nullable ResourceLocation id) {
 		if (id == null) {
 			return "um perigo desconhecido";
 		}

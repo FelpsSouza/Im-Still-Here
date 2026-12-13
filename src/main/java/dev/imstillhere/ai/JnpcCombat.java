@@ -44,7 +44,7 @@ import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -54,7 +54,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
-import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -130,7 +130,7 @@ public class JnpcCombat {
 	 * Arquivo: data/im_still_here/tags/entity_type/jnpc_ranged_priority.json.
 	 */
 	public static final TagKey<EntityType<?>> RANGED_PRIORITY = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ranged_priority"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ranged_priority"));
 
 	/**
 	 * Tag de mobs que veem e atacam o jogador de muito longe (ghast e blaze). Exceção à visão normal (o
@@ -140,7 +140,7 @@ public class JnpcCombat {
 	 * Arquivo: data/im_still_here/tags/entity_type/jnpc_long_sight_targets.json.
 	 */
 	public static final TagKey<EntityType<?>> LONG_SIGHT_TARGETS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_long_sight_targets"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_long_sight_targets"));
 
 	/**
 	 * Tag dos mobs que o JNPC ataca correndo até eles, sempre de perto (pedido do usuário em 2026-12-08,
@@ -150,7 +150,7 @@ public class JnpcCombat {
 	 * Arquivo: data/im_still_here/tags/entity_type/jnpc_rush_targets.json.
 	 */
 	public static final TagKey<EntityType<?>> RUSH_TARGETS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_rush_targets"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_rush_targets"));
 
 	/**
 	 * Quanto tempo (ticks) o JNPC desiste de correr atrás de um inimigo que ele percebeu que não vai
@@ -402,7 +402,7 @@ public class JnpcCombat {
 		}
 		this.acquireTarget();
 		if (this.target != null && !this.isStillValid(this.target)) {
-			ImStillHere.LOGGER.debug("JNPC of {} stopped fighting {}", this.brain.jnpc().getPlainTextName(), this.target.getName().getString());
+			ImStillHere.LOGGER.debug("JNPC of {} stopped fighting {}", this.brain.jnpc().getScoreboardName(), this.target.getName().getString());
 			this.clear();
 		}
 		if (this.target == null) {
@@ -414,7 +414,7 @@ public class JnpcCombat {
 			this.retreat(this.target);
 		} else if (CombatTargets.isCreeper(this.target)) {
 			this.fightCreeper((Creeper) this.target);
-		} else if (this.target.is(RUSH_TARGETS)) {
+		} else if (this.target.getType().is(RUSH_TARGETS)) {
 			this.fightMelee(this.target); // cocatriz: sempre de perto (de longe o olhar dela fere)
 		} else if (this.canShoot(this.target) || this.shouldLongShot(this.target)) {
 			this.fightRanged(this.target);
@@ -482,7 +482,7 @@ public class JnpcCombat {
 		this.unreachableUntil = 0L;
 		this.lastChaseDistance = Double.MAX_VALUE;
 		this.rollLegAim();
-		ImStillHere.LOGGER.debug("JNPC of {} is fighting {} ({})", this.brain.jnpc().getPlainTextName(), newTarget.getName().getString(), newReason);
+		ImStillHere.LOGGER.debug("JNPC of {} is fighting {} ({})", this.brain.jnpc().getScoreboardName(), newTarget.getName().getString(), newReason);
 	}
 
 	/**
@@ -545,7 +545,7 @@ public class JnpcCombat {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		double range = ImStillHereConfig.COMBAT_RUSH_DISTANCE.get();
 		return jnpc.level().getEntitiesOfClass(Mob.class, jnpc.getBoundingBox().inflate(range), mob ->
-						mob.is(RUSH_TARGETS) && mob.isAlive() && mob.getTarget() == jnpc
+						mob.getType().is(RUSH_TARGETS) && mob.isAlive() && mob.getTarget() == jnpc
 								&& jnpc.distanceToSqr(mob) <= range * range && jnpc.hasLineOfSight(mob)
 								&& !this.brain.raiders().shouldFlee(mob))
 				.stream()
@@ -654,7 +654,7 @@ public class JnpcCombat {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		double sight = ImStillHereConfig.COMBAT_LONG_SIGHT_DISTANCE.get();
 		return jnpc.level().getEntitiesOfClass(LivingEntity.class, jnpc.getBoundingBox().inflate(sight), entity ->
-						entity.is(LONG_SIGHT_TARGETS) && CombatTargets.isValidTarget(entity)
+						entity.getType().is(LONG_SIGHT_TARGETS) && CombatTargets.isValidTarget(entity)
 								&& jnpc.distanceToSqr(entity) <= sight * sight && jnpc.hasLineOfSight(entity)
 								&& !this.abandoned.contains(entity.getUUID())
 								&& !this.brain.raiders().shouldFlee(entity))
@@ -692,8 +692,8 @@ public class JnpcCombat {
 		// Cocatriz (tag RUSH_TARGETS): ela troca de alvo a toda hora (o alvo fica vazio e volta, visto no
 		// teste). Depois de começar a correr até ela, a luta continua mesmo sem ela mirá-lo agora, desde que
 		// não seja de ninguém (domesticada).
-		if (!allowed && this.reason == Reason.SELF_DEFENSE && enemy.is(RUSH_TARGETS) && enemy.isAlive()) {
-			allowed = !(enemy instanceof net.minecraft.world.entity.OwnableEntity ownable && ownable.getOwnerReference() != null);
+		if (!allowed && this.reason == Reason.SELF_DEFENSE && enemy.getType().is(RUSH_TARGETS) && enemy.isAlive()) {
+			allowed = !(enemy instanceof net.minecraft.world.entity.OwnableEntity ownable && ownable.getOwnerUUID() != null);
 		}
 		if (!allowed || enemy.level() != jnpc.level() || this.ticksWithoutHit > ImStillHereConfig.ticks(ImStillHereConfig.COMBAT_GIVE_UP_SECONDS)) {
 			return false;
@@ -762,7 +762,7 @@ public class JnpcCombat {
 		// Na caça o escudo fica abaixado: segurar o escudo deixa o JNPC lento, e o animal foge.
 		boolean shieldAllowed = this.reason != Reason.HUNT;
 		// isWithinEntityInteractionRange: o mesmo teste de alcance que o jogo faz com um jogador real.
-		if (!jnpc.isWithinEntityInteractionRange(enemy, 0.0)) {
+		if (!jnpc.canInteractWithEntity(enemy, 0.0)) {
 			boolean pathFound = true;
 			if (!navigator.isMoving() || this.ticks % REPATH_INTERVAL_TICKS == 0) {
 				// Correr + pular é só da fuga do ciclope por enquanto (decisão do usuário em 2026-12-08); a
@@ -864,7 +864,7 @@ public class JnpcCombat {
 		return switch (this.reason) {
 			case INVADER -> !(this.brain.currentPatrol() instanceof PatrolBehavior patrol)
 					|| this.brain.home().horizontalDistanceTo(enemy) > patrol.radius() + INVADER_RADIUS_TOLERANCE;
-			case SELF_DEFENSE, PLAYER -> this.brain.jnpc().distanceTo(enemy) > (enemy.is(RUSH_TARGETS)
+			case SELF_DEFENSE, PLAYER -> this.brain.jnpc().distanceTo(enemy) > (enemy.getType().is(RUSH_TARGETS)
 					? ImStillHereConfig.COMBAT_RUSH_DISTANCE.get() : ImStillHereConfig.COMBAT_SELF_DEFENSE_RANGE.get());
 			default -> false;
 		};
@@ -884,7 +884,7 @@ public class JnpcCombat {
 	 * @return {@code true} para continuar a luta
 	 */
 	private boolean isWithinPursuit(LivingEntity enemy) {
-		if (!this.isBeyondChaseLimit(enemy) && !enemy.is(LONG_SIGHT_TARGETS)) {
+		if (!this.isBeyondChaseLimit(enemy) && !enemy.getType().is(LONG_SIGHT_TARGETS)) {
 			return true;
 		}
 		JnpcPlayer jnpc = this.brain.jnpc();
@@ -892,14 +892,14 @@ public class JnpcCombat {
 		if (ranged && jnpc.distanceTo(enemy) <= this.longShotRange(enemy) && jnpc.hasLineOfSight(enemy)) {
 			return true;
 		}
-		if (enemy.is(LONG_SIGHT_TARGETS) && !this.isBeyondChaseLimit(enemy)) {
+		if (enemy.getType().is(LONG_SIGHT_TARGETS) && !this.isBeyondChaseLimit(enemy)) {
 			return true; // ghast ou blaze ainda dentro da área de sempre: continua (pode ser de espada)
 		}
 		if (this.abandoned.size() >= MAX_ABANDONED_REMEMBERED) {
 			this.abandoned.clear();
 		}
 		this.abandoned.add(enemy.getUUID());
-		ImStillHere.LOGGER.info("JNPC of {} gave up on {}: beyond chase and long-shot range", jnpc.getPlainTextName(), enemy.getName().getString());
+		ImStillHere.LOGGER.info("JNPC of {} gave up on {}: beyond chase and long-shot range", jnpc.getScoreboardName(), enemy.getName().getString());
 		return false;
 	}
 
@@ -912,7 +912,7 @@ public class JnpcCombat {
 	 */
 	private double longShotRange(LivingEntity enemy) {
 		double max = ImStillHereConfig.COMBAT_LONG_SHOT_MAX_DISTANCE.get();
-		return enemy.is(LONG_SIGHT_TARGETS) ? Math.max(max, ImStillHereConfig.COMBAT_LONG_SIGHT_DISTANCE.get()) : max;
+		return enemy.getType().is(LONG_SIGHT_TARGETS) ? Math.max(max, ImStillHereConfig.COMBAT_LONG_SIGHT_DISTANCE.get()) : max;
 	}
 
 	/**
@@ -946,7 +946,7 @@ public class JnpcCombat {
 		if (jnpc.level().getGameTime() < this.unreachableUntil) {
 			return true;
 		}
-		return !enemy.is(LONG_SIGHT_TARGETS) && this.isBeyondChaseLimit(enemy);
+		return !enemy.getType().is(LONG_SIGHT_TARGETS) && this.isBeyondChaseLimit(enemy);
 	}
 
 	/**
@@ -1000,7 +1000,7 @@ public class JnpcCombat {
 	 */
 	private boolean shouldKeepRange(LivingEntity enemy) {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		return enemy.is(RANGED_PRIORITY)
+		return enemy.getType().is(RANGED_PRIORITY)
 				&& jnpc.distanceTo(enemy) <= ImStillHereConfig.COMBAT_RANGED_MIN_DISTANCE.get()
 				&& CombatEquipment.rangedSlot(jnpc) != CombatEquipment.NOT_FOUND
 				&& jnpc.hasLineOfSight(enemy) && this.isClearShot(enemy);
@@ -1030,7 +1030,7 @@ public class JnpcCombat {
 				jnpc.getBoundingBox().inflate(FIREBALL_WATCH_DISTANCE), LargeFireball::isAlive);
 		for (LargeFireball fireball : fireballs) {
 			boolean deflect = this.fireballRolls.computeIfAbsent(fireball.getUUID(), id -> jnpc.getRandom().nextDouble() < chance);
-			if (!deflect || !jnpc.isWithinEntityInteractionRange(fireball, 0.0)) {
+			if (!deflect || !jnpc.canInteractWithEntity(fireball, 0.0)) {
 				continue;
 			}
 			Entity owner = fireball.getOwner();
@@ -1040,7 +1040,7 @@ public class JnpcCombat {
 			jnpc.attack(fireball);
 			jnpc.swing(InteractionHand.MAIN_HAND);
 			this.fireballRolls.put(fireball.getUUID(), false); // um golpe por bola
-			ImStillHere.LOGGER.info("JNPC of {} hit back a ghast fireball", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} hit back a ghast fireball", jnpc.getScoreboardName());
 		}
 	}
 
@@ -1116,7 +1116,7 @@ public class JnpcCombat {
 		}
 
 		// Ao alcance do braço: golpe, se a barra estiver pronta; senão, sai de perto se ele chia.
-		if (jnpc.isWithinEntityInteractionRange(creeper, 0.0)) {
+		if (jnpc.canInteractWithEntity(creeper, 0.0)) {
 			if (barReady && jnpc.hasLineOfSight(creeper)) {
 				int weapon = CombatEquipment.bestMeleeSlot(jnpc);
 				if (weapon != CombatEquipment.NOT_FOUND) {

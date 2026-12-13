@@ -68,7 +68,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +80,7 @@ import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -107,7 +107,7 @@ public final class SosEvents {
 
 	/** A loot table da recompensa do ajudante (data/im_still_here/loot_table/events/sos_reward.json). */
 	static final ResourceKey<LootTable> REWARD_TABLE = ResourceKey.create(Registries.LOOT_TABLE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "events/sos_reward"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "events/sos_reward"));
 
 	/** Nome usado nos avisos quando o nome do JNPC não é mais conhecido (recompensa entregue depois). */
 	private static final String DEFAULT_JNPC_NAME = "um explorador";
@@ -139,11 +139,19 @@ public final class SosEvents {
 	 * raid). Mods acrescentam os seus por datapack.
 	 */
 	public static final TagKey<EntityType<?>> AMBUSH_MOBS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ambush_mobs"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ambush_mobs"));
 
 	/** Tag de datapack com os capacetes dados de dia aos monstros que queimam no sol (um sorteado). */
 	public static final TagKey<Item> AMBUSH_HELMETS = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ambush_helmets"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ambush_helmets"));
+
+	/**
+	 * Monstros que pegam fogo ao sol (recebem um capacete de dia, ver AMBUSH_HELMETS). Port para a 1.21.1: a
+	 * 26.1.2 tinha a tag do jogo minecraft:burn_in_daylight, que não existe na 1.21.1. Esta tag do mod tem os
+	 * mesmos monstros da tag da 26.1.2 que existem na 1.21.1; o host pode completá-la por datapack.
+	 */
+	public static final TagKey<EntityType<?>> BURN_IN_DAYLIGHT = TagKey.create(Registries.ENTITY_TYPE,
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_burn_in_daylight"));
 
 	/** Raio (blocos) olhado em volta do JNPC para saber que monstros podem aparecer ali (como na expedição). */
 	private static final int AMBUSH_SCAN_RADIUS = 24;
@@ -198,6 +206,33 @@ public final class SosEvents {
 	private record Candidate(EntityType<?> type, int weight) {
 	}
 
+	/**
+	 * Sorteia um candidato, com chance proporcional ao peso (quem tem peso 2 sai o dobro de vezes de quem
+	 * tem peso 1). Port para a 1.21.1: a 26.1.2 tinha WeightedRandom.getRandomItem com uma função de peso;
+	 * a da 1.21.1 só aceita itens do tipo WeightedEntry, por isso a conta é feita aqui.
+	 *
+	 * @param random    o sorteador do mundo
+	 * @param candidates os candidatos
+	 * @return o tipo sorteado, ou {@code null} se não há candidato com peso
+	 */
+	private static @Nullable EntityType<?> pickCandidate(RandomSource random, List<Candidate> candidates) {
+		int total = 0;
+		for (Candidate candidate : candidates) {
+			total += Math.max(0, candidate.weight());
+		}
+		if (total <= 0) {
+			return null;
+		}
+		int roll = random.nextInt(total);
+		for (Candidate candidate : candidates) {
+			roll -= Math.max(0, candidate.weight());
+			if (roll < 0) {
+				return candidate.type();
+			}
+		}
+		return null;
+	}
+
 	/** Só métodos estáticos: ninguém cria um SosEvents. */
 	private SosEvents() {
 	}
@@ -224,7 +259,7 @@ public final class SosEvents {
 		if (record == null || EventSavedData.get(server).sosOf(jnpc.getUUID()).isPresent()) {
 			return;
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		long now = server.overworld().getGameTime();
 		if (level.getDifficulty() == Difficulty.PEACEFUL
 				|| !EventRules.canStart(server, record, EVENT_ID, ImStillHereConfig.EVENTS_SOS_ENABLED.get(), 1, now)
@@ -262,7 +297,7 @@ public final class SosEvents {
 		EventSavedData.get(server).addSos(event);
 		EventRules.markStarted(server, record, EVENT_ID, now + cooldownTicks(server.overworld().getRandom()));
 		ImStillHere.LOGGER.info("SOS event ({}) born for the JNPC of {} at {} in {}", situation, record.name(), spot.pos().toShortString(),
-				spot.dimension().identifier());
+				spot.dimension().location());
 		return event;
 	}
 
@@ -334,7 +369,7 @@ public final class SosEvents {
 				end(server, event, Outcome.CANCELLED, "jnpc_left");
 				return;
 			}
-			if (nearestRealPlayer(jnpc.level(), jnpc.position(), revealDistance(server)) != null) {
+			if (nearestRealPlayer(jnpc.serverLevel(), jnpc.position(), revealDistance(server)) != null) {
 				startAmbush(server, event, jnpc);
 			}
 		}
@@ -473,7 +508,7 @@ public final class SosEvents {
 		}
 		// Precisa haver monstro de emboscada possível no lugar do JNPC (o perigo anotado na saída), no horário
 		// atual. Na revelação, o perigo de verdade do ponto do pedido é olhado de novo.
-		if (!force && !hasAmbushDanger(record.danger(), FarCombat.isNightClock(level.getOverworldClockTime()))) {
+		if (!force && !hasAmbushDanger(record.danger(), FarCombat.isNightClock(level.getDayTime()))) {
 			return "nenhum monstro de emboscada possível no lugar do JNPC agora";
 		}
 		ServerPlayer target = forced != null ? forced : chooseTarget(server, level, farPos, now);
@@ -495,7 +530,7 @@ public final class SosEvents {
 		BlockPos spot = BlockPos.containing(target.getX() + Math.cos(angle) * distance, target.getY(), target.getZ() + Math.sin(angle) * distance);
 		create(server, record, SosEvent.Situation.FAR, GlobalPos.of(level.dimension(), spot), Optional.of(target.getUUID()), Optional.of(restore),
 				data.alertKit(record.uuid()), now);
-		ImStillHere.LOGGER.info("SOS (far): the JNPC of {} calls for help near {} ({} blocks away, at {})", record.name(), target.getPlainTextName(),
+		ImStillHere.LOGGER.info("SOS (far): the JNPC of {} calls for help near {} ({} blocks away, at {})", record.name(), target.getScoreboardName(),
 				(int) distance, spot.toShortString());
 		return null;
 	}
@@ -626,8 +661,9 @@ public final class SosEvents {
 			return;
 		}
 		Vec3 position = restore.get().position();
-		player.teleportTo(level, position.x, position.y, position.z, java.util.Set.of(), restore.get().yRot(), restore.get().xRot(), true);
-		ImStillHere.LOGGER.info("{} logged in with their JNPC back at its place after an SOS: placed at {}", player.getPlainTextName(),
+		player.teleportTo(level, position.x, position.y, position.z, java.util.Set.<net.minecraft.world.entity.RelativeMovement>of(),
+				restore.get().yRot(), restore.get().xRot());
+		ImStillHere.LOGGER.info("{} logged in with their JNPC back at its place after an SOS: placed at {}", player.getScoreboardName(),
 				BlockPos.containing(position).toShortString());
 	}
 
@@ -649,7 +685,7 @@ public final class SosEvents {
 		if (jnpc.level().getDifficulty() == Difficulty.PEACEFUL) {
 			return "modo pacífico";
 		}
-		ServerPlayer finder = nearestRealPlayer(jnpc.level(), jnpc.position(), Double.MAX_VALUE);
+		ServerPlayer finder = nearestRealPlayer(jnpc.serverLevel(), jnpc.position(), Double.MAX_VALUE);
 		create(server, record, SosEvent.Situation.MEET, GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition()),
 				Optional.ofNullable(finder).map(ServerPlayer::getUUID), Optional.empty(), SosEvent.Kit.NONE, server.overworld().getGameTime());
 		return null;
@@ -681,7 +717,7 @@ public final class SosEvents {
 		}
 		// Monstro sem alvo (perdeu o JNPC de vista, ou o ajudante sumiu) volta a mirar no JNPC: é uma
 		// emboscada contra ele. Quem já mira em alguém (no ajudante que o acertou) continua.
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		for (UUID id : event.mobs) {
 			if (level.getEntity(id) instanceof Mob mob && mob.isAlive() && mob.getTarget() == null) {
 				mob.setTarget(jnpc);
@@ -701,7 +737,7 @@ public final class SosEvents {
 	 * @param jnpc   o JNPC (dá o mundo da emboscada)
 	 */
 	private static void dropVanishedMobs(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		boolean changed = false;
 		java.util.Iterator<UUID> it = event.mobs.iterator();
 		while (it.hasNext()) {
@@ -714,7 +750,7 @@ public final class SosEvents {
 			event.mobsTotal = Math.max(0, event.mobsTotal - 1);
 			changed = true;
 			ImStillHere.LOGGER.info("SOS ambush mob {} of the JNPC of {} left the world without dying ({}); {} mob(s) left",
-					id, jnpc.getPlainTextName(), mob == null ? "not loaded" : mob.getRemovalReason(), event.mobs.size());
+					id, jnpc.getScoreboardName(), mob == null ? "not loaded" : mob.getRemovalReason(), event.mobs.size());
 		}
 		if (changed) {
 			EventSavedData.get(server).setDirty();
@@ -732,7 +768,7 @@ public final class SosEvents {
 	 * @param jnpc   o JNPC (já no mundo)
 	 */
 	static void startAmbush(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		Difficulty difficulty = level.getDifficulty();
 		List<Candidate> candidates = ambushCandidates(level, jnpc.blockPosition());
 		if (difficulty == Difficulty.PEACEFUL || candidates.isEmpty()) {
@@ -746,10 +782,10 @@ public final class SosEvents {
 		event.maxHealth = jnpc.getMaxHealth();
 		event.damageTaken = 0.0;
 		event.spot = GlobalPos.of(level.dimension(), jnpc.blockPosition());
-		boolean day = !FarCombat.isNightClock(level.getOverworldClockTime());
+		boolean day = !FarCombat.isNightClock(level.getDayTime());
 		DifficultyInstance local = level.getCurrentDifficultyAt(jnpc.blockPosition());
 		for (int i = 0; i < count; i++) {
-			EntityType<?> type = WeightedRandom.getRandomItem(random, candidates, Candidate::weight).map(Candidate::type).orElse(null);
+			EntityType<?> type = pickCandidate(random, candidates);
 			BlockPos at = type == null ? null : ambushSpot(level, jnpc.blockPosition(), random);
 			if (at == null) {
 				continue;
@@ -770,7 +806,7 @@ public final class SosEvents {
 			end(server, event, Outcome.CANCELLED, "no_room");
 			return;
 		}
-		ImStillHere.LOGGER.info("SOS ambush started around the JNPC of {}: {} mobs ({} difficulty, bonus cap {})", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("SOS ambush started around the JNPC of {}: {} mobs ({} difficulty, bonus cap {})", jnpc.getScoreboardName(),
 				event.mobsTotal, difficulty.getSerializedName(), event.bonusCap);
 	}
 
@@ -787,18 +823,18 @@ public final class SosEvents {
 	 */
 	private static @Nullable Mob createMob(ServerLevel level, EntityType<?> type, BlockPos at, RandomSource random, DifficultyInstance local,
 			boolean day) {
-		Entity entity = type.create(level, EntitySpawnReason.EVENT);
+		Entity entity = type.create(level);
 		if (!(entity instanceof Mob mob)) {
 			if (entity != null) {
 				entity.discard();
 			}
 			return null;
 		}
-		mob.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+		mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
 		// O caminho do NeoForge para "terminar o nascimento": equipamento do jogo (arco do esqueleto...) e o
 		// FinalizeSpawnEvent, onde outros mods agem (ex.: elites do Apotheosis).
-		EventHooks.finalizeMobSpawn(mob, level, local, EntitySpawnReason.EVENT, null);
-		if (day && mob.is(EntityTypeTags.BURN_IN_DAYLIGHT) && mob.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+		EventHooks.finalizeMobSpawn(mob, level, local, MobSpawnType.EVENT, null);
+		if (day && mob.getType().is(BURN_IN_DAYLIGHT) && mob.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
 			BuiltInRegistries.ITEM.getRandomElementOf(AMBUSH_HELMETS, random).ifPresent(helmet -> {
 				mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmet));
 				// 0% de chance de cair ao morrer (decisão 12): o capacete não vira item no mundo.
@@ -820,7 +856,7 @@ public final class SosEvents {
 	static List<Candidate> ambushCandidates(ServerLevel level, BlockPos center) {
 		DangerProfile danger = DangerScanner.scan(new DangerScanner.Area(level, center, AMBUSH_SCAN_RADIUS, level.canSeeSky(center), "sos"),
 				level.getRandom().nextLong());
-		boolean night = FarCombat.isNightClock(level.getOverworldClockTime());
+		boolean night = FarCombat.isNightClock(level.getDayTime());
 		List<Candidate> candidates = candidatesOf(danger, night);
 		if (candidates.isEmpty() && !night) {
 			// De dia, num lugar aberto, quase nenhum monstro nasce (luz): os pesos do dia saem zerados. A regra
@@ -1100,7 +1136,7 @@ public final class SosEvents {
 		EventSavedData data = EventSavedData.get(server);
 		if (event.getEntity() instanceof JnpcPlayer jnpc) {
 			data.sosOf(jnpc.getUUID()).filter(sos -> sos.phase == SosEvent.Phase.ACTIVE).ifPresent(sos -> {
-				sos.damageTaken += event.getHealthDamage();
+				sos.damageTaken += event.getNewDamage();
 				data.setDirty();
 			});
 			return;
@@ -1117,7 +1153,7 @@ public final class SosEvents {
 				if (!sos.helpers.contains(player.getUUID())) {
 					sos.helpers.add(player.getUUID());
 					data.setDirty();
-					ImStillHere.LOGGER.info("{} is helping the JNPC {} in its SOS ambush", player.getPlainTextName(), sos.jnpc);
+					ImStillHere.LOGGER.info("{} is helping the JNPC {} in its SOS ambush", player.getScoreboardName(), sos.jnpc);
 				}
 				return;
 			}
@@ -1203,7 +1239,7 @@ public final class SosEvents {
 		for (UUID helper : event.helpers) {
 			ServerPlayer player = server.getPlayerList().getPlayer(helper);
 			if (player != null && !(player instanceof JnpcPlayer) && !helper.equals(event.jnpc)) {
-				names.add(player.getPlainTextName());
+				names.add(player.getScoreboardName());
 			}
 		}
 		return names.isEmpty() ? "" : " helper_names=" + String.join(",", names);
@@ -1242,7 +1278,7 @@ public final class SosEvents {
 			end(server, event, Outcome.CANCELLED, "jnpc_left");
 			return;
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		double damage = 0.0;
 		int left = 0;
 		for (UUID id : event.mobs) {
@@ -1323,7 +1359,7 @@ public final class SosEvents {
 	 * @param name   o nome do JNPC ajudado, ou {@code null} se não se sabe mais (recompensa pendente)
 	 */
 	private static void giveReward(ServerPlayer player, @Nullable String name) {
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		LootTable table = level.getServer().reloadableRegistries().getLootTable(REWARD_TABLE);
 		// Os parâmetros de um presente do jogo ("gift", como o do Herói da Vila): de onde e para quem.
 		LootParams params = new LootParams.Builder(level)
@@ -1338,7 +1374,7 @@ public final class SosEvents {
 			}
 		}
 		player.giveExperienceLevels(ImStillHereConfig.EVENTS_SOS_REWARD_LEVELS.get());
-		String text = JnpcMessages.pick(JnpcMessages.SOS_REWARD, player.getRandom(), player.getPlainTextName());
+		String text = JnpcMessages.pick(JnpcMessages.SOS_REWARD, player.getRandom(), player.getScoreboardName());
 		if (text != null) {
 			text = text.replace(JnpcMessages.JNPC_PLACEHOLDER, name != null ? name : DEFAULT_JNPC_NAME);
 			player.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.GREEN));
@@ -1353,11 +1389,11 @@ public final class SosEvents {
 	 * @param jnpc   o JNPC
 	 */
 	private static void thank(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
-		String text = JnpcMessages.pick(JnpcMessages.SOS_THANKS, jnpc.getRandom(), jnpc.getPlainTextName());
+		String text = JnpcMessages.pick(JnpcMessages.SOS_THANKS, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (text == null) {
 			return;
 		}
-		Component line = Component.literal("<" + jnpc.getPlainTextName() + "> " + text);
+		Component line = Component.literal("<" + jnpc.getScoreboardName() + "> " + text);
 		for (UUID helper : event.helpers) {
 			ServerPlayer player = server.getPlayerList().getPlayer(helper);
 			if (player != null && !(player instanceof JnpcPlayer)) {
@@ -1403,7 +1439,7 @@ public final class SosEvents {
 		}
 		List<Mob> mobs = new ArrayList<>();
 		for (UUID id : event.mobs) {
-			if (jnpc.level().getEntity(id) instanceof Mob mob && mob.isAlive()) {
+			if (jnpc.serverLevel().getEntity(id) instanceof Mob mob && mob.isAlive()) {
 				mobs.add(mob);
 			}
 		}

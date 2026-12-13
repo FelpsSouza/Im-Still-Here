@@ -216,7 +216,7 @@ public final class TrunkSpiral {
 				}
 				// Desce até o andar de baixo do tronco (o último com as 4 colunas de tronco).
 				BlockPos base = corner;
-				while (base.getY() > level.getMinY() && isFullFloor(level, base.below())) {
+				while (base.getY() > level.getMinBuildHeight() && isFullFloor(level, base.below())) {
 					base = base.below();
 				}
 				int height = 0;
@@ -406,7 +406,7 @@ public final class TrunkSpiral {
 			this.problem = "sem caminho até a entrada " + plan.entry().toShortString();
 			return false;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} is climbing a 2x2 trunk ({} floor(s)) in a spiral from {}", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} is climbing a 2x2 trunk ({} floor(s)) in a spiral from {}", jnpc.getScoreboardName(),
 				plan.height(), plan.entry().toShortString());
 		return true;
 	}
@@ -490,7 +490,7 @@ public final class TrunkSpiral {
 		}
 		Plan current = this.plan;
 		BlockPos corner = current.corner();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		if (!this.descending) {
 			int next = (this.column + 1) % 4;
 			BlockPos step = cell(corner, next, this.feet);
@@ -515,7 +515,7 @@ public final class TrunkSpiral {
 			}
 			// Topo: daqui para baixo, corta e desce.
 			this.descending = true;
-			ImStillHere.LOGGER.info("JNPC of {} reached the top of the trunk at y {}: cutting on the way down", jnpc.getPlainTextName(), this.feet);
+			ImStillHere.LOGGER.info("JNPC of {} reached the top of the trunk at y {}: cutting on the way down", jnpc.getScoreboardName(), this.feet);
 		}
 		// Descendo: o tronco mais perto ao alcance, na altura dos pés ou acima; sem nenhum à vista, um
 		// galho ao alcance escondido atrás de folhas (as folhas entram na fila antes dele).
@@ -553,7 +553,7 @@ public final class TrunkSpiral {
 	 */
 	private @Nullable BlockPos nearestReachableLog() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockPos corner = this.plan.corner();
 		BlockPos best = null;
 		double bestDistance = Double.MAX_VALUE;
@@ -590,7 +590,7 @@ public final class TrunkSpiral {
 	 */
 	private @Nullable BlockPos hiddenBranch() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockPos corner = this.plan.corner();
 		int radius = ImStillHereConfig.GATHER_SPIRAL_BRANCH_RADIUS.get();
 		BlockPos best = null;
@@ -601,7 +601,7 @@ public final class TrunkSpiral {
 				for (int y = this.feet; y <= this.feet + CLEAR_ABOVE; y++) {
 					BlockPos pos = new BlockPos(corner.getX() + dx, y, corner.getZ() + dz);
 					if (isInside(corner, pos) || this.hiddenTried.contains(pos) || !level.getBlockState(pos).is(BlockTags.LOGS)
-							|| !jnpc.isWithinBlockInteractionRange(pos, 0.0) || !this.branchTest.test(pos)) {
+							|| !jnpc.canInteractWithBlock(pos, 0.0) || !this.branchTest.test(pos)) {
 						continue;
 					}
 					double distance = pos.distToCenterSqr(jnpc.getEyePosition());
@@ -624,7 +624,7 @@ public final class TrunkSpiral {
 		for (BlockPos leaf : bestLeaves) {
 			this.addToQueue(leaf);
 		}
-		ImStillHere.LOGGER.info("JNPC of {} clearing {} leaf block(s) to reach a hidden branch at {}", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} clearing {} leaf block(s) to reach a hidden branch at {}", jnpc.getScoreboardName(),
 				bestLeaves.size(), best.toShortString());
 		return best;
 	}
@@ -651,7 +651,7 @@ public final class TrunkSpiral {
 				this.onBroken.accept(done);
 			}
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		while (!this.queue.isEmpty()) {
 			BlockPos pos = this.queue.peek();
 			BlockState state = level.getBlockState(pos);
@@ -699,7 +699,7 @@ public final class TrunkSpiral {
 		if (arrived) {
 			this.stopKeys();
 			// Centraliza na coluna (ajuste de menos de meio bloco), como a torre de blocos.
-			jnpc.snapTo(center.x, jnpc.getY(), center.z);
+			jnpc.moveTo(center.x, jnpc.getY(), center.z);
 			jnpc.setDeltaMovement(Vec3.ZERO);
 			this.column = this.moveColumn;
 			this.feet = target.getY();
@@ -717,7 +717,7 @@ public final class TrunkSpiral {
 				this.stepFailures++;
 				if (this.stepFailures >= 2) {
 					this.descending = true;
-					ImStillHere.LOGGER.info("JNPC of {} could not step up to {} twice: cutting down from y {}", jnpc.getPlainTextName(),
+					ImStillHere.LOGGER.info("JNPC of {} could not step up to {} twice: cutting down from y {}", jnpc.getScoreboardName(),
 							target.toShortString(), this.feet);
 					this.moveTarget = null;
 					this.state = State.STANDING;
@@ -761,7 +761,7 @@ public final class TrunkSpiral {
 	 * @return DONE
 	 */
 	private Status finish() {
-		ImStillHere.LOGGER.info("JNPC of {} finished the spiral: {} log(s) cut from inside the trunk", this.brain.jnpc().getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} finished the spiral: {} log(s) cut from inside the trunk", this.brain.jnpc().getScoreboardName(),
 				this.logsBroken);
 		this.reset();
 		return Status.DONE;
@@ -775,7 +775,7 @@ public final class TrunkSpiral {
 	 */
 	private Status fail(String reason) {
 		this.problem = reason;
-		ImStillHere.LOGGER.info("JNPC of {} stopped the spiral ({} log(s) cut): {}", this.brain.jnpc().getPlainTextName(), this.logsBroken, reason);
+		ImStillHere.LOGGER.info("JNPC of {} stopped the spiral ({} log(s) cut): {}", this.brain.jnpc().getScoreboardName(), this.logsBroken, reason);
 		this.dropToEntry();
 		this.reset();
 		return Status.FAILED;
@@ -791,7 +791,7 @@ public final class TrunkSpiral {
 		if (this.state == State.IDLE) {
 			return;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} spiral stopped ({} log(s) cut): {}", this.brain.jnpc().getPlainTextName(), this.logsBroken, reason);
+		ImStillHere.LOGGER.info("JNPC of {} spiral stopped ({} log(s) cut): {}", this.brain.jnpc().getScoreboardName(), this.logsBroken, reason);
 		this.brain.navigator().stop();
 		this.dropToEntry();
 		this.reset();
@@ -812,7 +812,7 @@ public final class TrunkSpiral {
 		BlockPos at = jnpc.blockPosition();
 		if (isInside(current.corner(), at) && jnpc.getY() > current.corner().getY() + 0.5) {
 			BlockPos entry = current.entry();
-			jnpc.snapTo(entry.getX() + 0.5, entry.getY(), entry.getZ() + 0.5);
+			jnpc.moveTo(entry.getX() + 0.5, entry.getY(), entry.getZ() + 0.5);
 			jnpc.setDeltaMovement(Vec3.ZERO);
 			jnpc.resetFallDistance();
 		}
