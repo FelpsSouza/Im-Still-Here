@@ -301,6 +301,18 @@ public class FollowBehavior implements JnpcBehavior {
 	}
 
 	/**
+	 * Diz se o JNPC está indo até o portal por onde o alvo saiu, ou já dentro dele esperando a travessia.
+	 * Usado pela FarSimulation: nesses estados o alvo já está em outra dimensão, então "não há jogador
+	 * perto" é esperado, e o JNPC não pode virar dados antes de atravessar (o prazo follow.portal_timeout e
+	 * o limite MAX_TICKS_IN_PORTAL continuam valendo; vencidos, ele desiste e a regra normal volta).
+	 *
+	 * @return {@code true} nos estados TO_PORTAL e IN_PORTAL
+	 */
+	public boolean isGoingThroughPortal() {
+		return this.state == State.TO_PORTAL || this.state == State.IN_PORTAL;
+	}
+
+	/**
 	 * Troca de estado e zera o contador de ticks.
 	 *
 	 * @param newState o estado novo

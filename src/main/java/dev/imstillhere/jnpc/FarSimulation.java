@@ -114,6 +114,15 @@ public final class FarSimulation {
 				SECONDS_ALONE.remove(jnpc.getUUID());
 				continue;
 			}
+			// Seguindo alguém que atravessou um portal: o alvo já está na outra dimensão, e o JNPC vai até o
+			// portal e espera a travessia (4 s no portal do Nether). Sem esta exceção, ele ficava "sozinho" e
+			// virava dados no meio do caminho, antes de atravessar (achado no teste do port para a 1.21.1,
+			// 2026-12-13: com o servidor atrasado, os 5 s de far.vanish_delay venciam os 4 s do portal).
+			if (jnpc.brain() != null && jnpc.brain().behavior() instanceof dev.imstillhere.ai.FollowBehavior follow
+					&& follow.isGoingThroughPortal()) {
+				SECONDS_ALONE.remove(jnpc.getUUID());
+				continue;
+			}
 			int alone = SECONDS_ALONE.merge(jnpc.getUUID(), 1, Integer::sum);
 			if (alone >= vanishDelay) {
 				SECONDS_ALONE.remove(jnpc.getUUID());

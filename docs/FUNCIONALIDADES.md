@@ -40,7 +40,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ **Patrulha pacífica:** evita a luta. Foge de monstros que o veem ou o têm como alvo; luta só com quem o ataca primeiro (e foge com a vida baixa). Atirador que ataca primeiro: revida se tiver arco ou besta; sem eles, foge. Creeper: sempre foge, nunca para ao lado dele. Vale também durante o corte de árvore e o replantio. Colhe, replanta e corta árvores, mas não caça.
 
 ### Cena 4. Seguir um jogador (Fase 2)
-- ✅ `seguir <jogador>`: acompanha o alvo e atravessa portais do Nether atrás dele. Não vai para o End: avisa e volta para casa.
+- ✅ `seguir <jogador>`: acompanha o alvo e atravessa portais do Nether atrás dele. Não vai para o End: avisa e volta para casa. Indo até o portal ou dentro dele, o JNPC não vira dados por falta de jogador perto (o alvo já está do outro lado; corrigido em 2026-12-13).
 - ✅ Defende o alvo: ataca o monstro que machucou o alvo ou que o alvo está atacando.
 - ✅ Contra creeper, mantém distância e usa arco se tiver. **Sem arco** (2026-12-08): um golpe e recua correndo, repetindo até abater; testado, 4 golpes sem levar dano.
 - ✅ **Arco primeiro** contra blaze, esqueleto wither e ghast (tag `jnpc_ranged_priority`): perto demais, recua para atirar; sem arco, luta normal. Testado: os três abatidos com o arco, sem o efeito Wither no JNPC.

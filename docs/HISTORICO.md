@@ -70,6 +70,11 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Armadilha achada no teste:** sem cama, a base é o spawn do mundo com o espalhamento do jogo (gamerule `spawnRadius`, 10 blocos), e cada cálculo dela sorteia um ponto diferente. Com uma folga fixa de 16 blocos, o JNPC que acabava de chegar "estava longe" e comemorou como se não viesse de uma expedição. A folga agora é 16 blocos mais o dobro do raio do spawn, e a chegada pela volta para casa sempre conta como "em casa".
 - **Testado:** encontrado pelo Bob a 45 blocos da base, o JNPC andou até ela, só lá encerrou a expedição, comemorou ("expedition minecraft:beach x40") e guardou a bolsa, e o livro seguiu ("sem tarefa, parado"). Com o Bob indo embora logo depois do encontro, o JNPC virou dados a 17 blocos da base. Na volta do Bob ao mundo, guardou a bolsa e não repetiu a expedição. De quebra, uma morte longe (enderman, bolsa perdeu 65%) e um Pedido de Socorro sorteado com sucesso.
 
+**Etapa 9 do port, o que faltava (2026-12-13):**
+- **Prova de itens:** a Alice saiu com 10 diamantes, 5 esmeraldas, nível 5 e uma espada com 100 de desgaste. Depois de um relogin em 35 s, no meio do depósito no baú, voltou com os mesmos itens, os 17 troncos que o JNPC cortou e a espada com 3 pontos a mais. Depois, com o JNPC trabalhando, o servidor foi derrubado à força (sem salvar). O JNPC voltou do último salvamento, e a Alice voltou com os mesmos diamantes, esmeraldas e nível: nada duplicado. Os troncos cortados depois do salvamento sumiram junto com o corte das árvores (o mundo também voltou), então nada se perdeu de verdade.
+- **Pillagers:** o JNPC fugiu de dois pillagers e, encurralado na beira de um barranco, se defendeu. O Mau Presságio da Alice passou para o JNPC. Sem armadura, ele morreu para eles, e a morte seguiu as regras.
+- **Seguir pelo portal (corrigido):** o JNPC ia até o portal atrás do Bob, mas virava dados no Overworld antes de atravessar. O Bob já estava no Nether, e os 5 s de `far.vanish_delay` venciam os 4 s da travessia (o servidor estava atrasado). Agora, indo ao portal ou dentro dele, ele não conta como "sozinho" (`FollowBehavior.isGoingThroughPortal`, usado pela `FarSimulation`). Testado: atravessou e seguiu o Bob no Nether.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login
