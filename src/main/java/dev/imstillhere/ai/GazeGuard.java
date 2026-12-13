@@ -126,6 +126,16 @@ public final class GazeGuard {
 			if (distance <= 0.0 || dot(view, eyes, enderman.getEyePosition()) <= 1.0 - ENDERMAN_TOLERANCE / distance) {
 				continue; // não está olhando para a cabeça dele
 			}
+			// As mesmas duas condições do jogo (EnderMan.isLookingAtMe): o homem do Fim só se irrita se o JNPC
+			// o enxerga de verdade (linha de visão, sem blocos no meio) e se nada na cabeça o protege (abóbora
+			// esculpida, ou o equivalente de outro mod, pelo evento do NeoForge). Sem isto, um homem do Fim
+			// numa caverna, dezenas de blocos abaixo, prendia o olhar do JNPC no chão (achado no teste da
+			// 1.21.1, em 2026-12-13): olhando para os pés dele, tão longe, o ângulo até a cabeça é quase o
+			// mesmo, e o JNPC continuava "olhando para ele".
+			if (!jnpc.hasLineOfSight(enderman) || net.neoforged.neoforge.common.CommonHooks.shouldSuppressEnderManAnger(enderman, jnpc,
+					jnpc.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD))) {
+				continue;
+			}
 			if (endermanWinChance(jnpc, enderman) < minimum) {
 				lookAtFeet(jnpc, enderman);
 				return;

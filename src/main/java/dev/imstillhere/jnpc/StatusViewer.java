@@ -330,6 +330,10 @@ public final class StatusViewer {
 		// "center": o texto sempre vira de frente para quem olha, como o nick.
 		tag.putString("billboard", "center");
 		tag.putInt("background", BACKGROUND_COLOR);
+		// "alignment" (alinhamento do texto): a 1.21.1 sempre tenta ler este campo e, se ele falta, escreve
+		// "Display entity Not a string" no log a cada atualização (achado no teste de 2026-12-13). "center"
+		// é o valor padrão do jogo, então nada muda na tela.
+		tag.putString("alignment", "center");
 		// Deslocamento para cima (TEXT_HEIGHT_OFFSET), sem rotação e em tamanho normal.
 		com.mojang.math.Transformation transformation = new com.mojang.math.Transformation(
 				new org.joml.Vector3f(0.0F, TEXT_HEIGHT_OFFSET, 0.0F), new org.joml.Quaternionf(),
