@@ -40,6 +40,9 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 - **Itens sem os componentes da 26.1:** escudo pela habilidade `SHIELD_BLOCK` do NeoForge; comida pelo componente `FOOD` (a sobra, como a tigela, vem dele); a tag do jogo `burn_in_daylight` não existe e virou a tag do mod `jnpc_burn_in_daylight`.
 **Lição:** um método com o mesmo nome pode fazer outra coisa em outra versão. O `compute` dos modificadores de atributo da 1.21.1 soma **todos** os atributos juntos (a 26.1 filtrava por atributo), e o `placeNewPlayer` da 1.21.1 relê o .dat. Compilar não pega isso: é preciso ler o método nos fontes.
 
+**Mixins, access transformer e dados (etapa 3 do port, 2026-12-13):** dos 10 mixins, 9 acham o ponto de encaixe na 1.21.1 sem mudança. O do desgaste extra (`ItemStackWearMixin`) não achava, porque o método da 26.1.2 não existe; ele passou a "embrulhar" a conta do Inquebrável dentro de `ItemStack.hurtAndBreak`, que recebe o mesmo número. Os três campos do access transformer existem com os mesmos nomes. A receita do To Do List foi para o formato da 1.21.1 (cada ingrediente vira `{"item": ...}` ou `{"tag": ...}`, e o nome do item é um texto em JSON). Uma checagem automática comparou os IDs das tags e dos arquivos de datapack com os dados da 1.21.1 e achou 5 que só existem em versões mais novas: as prateleiras (saíram de `jnpc_chest_refused`), `#minecraft:grass_blocks` e `#minecraft:substrate_overworld` (trocadas por `#minecraft:dirt`, que na 1.21.1 já tem grama, podzol, micélio, lama e musgo) e o carvalho pálido (os apelidos "carvalho pálido" e "pale oak" saíram de `jnpc_targets`).
+**Lição:** uma tag que cita um ID obrigatório (sem `"required": false`) que não existe não carrega inteira, e o jogo só avisa no log. Conferir as tags por script, contra os dados da versão, é mais seguro que ler à mão.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login

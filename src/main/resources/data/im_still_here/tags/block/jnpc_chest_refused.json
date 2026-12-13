@@ -13,7 +13,6 @@
     "minecraft:chiseled_bookshelf",
     "minecraft:jukebox",
     "minecraft:decorated_pot",
-    "#minecraft:wooden_shelves",
     { "id": "#lootr:containers", "required": false },
     { "id": "lootr:inventory", "required": false }
   ]

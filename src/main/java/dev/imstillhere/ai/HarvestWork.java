@@ -103,9 +103,10 @@ public class HarvestWork {
 
 	/**
 	 * Solo de árvore: o bloco embaixo do tronco de baixo de uma árvore natural. Arquivo:
-	 * .../jnpc_tree_soil.json (padrão: #minecraft:substrate_overworld = terra, grama, podzol, micélio,
-	 * lama e musgo). Fase 5: na 26.1.2 a tag minecraft:dirt tem só terra, terra grossa e terra com
-	 * raízes; o pinheiro gigante nasce sobre podzol e nunca era reconhecido. O host acrescenta solos de
+	 * .../jnpc_tree_soil.json (padrão: #minecraft:dirt, que na 1.21.1 já inclui terra, grama, podzol,
+	 * micélio, lama e musgo). Fase 5: na 26.1.2 a tag minecraft:dirt tinha só terra, terra grossa e terra
+	 * com raízes (por isso lá o padrão era #minecraft:substrate_overworld, que não existe na 1.21.1); o
+	 * pinheiro gigante nasce sobre podzol e não era reconhecido. O host acrescenta solos de
 	 * outros mods por datapack.
 	 */
 	public static final TagKey<Block> TREE_SOIL = tag("jnpc_tree_soil");

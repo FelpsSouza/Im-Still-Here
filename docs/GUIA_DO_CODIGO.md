@@ -81,7 +81,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/im_still_here/tags/item/jnpc_tool_containers.json` | Itens que contam como **cinto de ferramentas**: o JNPC pega emprestadas as ferramentas guardadas neles (padrão: `toolbelt:belt`, opcional). |
 | `resources/data/im_still_here/jnpc_hunt_targets/default.json` | Apelidos de animais da tarefa "caçar" ("vaca" → `minecraft:cow`, "animais" → `#im_still_here:jnpc_huntable`...). |
 | `resources/data/im_still_here/tags/block/jnpc_hand_breakable.json` | Blocos que o JNPC também quebra com a mão (tronco, terra, folhas, plantas), quando não tem ferramenta melhor. |
-| `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:substrate_overworld`, que inclui o podzol do pinheiro gigante). |
+| `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:dirt`, que na 1.21.1 inclui o podzol do pinheiro gigante; na 26.1.2 era `#minecraft:substrate_overworld`). |
 | `resources/data/im_still_here/tags/block/jnpc_diggable.json` | Blocos que podem ser "blocos de acesso" (pedras-base, terra, netherrack...): os únicos que o JNPC quebra para alcançar um veio escondido. |
 | `resources/data/im_still_here/tags/entity_type/jnpc_huntable.json` | Animais caçáveis (vaca, porco, galinha, ovelha, coelho, coguvaca). |
 | `resources/data/im_still_here/tags/entity_type/jnpc_hunt_unavailable.json` | Mobs que o livro recusa com "não é possível caçar ... no momento" (padrão: Phantom). |
