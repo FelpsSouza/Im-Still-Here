@@ -20,6 +20,13 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o código Fabric ficou guardado na tag `v0.3.0-mc1.21.11`, como referência de lógica. O mod foi reconstruído em NeoForge 26.1.2, fase por fase, com os mesmos critérios de aceite. O Sinytra Connector (ponte Fabric → NeoForge) foi descartado: o mod mexe a fundo no jogador, na conexão e no salvamento.
 **Lição:** antes da primeira linha de código, confira a versão exata do jogo e o loader **do modpack alvo** e fixe os dois no `CLAUDE.md`. Uma API de mod não roda em outro loader.
 
+## 0.1 A segunda troca de versão: da 26.1.2 para a 1.21.1 (2026-12-13)
+
+**Problema:** com as Fases 1 a 6 prontas, a Minecraft 26.1.2 (e o ATM da 26.x) se mostrou instável em vários computadores e com vários mods.
+**Causa:** a 26.1.2 é uma versão nova; boa parte dos mods e dos modpacks ainda está se ajustando a ela. O ATM 10 (Minecraft 1.21.1, NeoForge) é o modpack maduro, com mais mods e mais jogadores.
+**Solução:** a versão da 26.1.2 ficou guardada na tag `v0.6.0-mc26.1.2`, e o mod é portado para a 1.21.1 no branch `neoforge-1.21.1`, antes da Fase 7 (o código de cliente é o que mais muda entre as versões). Plano em `PLANO_PORT_1.21.1.md`.
+**Lição:** escolha a versão pelo que os jogadores usam hoje, não pela mais nova. Faça o port **antes** das partes que mais mudam entre versões (telas, modelos, renderização), para não fazê-las duas vezes.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login
