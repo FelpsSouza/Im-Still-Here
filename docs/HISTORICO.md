@@ -499,6 +499,12 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** (1) o log do mod agora diz para onde o jogador foi mandado ("sent home to x, y, z") e a posição de agora no fim do login. (2) As viagens sem ponto de partida mostram o destino ("viajando para 64, 81, 128 (minecraft:overworld)"), como o radar. (3) O começo da sessão pode ser negativo (só o 0 é proibido, porque quer dizer "sem sessão"): 9 h dão 48% e 30 h dão 28% (70% de eficiência vezes o piso de 40%).
 **Lição:** antes de chamar algo de defeito, confira de que momento é a informação do log (antes ou depois de qual passo) e repita o teste num caso em que as posições não se confundam (aqui, um lugar a centenas de blocos). E uma ferramenta de teste precisa funcionar num mundo recém-criado, que é onde os testes começam.
 
+### O piso de 40% que dava 28% (2026-12-13)
+**Problema:** o primeiro teste de verdade do cansaço (depois da correção do `worktime`) mostrou o JNPC a 28% de um jogador com 30 h de sessão, embora a regra dissesse "piso de 40%".
+**Causa:** o piso (`balance.min_performance`) segurava só o cansaço, e o resultado ainda era multiplicado pela eficiência de 70%: 40% × 70% = 28%. Era o que o código e os textos diziam, mas não o que o usuário queria.
+**Solução:** decisão do usuário: o piso vale para o ritmo FINAL. O `WorkPace.blockTimeMultiplier` agora corta o tempo por bloco em 1 / 0,4 = 2,5x. Com os padrões: 3 h → 61%, 9 h → 48%, 12 h → 44%, 15 h ou mais → 40%. Se o host puser a eficiência abaixo do piso, vale a eficiência (o piso nunca deixa o JNPC mais rápido). A caça não muda: lá só o cansaço conta, e ele já parava em 2,5x.
+**Lição:** um "piso" precisa dizer de quê. Quando duas regras se multiplicam, escreva o exemplo com o número final que o jogador vai ver.
+
 ---
 
 ## Fase 6 — Eventos

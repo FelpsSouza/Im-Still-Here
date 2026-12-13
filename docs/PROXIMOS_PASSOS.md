@@ -1280,7 +1280,7 @@ Decisões tomadas pelo Claude na etapa 5 (**a confirmar com o usuário**):
 
 Testado com servidor + Bob + Watcher:
 - Obsidiana com picareta de diamante sem encantamento (um jogador leva 9,4 s), descontando ~1,5 s de atraso do console: sessão 0 h → ~13,6 s (esperado 13,4); 7 h → ~17,3 s (esperado 17,4); 3 degraus → ~19,7 s (esperado 19,6). O "100 h" ficou em ~10 h porque o mundo de teste é novo (o começo da sessão não fica antes do relógio do mundo).
-- Piso: com `fatigue_per_step` 1 e 7 h, o ritmo ficou em 28% (= 40% × 70%).
+- Piso: com `fatigue_per_step` 1 e 7 h, o ritmo ficou em 28% (= 40% × 70%). **Mudado em 2026-12-13 (decisão do usuário):** o piso vale para o ritmo final; com os padrões, 3 h → 61%, 9 h → 48%, 12 h → 44%, 15 h ou mais → 40%; com `min_performance` 0.6, 30 h → 60%.
 - Longe, 2 min adiantados (andar 0 e freio 30 só para o teste, depois voltaram a 3 e 3): 9 pedras com 0 h e 7 com 7 h, exatamente a conta; parou por tempo.
 
 Decisões tomadas pelo Claude na etapa 4 (**resposta do usuário em 2026-12-07: ok por enquanto; faltam testes de campo para decidir se algo muda**):

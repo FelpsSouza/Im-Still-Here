@@ -392,8 +392,9 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue BALANCE_FATIGUE_PER_STEP;
 
 	/**
-	 * balance.min_performance (Fase 5, etapa 4): o piso do rendimento decrescente (0.4 = nunca abaixo
-	 * de 40% do rendimento do começo da sessão, ou seja, no máximo 2,5x o tempo). Ver WorkPace.
+	 * balance.min_performance (Fase 5, etapa 4): o piso do ritmo final (0.4 = somando a eficiência e o
+	 * cansaço, nunca abaixo de 40% de um jogador, ou seja, no máximo 2,5x o tempo). Até 2026-12-13 valia
+	 * só para o cansaço. Ver WorkPace.
 	 */
 	public static final ModConfigSpec.DoubleValue BALANCE_MIN_PERFORMANCE;
 
@@ -1186,7 +1187,7 @@ public final class ImStillHereConfig {
 				.comment("Rendimento decrescente: tempo a mais por degrau. 0.15 = depois de 3 h, cada bloco ou animal leva 15% a mais; depois de 6 h, 30% a mais. 0 = sem rendimento decrescente.")
 				.defineInRange("fatigue_per_step", 0.15, 0.0, 2.0));
 		BALANCE_MIN_PERFORMANCE = register(builder
-				.comment("Piso do rendimento decrescente: o rendimento nunca fica abaixo desta fração do começo da sessão. 0.4 = no máximo 2,5x o tempo por bloco ou animal.")
+				.comment("Piso do ritmo final: somando a eficiência e o rendimento decrescente, o JNPC nunca trabalha abaixo desta fração da velocidade de um jogador. 0.4 = 40%, no máximo 2,5x o tempo por bloco ou animal. Se a eficiência for menor que o piso, vale a eficiência.")
 				.defineInRange("min_performance", 0.4, 0.05, 1.0));
 		BALANCE_INACTIVITY_HOURS = register(builder
 				.comment("Horas de JNPC funcionando (só com o servidor ligado) sem o jogador entrar. Passado esse tempo, o JNPC diz uma fala (motivo \"inactivity\" das falas) e vai embora de vez; a bolsa fica para o jogador. O tempo na fila não conta. 0 = nunca.")

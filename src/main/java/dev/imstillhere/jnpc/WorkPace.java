@@ -1,14 +1,17 @@
 /*
  * WorkPace.java: o ritmo de trabalho do JNPC (Fase 5, etapa 4, anti-farm).
  *
- * DUAS REGRAS (decisões do usuário para a Fase 5):
+ * TRÊS REGRAS (decisões do usuário na Fase 5 e depois):
  *  1. EFICIÊNCIA DE 70% (balance.efficiency): o JNPC quebra blocos a 70% da velocidade de um jogador
  *     com a mesma ferramenta. A ferramenta (nível, Eficiência, Pressa) continua contando; só o
  *     resultado é multiplicado. Ao vivo, o BlockBreaker avança a rachadura mais devagar; longe, o
  *     FarWork cobra mais tempo por bloco. Soma com o freio longe (far.work_time_multiplier).
  *  2. RENDIMENTO DECRESCENTE (balance.fatigue_*): a cada 3 h de JNPC funcionando, cada bloco ou animal
- *     leva 15% mais tempo, até um piso (balance.min_performance). Vale para quebrar blocos e para o
- *     intervalo entre animais caçados, ao vivo e longe.
+ *     leva 15% mais tempo. Vale para quebrar blocos e para o intervalo entre animais caçados, ao vivo e
+ *     longe.
+ *  3. PISO DO RITMO FINAL (balance.min_performance; decisão do usuário em 2026-12-13): somando a
+ *     eficiência e o cansaço, o JNPC nunca fica abaixo de 40% de um jogador. Até essa data o piso valia
+ *     só para o cansaço e era multiplicado pela eficiência (ritmo mínimo de 28%).
  *
  * O RELÓGIO: "JNPC funcionando" = tempo de jogo da Overworld desde que a sessão começou. Esse relógio
  * só anda com o servidor ligado (como o relógio da Fase 4), então o tempo com o servidor desligado não
@@ -18,8 +21,11 @@
  * A CONTA (exemplo com os padrões):
  *     degraus = parte inteira de (horas de sessão / 3)
  *     multiplicador do cansaço = mínimo(1 + 0,15 x degraus, 1 / 0,4)
- *     tempo por bloco = tempo do jogador / 0,7 x multiplicador do cansaço
- * Com 7 h de sessão: 2 degraus → 1,3; o bloco leva 1,3 / 0,7 = 1,86x o tempo de um jogador.
+ *     tempo por bloco = mínimo(multiplicador do cansaço / 0,7, 1 / 0,4)
+ * Com 7 h de sessão: 2 degraus → 1,3; o bloco leva 1,3 / 0,7 = 1,86x o tempo de um jogador (54%).
+ * Com 9 h: 3 degraus → 1,45 / 0,7 = 2,07x (48%). Com 12 h: 1,6 / 0,7 = 2,29x (44%). Com 15 h ou mais
+ * a conta passaria de 2,5x, e o piso segura em 2,5x (40%). Na caça só o cansaço conta (a eficiência é
+ * de quebrar blocos), então o teto do cansaço (2,5x) já é o mesmo piso de 40%.
  *
  * INATIVIDADE (etapa 5): a mesma sessão decide quando o JNPC vai embora de vez (balance.inactivity_hours,
  * padrão 24 h): ao vivo pelo JnpcManager, longe pelo FarClock (fim INACTIVITY). O tempo na fila não
@@ -96,13 +102,21 @@ public final class WorkPace {
 	}
 
 	/**
-	 * Multiplicador do TEMPO para quebrar um bloco: eficiência de 70% e cansaço juntos.
+	 * Multiplicador do TEMPO para quebrar um bloco: eficiência de 70% e cansaço juntos, com o piso do
+	 * ritmo final (balance.min_performance: nunca mais que 1 / 0,4 = 2,5x o tempo de um jogador).
+	 *
+	 * <p>ARMADILHA: se o host puser a eficiência ABAIXO do piso (ex.: efficiency 0.3 com
+	 * min_performance 0.4), o piso não deixa o JNPC mais rápido que a eficiência dele: o resultado nunca
+	 * fica abaixo de 1 / eficiência. Nesse caso o cansaço simplesmente não pesa mais nada.
 	 *
 	 * @param sessionTicks ticks de JNPC funcionando
-	 * @return o multiplicador (1,43 no começo da sessão, com os padrões)
+	 * @return o multiplicador (1,43 no começo da sessão e 2,5 no máximo, com os padrões)
 	 */
 	public static double blockTimeMultiplier(long sessionTicks) {
-		return fatigueMultiplier(sessionTicks) / ImStillHereConfig.BALANCE_EFFICIENCY.get();
+		double efficiencyOnly = 1.0 / ImStillHereConfig.BALANCE_EFFICIENCY.get();
+		double withFatigue = fatigueMultiplier(sessionTicks) * efficiencyOnly;
+		double floor = 1.0 / ImStillHereConfig.BALANCE_MIN_PERFORMANCE.get(); // o mais lento permitido
+		return Math.max(efficiencyOnly, Math.min(withFatigue, floor));
 	}
 
 	/**

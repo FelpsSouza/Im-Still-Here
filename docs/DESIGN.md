@@ -427,7 +427,7 @@ A progressão offline é a recompensa do mod; os mecanismos abaixo só impedem e
 | Bolsa de expedição separada | Punição recai só sobre o que o JNPC coletou | Decidido |
 | Chance de punição ligada ao risco | Armadura + DPS vs perigo da área | Decidido |
 | Baú cheio para a coleta | Limite natural de coleta | Decidido |
-| Rendimento decrescente por tempo | A cada 3 h de sessão (servidor ligado), cada bloco ou animal leva 15% mais tempo, ao vivo e longe, até o piso de 40% (balance fatigue_*, min_performance). O cansaço só zera quando o jogador entra | Implementado (Fase 5) |
+| Rendimento decrescente por tempo | A cada 3 h de sessão (servidor ligado), cada bloco ou animal leva 15% mais tempo, ao vivo e longe. Piso de 40% no ritmo FINAL (eficiência e cansaço juntos; decisão do usuário em 2026-12-13: o JNPC nunca trabalha abaixo de 40% de um jogador; se a eficiência configurada for menor que o piso, vale a eficiência) (balance fatigue_*, min_performance). O cansaço só zera quando o jogador entra | Implementado (Fase 5) |
 | Rendimento decrescente por área | Perigo da área | Implementado (Fase 4) |
 | Eficiência menor que a do jogador ativo | O JNPC quebra blocos a 70% da velocidade de um jogador; ferramenta e encantamentos continuam contando. Soma com o freio longe (far work_time_multiplier) | Implementado (Fase 5) |
 | Desgaste de ferramentas, arma e armadura | 15% maior para o JNPC, em todo item que ele desgasta; frações arredondadas para baixo (acumuladas por item ao vivo; na conta longe, de uma vez) | Implementado (Fase 5) |
