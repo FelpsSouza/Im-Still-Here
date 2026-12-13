@@ -107,6 +107,8 @@ public class ReturnHomeBehavior implements JnpcBehavior {
 			if (this.onFoot) {
 				brain.markArrivedHome();
 			}
+			// Chegou: o resumeAt não deve achar que ainda está no caminho (ver JnpcBrain.markReachedHome).
+			brain.markReachedHome();
 			brain.resumeAt(this.resumeIndex);
 			return;
 		}

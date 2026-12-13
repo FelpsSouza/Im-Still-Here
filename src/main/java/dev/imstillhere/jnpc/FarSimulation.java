@@ -253,7 +253,13 @@ public final class FarSimulation {
 		}
 		JnpcRecord back = record.withoutFar();
 		data.put(back);
-		if (JnpcManager.spawn(server, back, record, Vec3.atBottomCenterOf(ground))) {
+		// Correção de 2026-12-13: avisa ANTES do nascimento que ele está no caminho, para o cérebro não dar a
+		// expedição por encerrada ali (ver ExpeditionBehavior.returningAwayFromHome). Apagado logo depois,
+		// caso ninguém o tenha lido.
+		dev.imstillhere.ai.ExpeditionBehavior.expectMetOnTheWay(record.uuid());
+		boolean spawned = JnpcManager.spawn(server, back, record, Vec3.atBottomCenterOf(ground));
+		dev.imstillhere.ai.ExpeditionBehavior.clearMetOnTheWay(record.uuid());
+		if (spawned) {
 			if (server.getPlayerList().getPlayer(record.uuid()) instanceof JnpcPlayer jnpc && jnpc.brain() != null) {
 				// Termina a viagem a pé: anda para a base e não some por prazo enquanto houver alguém perto.
 				jnpc.brain().goHomeOnFoot(record.taskIndex());

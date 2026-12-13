@@ -89,6 +89,16 @@ public class JnpcBrain {
 	 */
 	private boolean arrivedHome;
 
+	/** O próximo chooseTask vem da chegada da volta para casa (markReachedHome): o JNPC está na base. */
+	private boolean reachedHome;
+
+	/**
+	 * O último chooseTask mandou o JNPC andar até a base para terminar a volta de uma expedição (ele
+	 * reapareceu no caminho). O resumeAt então guarda o aviso de chegada do Retorno triunfal para a chegada
+	 * de verdade, em vez de comemorar no caminho.
+	 */
+	private boolean walkingHomeFromExpedition;
+
 	/**
 	 * Fase 6, evento 10 (Saudação): o gesto em andamento (aceno ou encarada), rodando POR CIMA do comportamento
 	 * atual, como o combate; {@code null} = nenhum. Ver GreetBehavior.
@@ -384,6 +394,12 @@ public class JnpcBrain {
 		this.arrivedHome = false;
 		this.lastResumeEndedExpedition = false;
 		this.chooseTask(index);
+		if (this.walkingHomeFromExpedition) {
+			// Ainda no caminho de casa (ver chooseTask): o aviso de chegada espera a chegada de verdade, quando
+			// o ReturnHomeBehavior chamar o resumeAt de novo.
+			this.arrivedHome = arrivedHome;
+			return;
+		}
 		// ORDEM: a comemoração vem DEPOIS da escolha da tarefa (ou do depósito da expedição): ela guarda o
 		// comportamento escolhido e o devolve quando acaba.
 		if (arrivedHome) {
@@ -471,6 +487,16 @@ public class JnpcBrain {
 	}
 
 	/**
+	 * Avisa que o JNPC acabou de chegar à base pela volta para casa (qualquer uma, a pé ou não). Chamado pelo
+	 * ReturnHomeBehavior logo antes do resumeAt: com isso, o chooseTask sabe que ele está em casa mesmo que
+	 * um novo cálculo da base (espalhamento do spawn) caia um pouco mais longe. Ver
+	 * ExpeditionBehavior.returningAwayFromHome.
+	 */
+	void markReachedHome() {
+		this.reachedHome = true;
+	}
+
+	/**
 	 * O miolo do {@link #resumeAt}: escolhe a tarefa a partir de uma linha do livro (ou o depósito da
 	 * expedição que acabou de voltar). Anota em {@link #lastResumeEndedExpedition} se a chegada encerrou
 	 * uma expedição.
@@ -481,24 +507,47 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.home = null; // recalcula a base: o jogador pode ter mudado a cama de lugar
+		// Volta de uma expedição, mas ainda no meio do caminho (reapareceu longe da base: encontrado na viagem
+		// para casa, ou virou dados andando para casa). Primeiro anda até a base; a chegada (ReturnHomeBehavior)
+		// chama o resumeAt de novo, e aí o bloco de baixo encerra a expedição. Correção de 2026-12-13: ver
+		// ExpeditionBehavior.returningAwayFromHome.
+		boolean reached = this.reachedHome;
+		this.reachedHome = false;
+		this.walkingHomeFromExpedition = false;
+		if (ExpeditionBehavior.returningAwayFromHome(this, reached)) {
+			this.walkingHomeFromExpedition = true;
+			int next = Math.max(Math.max(0, index), ExpeditionBehavior.returningLine(this) + 1);
+			// A linha SEGUINTE já fica gravada: se ele virar dados de novo no caminho, a ficha não aponta
+			// para a expedição (que recomeçaria).
+			this.setTaskIndex(next);
+			this.behavior = new ReturnHomeBehavior(next);
+			return;
+		}
 		// Chegada em casa depois de uma expedição (Fase 5): primeiro guarda a bolsa no Baú de Expedição,
-		// depois segue o livro a partir desta linha. Sem baú, a bolsa espera o jogador no login.
-		boolean expeditionHome = ExpeditionBehavior.finishReturn(this);
+		// depois segue o livro a partir da linha SEGUINTE à da expedição. Sem baú, a bolsa espera o jogador
+		// no login.
+		// Correção de 2026-12-13 (achado no teste do port; o código era o mesmo na 26.1.2): antes, o livro
+		// seguia da linha "index", que podia ser a própria expedição (o JNPC virou dados andando para casa:
+		// a ficha guardava a linha da expedição). Na volta ao mundo, ele guardava a bolsa e partia de novo
+		// para a mesma expedição. Agora a linha de partida é, no mínimo, a seguinte à da expedição.
+		int endedLine = ExpeditionBehavior.finishReturn(this);
+		boolean expeditionHome = endedLine >= 0;
 		this.lastResumeEndedExpedition = expeditionHome;
+		int start = expeditionHome ? Math.max(Math.max(0, index), endedLine + 1) : Math.max(0, index);
 		if (expeditionHome && !this.hunger.isStarving()
 				&& ToDoListBook.findExpeditionChest(this.jnpc).isPresent()) {
-			this.setTaskIndex(Math.max(0, index));
-			this.depositThen(null, Math.max(0, index), Math.max(0, index));
+			this.setTaskIndex(start);
+			this.depositThen(null, start, start);
 			return;
 		}
 		if (this.hunger.isStarving()) {
 			// Sem comida, nenhuma tarefa do livro volta: só a patrulha, a parada e a saída.
 			// Acontece ao voltar de uma viagem para casa ou depois de um reinício.
-			this.setTaskIndex(Math.max(0, index));
+			this.setTaskIndex(start);
 			this.behavior = new StarvingBehavior(this.starvingPatrolTask(), this.firstHuntTask());
 			return;
 		}
-		for (int i = Math.max(0, index); i < this.tasks.size(); i++) {
+		for (int i = start; i < this.tasks.size(); i++) {
 			// Bolsa cheia diante de um minerar/coletar/caçar: a tarefa não começaria (GatherBehavior.tryStart
 			// recusa; a caça não teria onde pôr a carne). Acontece num reinício no meio do caminho até o baú. Com baú, primeiro esvazia a
 			// bolsa nele e volta a esta linha; se não der, segue para a próxima (sem laço: a linha
@@ -555,6 +604,11 @@ public class JnpcBrain {
 	 * já começou a levar a bolsa ao Baú de Expedição (a expedição acabou). Esse depósito é mantido: ele já
 	 * anda até o baú, que fica na base, e depois segue o livro. Antes, a volta a pé o trocava e o JNPC
 	 * chegava à base sem guardar a bolsa (nada se perdia: a bolsa ia para o jogador no login).
+	 *
+	 * <p>Desde a correção de 2026-12-13, o encontro no caminho avisa antes do nascimento
+	 * (ExpeditionBehavior.expectMetOnTheWay): o cérebro escolhe a volta para casa em vez do depósito, esta
+	 * função a troca pela volta a pé, e a expedição só acaba (com o depósito e o Retorno triunfal) na base.
+	 * O depósito mantido acima fica para outros casos (ex.: bolsa cheia sem expedição).
 	 *
 	 * @param resumeIndex linha do livro a retomar ao chegar
 	 */
