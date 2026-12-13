@@ -52,6 +52,18 @@ Dois problemas achados e corrigidos:
 - **"Display entity Not a string" no log** (do port): o painel do `/ish debug status` não mandava o campo de alinhamento do texto, que a 1.21.1 sempre tenta ler. Agora manda `"alignment": "center"`.
 **Lição:** uma regra de "olhar" precisa das mesmas condições que o jogo usa, inclusive as que parecem óbvias (enxergar através de blocos). E o F3+B desenha uma linha azul por entidade: o painel de status, montado na cabeça do JNPC, também ganha a sua (o usuário viu "duas linhas de visão").
 
+**Testes das Fases 4 a 6 na 1.21.1 (etapa 5 do port, 2026-12-13):** no mesmo mundo, com o radar aberto. Funcionou, sem correção de código:
+- **Fase 4:** saída para "só dados" com o perigo anotado; 2 h de conta longe (269 troncos por valor esperado); volta ao mundo com o Bob perto; bolsa e Diário no login; **reinício do servidor com o JNPC longe** (a ficha voltou e a conta seguiu); fim da comida longe, com a saída e a fala.
+- **Fase 5:** expedição a um lugar desbloqueado e às terras desconhecidas (viagem de ida e de volta, trabalho e lutas longe, recompensa do lugar); `/list` sem o JNPC; saída no criativo e com o jogador morto sem JNPC; 24 h de sessão encerram com a fala.
+- **Fase 6:** se perder na viagem (forçado e sorteado), acampamento (com a chance em 100% na config), retorno triunfal (forçado, chegada à base pelo fim da viagem com o Bob a 56 blocos), saudação (forçada); antes, um Pedido de Socorro sorteado.
+Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port só trocou nomes):
+- **Retorno triunfal no encontro do caminho:** quando um jogador encontra o JNPC voltando de uma expedição, ele já se dá por "em casa" ao reaparecer (`ExpeditionBehavior.finishReturn`) e vai direto guardar a bolsa; o `goHomeOnFoot` não roda e a chegada não é avisada, então não há comemoração.
+- **Expedição repetida:** chegando em casa como dados e voltando ao mundo depois (um jogador chegou perto), o JNPC guardou a bolsa e partiu de novo para a mesma expedição, em vez de passar para a linha seguinte do livro. Na chegada ao vivo, ele passou ("sem tarefa, parado").
+- **Depósito interrompido:** o JNPC a caminho do baú sai do mundo se ninguém está perto; a bolsa fica com ele e é entregue no login (nada se perde, mas o baú não recebe).
+- **Acampamento forçado durante a viagem:** a marca do `/ish debug event 4` fica presa à sessão longe da viagem e se perde na chegada (só o comando de teste).
+- **Radar:** 2 avisos "Could not write the JNPC radar file" quando o navegador lia o arquivo no mesmo instante (Windows trava o arquivo aberto); a próxima gravação funciona.
+**Lição:** antes de testar algo que depende da noite, confira o `doDaylightCycle`: neste mundo ele estava desligado, o relógio parado em 12.000 (dia), e o acampamento "não funcionava" só por isso.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login
