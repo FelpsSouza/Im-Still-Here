@@ -443,7 +443,7 @@ public final class ImStillHereCommand {
 				state = "no mundo em " + jnpc.blockPosition().toShortString() + " (" + jnpc.level().dimension().identifier() + "), "
 						+ (jnpc.brain() != null ? jnpc.brain().describe() : "parado");
 			} else if (record.isTraveling()) {
-				state = "viajando para casa, chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s";
+				state = travelText(record) + ", chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s";
 			} else if (record.isFar()) {
 				// Minutos pelo relógio do mundo: 1200 ticks por minuto.
 				state = "longe (só dados) em " + record.farPos().orElseThrow().pos().toShortString() + " ("
@@ -1207,8 +1207,12 @@ public final class ImStillHereCommand {
 		JnpcPlayer jnpc = found.get();
 		double hours = DoubleArgumentType.getDouble(context, VALUE_ARGUMENT);
 		long now = source.getServer().overworld().getGameTime();
-		// 72000 ticks por hora (20 por segundo x 3600); nunca 0, que quer dizer "sem sessão".
-		jnpc.setData(ModAttachments.WORK_SESSION_START.get(), Math.max(1L, now - (long) (hours * 72000.0)));
+		// 72000 ticks por hora (20 por segundo x 3600). ARMADILHA (achada no teste de 2026-12-12): num mundo
+		// novo, "agora - N horas" dá um número NEGATIVO, e antes ele era cortado para 1 (o começo do mundo),
+		// então 9 h viravam a idade do mundo. Um começo negativo é válido: WorkPace.sessionTicks só faz
+		// "agora - começo". Só o 0 é proibido, porque quer dizer "sem sessão".
+		long start = now - (long) (hours * 72000.0);
+		jnpc.setData(ModAttachments.WORK_SESSION_START.get(), start == 0L ? -1L : start);
 		int percent = WorkPace.percentOfPlayer(jnpc, now);
 		source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
 				"Sessão de %s: %.1f h; ritmo agora %d%% de um jogador.", jnpc.getPlainTextName(), hours, percent)), true);
@@ -1844,7 +1848,7 @@ public final class ImStillHereCommand {
 									? String.format(java.util.Locale.ROOT, ", próxima caça em %.1f min", jnpc.brain().huntWaitMinutes()) : "")
 					: record.isTraveling()
 							// Fora do mundo de propósito: reaparece na base quando a viagem acabar.
-							? "viajando para casa (chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s)"
+							? travelText(record) + " (chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s)"
 					: record.isFar()
 							// Fase 4: só dados, longe de todos os jogadores; volta quando alguém chegar perto.
 							// Minutos pelo relógio do mundo (20 ticks por segundo, 1200 por minuto).
@@ -1862,6 +1866,26 @@ public final class ImStillHereCommand {
 			source.sendSuccess(() -> Component.literal(line), false);
 		}
 		return records.size();
+	}
+
+	/**
+	 * Texto de uma viagem para o /ish list e o /ish debug allList.
+	 *
+	 * <p>Só a volta para casa guarda o ponto de partida na ficha (TravelInfo.from, para um jogador poder
+	 * encontrar o JNPC no caminho). A ida da expedição e a viagem de depósito não guardam: nelas o texto
+	 * mostra o destino, que a ficha guarda em farPos (onde o JNPC estará ao chegar), como faz o radar.
+	 * Até 2026-12-12 todas diziam "viajando para casa", o que confundia na ida da expedição.
+	 *
+	 * @param record a ficha do JNPC que está viajando
+	 * @return o texto, ex.: "viajando para casa" ou "viajando para 120, 64, -300 (minecraft:overworld)"
+	 */
+	private static String travelText(JnpcRecord record) {
+		if (record.travel().from().isPresent()) {
+			return "viajando para casa";
+		}
+		return record.farPos()
+				.map(to -> "viajando para " + to.pos().toShortString() + " (" + to.dimension().identifier() + ")")
+				.orElse("viajando");
 	}
 
 	/**

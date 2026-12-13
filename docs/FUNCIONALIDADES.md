@@ -108,7 +108,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 ### Cena 12. Equilíbrio (Fase 5)
 - ✅ Itens do JNPC gastam 15% a mais, ao vivo e longe (config `balance.extra_wear`).
 - ✅ Drops das lutas longe vão ao Baú de Expedição quando a bolsa enche.
-- ✅ O JNPC trabalha a 70% da velocidade de um jogador (a ferramenta continua contando) e, a cada 3 h de sessão, cada bloco ou animal leva 15% a mais, até o piso de 40%. Ao vivo e longe; `/ish list` mostra o ritmo.
+- ✅ O JNPC trabalha a 70% da velocidade de um jogador (a ferramenta continua contando) e, a cada 3 h de sessão, cada bloco ou animal leva 15% a mais, até o piso de 40%. Ao vivo e longe; `/ish list` mostra o ritmo (testado em 2026-12-12: 70% no começo, 48% com 9 h e 28% com 30 h, que é 70% vezes o piso de 40%).
 - ✅ Depois de 24 h de servidor ligado sem o jogador, o JNPC diz uma fala e vai embora de vez (ao vivo e longe; a bolsa fica para o jogador). Config `balance.inactivity_hours`.
 - ✅ Limite de JNPCs (padrão 5, `balance.max_jnpcs`). Acima dele, quem desloga espera numa fila, sem fazer nada; abriu vaga, o primeiro da fila vira JNPC ao lado da cama. Entrar no servidor tira o jogador da fila.
 - ✅ O JNPC não conta para dormir (a noite passa sem ele), não aparece no `/list` nem no número de jogadores do menu de servidores, e o tempo dele acordado não soma na "insônia" do jogador.

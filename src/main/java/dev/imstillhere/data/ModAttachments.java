@@ -122,7 +122,8 @@ public final class ModAttachments {
 
 	/**
 	 * Quando a sessão do JNPC começou, no relógio do mundo (ticks de jogo da Overworld, que só andam com
-	 * o servidor ligado). 0 = sem sessão. Gravado no .dat para valer depois de um reinício e enquanto o
+	 * o servidor ligado). 0 = sem sessão. Pode ser negativo: o /ish debug worktime finge uma sessão mais
+	 * velha que o próprio mundo (conta de WorkPace.sessionTicks continua certa). Gravado no .dat para valer depois de um reinício e enquanto o
 	 * JNPC está longe; apagado no login do jogador. Sem copyOnDeath. Ver WorkPace.
 	 */
 	public static final Supplier<AttachmentType<Long>> WORK_SESSION_START = ATTACHMENT_TYPES.register(

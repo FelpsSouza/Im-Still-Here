@@ -370,12 +370,19 @@ public final class JnpcManager {
 		Optional<JnpcRecord> record = data.get(player.getUUID());
 		if (record.isPresent() && (record.get().isTraveling() || record.get().isFar())) {
 			boolean traveling = record.get().isTraveling();
+			// Só a volta para casa guarda o ponto de partida (TravelInfo.from). Nas outras viagens (ida da
+			// expedição, depósito) o .dat diz o destino da viagem; numa expedição em curso, o
+			// ExpeditionPlaces.onOwnerLogin (que roda ANTES desta linha) já mandou o jogador para a base. Por
+			// isso o log mostra a posição de agora, e não um lugar suposto (achado no teste de 2026-12-12).
+			boolean travelingHome = traveling && record.get().travel().from().isPresent();
 			data.remove(player.getUUID());
 			saveNow(player.level().getServer());
-			ImStillHere.LOGGER.info(traveling
-					? "{} logged in while their JNPC was traveling home; they start at their base"
-					: "{} logged in while their JNPC was far from players (data only); they start where it left the world",
-					player.getPlainTextName());
+			ImStillHere.LOGGER.info(travelingHome
+					? "{} logged in while their JNPC was traveling home; they start at their base ({})"
+					: traveling
+							? "{} logged in while their JNPC was on a trip (expedition or deposit); they start at {}"
+							: "{} logged in while their JNPC was far from players (data only); they start where it left the world ({})",
+					player.getPlainTextName(), player.blockPosition().toShortString());
 		}
 	}
 

@@ -1006,7 +1006,10 @@ public final class ExpeditionPlaces {
 			dev.imstillhere.journal.JournalRecorder.onExpeditionHome(player);
 		} else {
 			JnpcDeath.sendHome(player);
-			ImStillHere.LOGGER.info("{} logged in during an expedition: sent home", player.getPlainTextName());
+			// A posição vai no log: a linha "logged in ... at (x, y, z)" do jogo é a de ANTES deste teleporte
+			// (a do .dat, no lugar da expedição), o que já confundiu um teste (2026-12-12).
+			ImStillHere.LOGGER.info("{} logged in during an expedition: sent home to {}", player.getPlainTextName(),
+					player.blockPosition().toShortString());
 		}
 	}
 

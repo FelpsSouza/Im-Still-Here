@@ -63,7 +63,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 | `/ish debug hunger <jogador> <0-20>` | Muda a fome do JNPC (testar comer e o "sem comida"). |
 | `/ish debug speed <jogador> <fator>` | Multiplica o gasto de fome e o relógio do "sem comida" (0,01 a 10.000). Ex.: `120` faz 10 min virarem 5 s. **Não é salvo:** volta ao normal se o JNPC sair do mundo. |
 | `/ish debug starve <jogador>` | O JNPC entra no "sem comida" agora. |
-| `/ish debug worktime <jogador> <horas>` | Finge que a sessão de trabalho dura N horas (0 a 168). Testa o rendimento decrescente do anti-farm (-15% a cada 3 h). |
+| `/ish debug worktime <jogador> <horas>` | Finge que a sessão de trabalho dura N horas (0 a 168), mesmo num mundo mais novo que isso (corrigido em 2026-12-12). Testa o rendimento decrescente do anti-farm (-15% a cada 3 h). |
 
 ### 1.5 Longe, perigo e combate (Fase 4)
 
