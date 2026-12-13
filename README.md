@@ -280,8 +280,8 @@ O `.jar` fica em `build/libs/`.
 
 - **O Gradle e o mod usam Java 25.** O arquivo `gradle/gradle-daemon-jvm.properties` pede um JDK 25 ao Gradle; se ele não achar um instalado, baixa sozinho.
 - **Para testar localmente:**
-  - `./gradlew runServer` abre um servidor de desenvolvimento (na primeira vez, aceite a EULA em `run/eula.txt`).
-  - `./gradlew runClientAlice`, `runClientBob` e `runClientWatcher` abrem clientes que entram sozinhos em `localhost` com esses nomes (use `online-mode=false` em `run/server.properties`). O Watcher serve para observar os testes como espectador. Atenção: um espectador não mantém o JNPC no mundo.
+  - `./gradlew runServer` abre um servidor de desenvolvimento (na primeira vez, aceite a EULA em `run-1.21.1/eula.txt`).
+  - `./gradlew runClientAlice`, `runClientBob` e `runClientWatcher` abrem clientes que entram sozinhos em `localhost` com esses nomes (use `online-mode=false` em `run-1.21.1/server.properties`). O Watcher serve para observar os testes como espectador. Atenção: um espectador não mantém o JNPC no mundo.
 
 ---
 

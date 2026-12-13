@@ -40,8 +40,8 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 
 | Pasta | Para que serve |
 |---|---|
-| `run/` | Servidor de teste: mundo, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`). |
-| `run/client/`, `run/alice/`, `run/bob/` | Pastas dos clientes de teste (uma por cliente, para dois clientes abertos não brigarem pelos mesmos arquivos). |
+| `run-1.21.1/` | Servidor de teste: mundo, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`). |
+| `run-1.21.1/client/`, `run-1.21.1/alice/`, `run-1.21.1/bob/` | Pastas dos clientes de teste (uma por cliente, para dois clientes abertos não brigarem pelos mesmos arquivos). |
 | `run-fabric-1.21.11/` | A pasta de testes da versão Fabric, guardada. **Não abra esse mundo na 26.1.2**: ele seria convertido sem volta. |
 
 ### `src/main/templates` e `src/main/resources`
@@ -934,7 +934,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 ## 4. Como testar
 
 1. **Build:** `./gradlew build` (o `.jar` fica em `build/libs/im_still_here-<versão>.jar`).
-2. **Servidor:** `./gradlew runServer`. Na primeira vez, aceite a EULA em `run/eula.txt`; para contas sem login, `online-mode=false` em `run/server.properties`.
+2. **Servidor:** `./gradlew runServer`. Na primeira vez, aceite a EULA em `run-1.21.1/eula.txt`; para contas sem login, `online-mode=false` em `run-1.21.1/server.properties`.
 3. **Clientes:** `./gradlew runClientAlice` e `./gradlew runClientBob` entram sozinhos em `localhost` com esses nomes. `./gradlew runClient` abre um cliente comum, no menu. `./gradlew runClientWatcher` (Fase 5) entra como "Watcher" só para assistir: no console, `gamerule spectators_generate_chunks false` e `gamemode spectator Watcher` (assim ele não carrega chunks nem conta como "perto"). Não feche a janela do Watcher com o servidor ligado: ele viraria um JNPC (remova com `/ish clear Watcher`).
 4. **Skins:** no modo offline não há skin própria; o jogo escolhe uma skin padrão pelo UUID. Como o JNPC tem o mesmo UUID, a skin padrão bate.
 
@@ -943,8 +943,8 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 O servidor lê comandos de um arquivo, e derrubar o processo do cliente simula o logout:
 
 ```
-tail -f run/console-in.txt | ./gradlew runServer      # num terminal (Git Bash)
-echo "ish list" >> run/console-in.txt           # manda um comando ao servidor
+tail -f run-1.21.1/console-in.txt | ./gradlew runServer      # num terminal (Git Bash)
+echo "ish list" >> run-1.21.1/console-in.txt           # manda um comando ao servidor
 ```
 
 Comandos de teste do mod: `/ish debug walk <jogador> <x y z>` (anda até um bloco) e `/ish debug restart <jogador>` (relê o livro e recomeça da primeira linha, sem relogar o jogador). `/ish debug huntcheck <jogador>` lista os animais perto do JNPC e diz se cada um pode ser caçado ou por que não (não caça nada).

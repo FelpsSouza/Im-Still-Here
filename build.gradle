@@ -37,6 +37,12 @@ tasks.named('jar', Jar).configure {
 // A Mojang distribui a 1.21.1 com Java 21; o mod é compilado para Java 21 (na 26.1.2 era o 25).
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// Pasta dos testes (mundo, EULA, configs e mods de teste). Port para a 1.21.1 (2026-12-13): os testes da
+// 1.21.1 usam a pasta run-1.21.1/, separada da run/, que guarda os mundos e os mods da 26.1.2. Um mundo
+// salvo numa versão mais nova pode se estragar se for aberto numa mais antiga, e os mods da 26.1.2 nem
+// carregam na 1.21.1. As duas pastas ficam fora do git (.gitignore).
+def testRunDir = 'run-1.21.1'
+
 neoForge {
     // Versão do NeoForge (gradle.properties).
     version = project.neo_version
@@ -51,15 +57,15 @@ neoForge {
     // Ver o comentário dentro daquele arquivo.
 
     // Configurações de execução. Cada uma vira uma tarefa "run<Nome>" (ex.: runClientAlice).
-    // Pastas:
-    //   run/          servidor de teste (mundo, EULA, server.properties)
-    //   run/client/   cliente comum (runClient)
-    //   run/alice/    e run/bob/: clientes de teste automático
+    // Pastas (dentro de testRunDir, definida no começo deste arquivo):
+    //   <testRunDir>/          servidor de teste (mundo, EULA, server.properties)
+    //   <testRunDir>/client/   cliente comum (runClient)
+    //   <testRunDir>/alice/    e <testRunDir>/bob/: clientes de teste automático
     // Separar as pastas evita que dois clientes abertos ao mesmo tempo briguem pelos mesmos arquivos.
     runs {
         client {
             client()
-            gameDirectory = project.file('run/client')
+            gameDirectory = project.file("${testRunDir}/client")
         }
 
         // Clientes de teste: entram sozinhos no servidor local com um nome fixo.
@@ -68,13 +74,13 @@ neoForge {
         // Derrubar o processo do cliente simula o logout do jogador.
         clientAlice {
             client()
-            gameDirectory = project.file('run/alice')
+            gameDirectory = project.file("${testRunDir}/alice")
             programArguments.addAll '--username', 'Alice', '--quickPlayMultiplayer', 'localhost'
         }
 
         clientBob {
             client()
-            gameDirectory = project.file('run/bob')
+            gameDirectory = project.file("${testRunDir}/bob")
             programArguments.addAll '--username', 'Bob', '--quickPlayMultiplayer', 'localhost'
         }
 
@@ -85,12 +91,13 @@ neoForge {
         // jogador que sai vira JNPC); remova com /ish clear Watcher.
         clientWatcher {
             client()
-            gameDirectory = project.file('run/watcher')
+            gameDirectory = project.file("${testRunDir}/watcher")
             programArguments.addAll '--username', 'Watcher', '--quickPlayMultiplayer', 'localhost'
         }
 
         server {
             server()
+            gameDirectory = project.file(testRunDir)
             // Sem a janela gráfica do servidor: os comandos entram pelo console.
             programArgument '--nogui'
         }
@@ -112,7 +119,7 @@ neoForge {
 
 // Liga o teclado (stdin) do terminal ao console do servidor de teste.
 // Sem isto, o ModDevGradle não repassa o que se digita: comandos como "stop" não chegam ao servidor.
-// Também é o que permite o teste automático: tail -f run/console-in.txt | ./gradlew runServer
+// Também é o que permite o teste automático: tail -f run-1.21.1/console-in.txt | ./gradlew runServer
 tasks.named('runServer', JavaExec).configure {
     standardInput = System.in
 }

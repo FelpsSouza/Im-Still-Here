@@ -31,6 +31,7 @@ bin/
 # minecraft (pastas de teste do servidor e dos clientes)
 
 run/
+run-1.21.1/
 # Pasta de testes da versão Fabric 1.21.11, guardada ao começar o NeoForge (mundo antigo, não abrir na 26.1.2)
 run-fabric-1.21.11/
 **/src/generated/**/.cache/

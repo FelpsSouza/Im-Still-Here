@@ -85,8 +85,8 @@ As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.
 - Pacote provisório: `dev.imstillhere`; mod id `im_still_here` (o usuário pode trocar depois; ver `GUIA_DO_CODIGO.md`).
 - **Código Fabric de referência:** fica na tag `v0.3.0-mc1.21.11`. Para lê-lo lado a lado sem trocar de branch: `git worktree add ../I-Still-Here-fabric v0.3.0-mc1.21.11` (pasta fora do repositório).
 - **Fontes do jogo:** o ModDevGradle gera os fontes do Minecraft com os patches do NeoForge para a IDE; confirme no MDK e na documentação como acessá-los para leitura.
-- **Pasta `run/`** (ignorada pelo git): EULA já aceita pelo usuário; `server.properties` com `online-mode=false` e `spawn-protection=0`. Confirme se o MDK usa a mesma pasta para cliente e servidor.
-- **Teste automatizado possível** (era assim no Fabric; confirmar os nomes das tarefas e como passar argumentos no ModDevGradle): servidor com console por arquivo (`tail -f run/console-in.txt | ./gradlew runServer`, depois `echo "comando" >> run/console-in.txt`) e cliente que entra sozinho com `--username Alice --quickPlayMultiplayer localhost`. Derrubar o processo do cliente simula o logout. Testes visuais (skin, TAB, dois clientes) ficam com o usuário.
+- **Pasta `run-1.21.1/`** (ignorada pelo git, criada no port em 2026-12-13): pasta dos testes da 1.21.1 (servidor e clientes; o nome fica em `testRunDir`, no `build.gradle`). EULA já aceita pelo usuário; `server.properties` com `online-mode=false` e `spawn-protection=0`; mundo `world_1211`. A pasta antiga **`run/`** guarda os mundos e os mods da 26.1.2: não a use com a 1.21.1 (um mundo de versão mais nova pode se estragar numa mais antiga).
+- **Teste automatizado possível** (era assim no Fabric; confirmar os nomes das tarefas e como passar argumentos no ModDevGradle): servidor com console por arquivo (`tail -f run-1.21.1/console-in.txt | ./gradlew runServer`, depois `echo "comando" >> run-1.21.1/console-in.txt`) e cliente que entra sozinho com `--username Alice --quickPlayMultiplayer localhost`. Derrubar o processo do cliente simula o logout. Testes visuais (skin, TAB, dois clientes) ficam com o usuário.
 
 ## Como trabalhar
 
