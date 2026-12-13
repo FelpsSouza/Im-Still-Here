@@ -15,4 +15,4 @@ plugins {
 }
 
 // Nome do projeto: aparece na IDE e nos logs do Gradle.
-rootProject.name = 'i-still-here'
+rootProject.name = 'im-still-here'

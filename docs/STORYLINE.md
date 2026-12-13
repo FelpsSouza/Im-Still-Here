@@ -1,4 +1,4 @@
-# I Still Here (ISH) — Story Line do desenvolvimento
+# I'm Still Here (ISH) — Story Line do desenvolvimento
 
 A história do mod contada fase por fase: o que foi construído, em que ordem, o que funciona hoje e o que ainda falta testar. Serve de mapa para **organizar os próximos testes** e as **documentações** (manual, divulgação, release).
 
@@ -44,7 +44,7 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 2. Ficha do JNPC (o "registro") guardada nos dados salvos do servidor.
 3. Ciclo de vida do jogador falso: nasce no logout com o estado do jogador e some no login.
 4. JNPC escondido do TAB, do limite de jogadores e das mensagens de entrar/sair; mod obrigatório nos clientes.
-5. Comandos de debug `/istillhere list` e `clear`.
+5. Comandos de debug `/ish list` e `clear`.
 
 **O que funciona hoje** (`FUNCIONALIDADES.md`, Cena 1):
 - ✅ Mesma skin, inventário e equipamento; nada duplicado nem perdido no login.
@@ -61,7 +61,7 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 **Objetivo:** o jogador escreve tarefas num livro e o JNPC as cumpre.
 
 **Construído, na ordem:**
-1. Arquivo de configuração comentado e o comando `/istillhere <área> <chave> [valor]`.
+1. Arquivo de configuração comentado e o comando `/ish <área> <chave> [valor]`.
 2. Física do JNPC e caminho pelo "mob fantasma" (o jogador falso anda como um mob invisível ensinaria), com fome congelada.
 3. Livro **To Do List**: entregue no primeiro login, marcado com o jogador, leitor de tarefas, receita (livro + pena + carne).
 4. "Cérebro" do JNPC: lê o livro linha a linha e executa a **patrulha**.

@@ -1,0 +1,23 @@
+{
+	"required": true,
+	"package": "dev.imstillhere.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"BookEditMixin",
+		"ItemStackWearMixin",
+		"ListPlayersCommandMixin",
+		"MinecraftServerMixin",
+		"ClientboundPlayerInfoUpdatePacketMixin",
+		"PlayerAdvancementsMixin",
+		"PlayerListMixin",
+		"PlayerTouchMixin",
+		"SleepStatusMixin",
+		"ServerGamePacketListenerImplMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

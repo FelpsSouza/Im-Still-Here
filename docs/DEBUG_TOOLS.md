@@ -1,4 +1,4 @@
-# Ferramentas de debug do I Still Here
+# Ferramentas de debug do I'm Still Here
 
 Este arquivo reúne **todas as ferramentas de debug e teste** que existem hoje no mod e no repositório. Nenhuma delas faz parte da experiência normal do jogador: servem para testar o JNPC sem esperar horas, ver o que ele faz quando está longe e reproduzir situações difíceis.
 
@@ -6,7 +6,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 
 | Ferramenta | Onde fica | Para quê |
 |---|---|---|
-| [Comandos `/ish debug`](#1-comandos-ish-debug) | `command/IStillHereCommand.java` | Mexer no JNPC, na bolsa, no relógio e nos eventos pelo chat ou console |
+| [Comandos `/ish debug`](#1-comandos-ish-debug) | `command/ImStillHereCommand.java` | Mexer no JNPC, na bolsa, no relógio e nos eventos pelo chat ou console |
 | [Radar](#2-radar-dos-jnpcs) | `jnpc/RadarExport.java` + `tools/radar/radar.html` | Ver no navegador onde estão os JNPCs e o que fazem, inclusive longe |
 | [Log de ações](#3-log-de-ações-activitylog) | `jnpc/ActivityLog.java` | As últimas 12 ações de cada JNPC, mostradas no radar |
 | [Clientes e servidor de teste](#4-clientes-e-servidor-de-teste) | `build.gradle` | Alice, Bob e Watcher entram sozinhos; console do servidor por arquivo |
@@ -17,7 +17,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 ## 1. Comandos `/ish debug`
 
 - **Quem pode usar:** só operadores (OP, nível 2, o mesmo de `/tp` e `/give`). Funcionam no chat e no console do servidor.
-- **Dois nomes:** `/istillhere debug ...` e a forma curta `/ish debug ...` são o mesmo comando.
+- **Nome do comando:** `/ish debug ...` (desde 2026-12-12, `/ish` é o único nome; `/istillhere` deixou de existir).
 - **`<jogador>`:** na maioria dos comandos é o **nome do jogador dono do JNPC** (o TAB sugere os nomes que têm JNPC). Quando o comando pede um jogador real online, isso está dito na tabela.
 - **JNPC "no mundo" × "longe":** vários comandos só funcionam com o JNPC no mundo (perto de um jogador, com IA). Longe, ele é só dados (ver `DESIGN.md`).
 - `debug` é palavra reservada do comando, como `list` e `clear`.
@@ -63,7 +63,7 @@ Situação em 2026-12-10 (branch `neoforge-fase6`). Ao criar uma ferramenta nova
 | `/ish debug hunger <jogador> <0-20>` | Muda a fome do JNPC (testar comer e o "sem comida"). |
 | `/ish debug speed <jogador> <fator>` | Multiplica o gasto de fome e o relógio do "sem comida" (0,01 a 10.000). Ex.: `120` faz 10 min virarem 5 s. **Não é salvo:** volta ao normal se o JNPC sair do mundo. |
 | `/ish debug starve <jogador>` | O JNPC entra no "sem comida" agora. |
-| `/ish debug worktime <jogador> <horas>` | Finge que a sessão de trabalho dura N horas (0 a 168). Testa o rendimento decrescente do anti-farm (-15% a cada 3 h). |
+| `/ish debug worktime <jogador> <horas>` | Finge que a sessão de trabalho dura N horas (0 a 168), mesmo num mundo mais novo que isso (corrigido em 2026-12-12). Testa o rendimento decrescente do anti-farm (-15% a cada 3 h). |
 
 ### 1.5 Longe, perigo e combate (Fase 4)
 
@@ -122,7 +122,7 @@ Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhan
 | `include_players` | `true` | Põe também os jogadores reais no radar. |
 | `history` | `false` | Grava `history.jsonl` (uma linha por gravação) para o replay. |
 
-**Arquivos:** `<mundo>/i_still_here/radar/radar.json` (ao vivo) e `history.jsonl` (replay). Em desenvolvimento: `run/world/i_still_here/radar/`.
+**Arquivos:** `<mundo>/im_still_here/radar/radar.json` (ao vivo) e `history.jsonl` (replay). Em desenvolvimento: `run/world/im_still_here/radar/`.
 
 **Abrir ao vivo no desenvolvimento** (como fazemos nos testes longe):
 
@@ -131,7 +131,7 @@ Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhan
    ```powershell
    python -m http.server 8765 --bind 127.0.0.1
    ```
-3. Abrir `http://localhost:8765/tools/radar/radar.html?src=/run/world/i_still_here/radar/radar.json`. Com `?src=` a página relê o arquivo a cada segundo.
+3. Abrir `http://localhost:8765/tools/radar/radar.html?src=/run/world/im_still_here/radar/radar.json`. Com `?src=` a página relê o arquivo a cada segundo.
 
 Sem servidor web: abrir `radar.html` com dois cliques e usar **Abrir radar.json** (Chrome ou Edge; no Firefox, botão **Recarregar**). O botão **Demonstração** mostra dados inventados.
 

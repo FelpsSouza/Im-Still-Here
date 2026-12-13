@@ -1,4 +1,4 @@
-# I Still Here — o que o JNPC faz e o que está planejado
+# I'm Still Here — o que o JNPC faz e o que está planejado
 
 Lista para a **demonstração final com o Watcher** antes do primeiro grande release: cada item da parte 1 vira uma cena, na ordem em que aparece. A parte 2 lista o que ainda vai ser feito.
 
@@ -108,7 +108,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 ### Cena 12. Equilíbrio (Fase 5)
 - ✅ Itens do JNPC gastam 15% a mais, ao vivo e longe (config `balance.extra_wear`).
 - ✅ Drops das lutas longe vão ao Baú de Expedição quando a bolsa enche.
-- ✅ O JNPC trabalha a 70% da velocidade de um jogador (a ferramenta continua contando) e, a cada 3 h de sessão, cada bloco ou animal leva 15% a mais, até o piso de 40%. Ao vivo e longe; `/istillhere list` mostra o ritmo.
+- ✅ O JNPC trabalha a 70% da velocidade de um jogador (a ferramenta continua contando) e, a cada 3 h de sessão, cada bloco ou animal leva 15% a mais. O ritmo final nunca fica abaixo de 40% de um jogador (`balance.min_performance`). Ao vivo e longe; `/ish list` mostra o ritmo (testado em 2026-12-13: 70% no começo, 61% com 3 h, 48% com 9 h, 44% com 12 h e 40% com 15 h ou mais).
 - ✅ Depois de 24 h de servidor ligado sem o jogador, o JNPC diz uma fala e vai embora de vez (ao vivo e longe; a bolsa fica para o jogador). Config `balance.inactivity_hours`.
 - ✅ Limite de JNPCs (padrão 5, `balance.max_jnpcs`). Acima dele, quem desloga espera numa fila, sem fazer nada; abriu vaga, o primeiro da fila vira JNPC ao lado da cama. Entrar no servidor tira o jogador da fila.
 - ✅ O JNPC não conta para dormir (a noite passa sem ele), não aparece no `/list` nem no número de jogadores do menu de servidores, e o tempo dele acordado não soma na "insônia" do jogador.
@@ -127,11 +127,12 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 
 ### Cena 13. Para o host do servidor
 - ✅ `/ish list` mostra os JNPCs pelo nome (sem o UUID). `/ish debug tools <jogador>` dá ferramentas de teste inquebráveis (itens do jogo com o nome "Debug ...").
-- ✅ `/istillhere <área> <chave> [valor]` muda as regras sem reiniciar. As áreas são follow, potions, patrol, raids, combat, hunt, hunger, gather, far, risk, balance e radar.
+- ✅ `/ish <área> <chave> [valor]` muda as regras sem reiniciar. As áreas são follow, potions, patrol, raids, combat, hunt, hunger, gather, far, risk, balance e radar.
 - ✅ Configuração completa: distâncias de combate, creeper, arco e escudo, fuga dos pillagers, alcance das poções, regras da caça, escada caracol, folhas do replantio, terras desconhecidas e outros 41 valores saíram do código para a config.
-- ✅ `/istillhere list` e `/istillhere clear <jogador>`. Todos os comandos têm a forma curta `/ish`.
+- ✅ `/ish list` e `/ish clear <jogador>`. Desde 2026-12-12 o comando se chama só `/ish` (a sigla de I'm Still Here).
+- ✅ Mundos do 0.6.0-alpha (quando o mod se chamava I'm Still Here) continuam funcionando no I'm Still Here: bolsa, expedição, lugares, JNPCs longe, livros e config são lidos pelo nome antigo e regravados pelo novo.
 - ✅ `/ish debug tp <jogador> <x y z>` (ou `here`) traz o JNPC de volta à área de testes.
-- ✅ **Radar dos JNPCs** (ferramenta de debug, fora do release; para ver o que os JNPCs longe dos jogadores fazem): com `/istillhere radar enabled true`, o servidor grava `radar.json` na pasta do mundo e a página `tools/radar/radar.html` mostra os JNPCs (trabalhando, longe ou viajando), a base, o raio da tarefa, os jogadores e a fila, com rastros, replay do histórico e modo demonstração. Privacidade: coordenadas deslocadas por padrão, nomes anônimos e jogadores de fora são opcionais. Viagens mostram o destino (casa, lugar da expedição ou baú), e `radar.html?src=...` abre já ao vivo por um servidor web local. Cada cartão tem o **log de ações** do JNPC: troca de ação, itens coletados, golpes dados e levados, mobs mortos, comida, viagens, saída para longe e o resumo da sessão longe, com a idade de cada linha.
+- ✅ **Radar dos JNPCs** (ferramenta de debug, fora do release; para ver o que os JNPCs longe dos jogadores fazem): com `/ish radar enabled true`, o servidor grava `radar.json` na pasta do mundo e a página `tools/radar/radar.html` mostra os JNPCs (trabalhando, longe ou viajando), a base, o raio da tarefa, os jogadores e a fila, com rastros, replay do histórico e modo demonstração. Privacidade: coordenadas deslocadas por padrão, nomes anônimos e jogadores de fora são opcionais. Viagens mostram o destino (casa, lugar da expedição ou baú), e `radar.html?src=...` abre já ao vivo por um servidor web local. Cada cartão tem o **log de ações** do JNPC: troca de ação, itens coletados, golpes dados e levados, mobs mortos, comida, viagens, saída para longe e o resumo da sessão longe, com a idade de cada linha.
 - ✅ Apelidos de alvo, falas do JNPC, comidas proibidas e blocos da torre podem ser trocados por datapack.
 
 ### Compatibilidade com o All The Mods 11 (Fase 5, etapa 8; testado com os mods do pack)
@@ -147,7 +148,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ **Baú de Expedição com funil embaixo ("baú infinito"):** o JNPC reconhece o baú normalmente. Se ele voltar antes de o funil esvaziar o baú, guarda o que cabe e põe o resto num baú temporário, como num baú cheio. 🟡 O funil só funciona com um jogador por perto: com o JNPC longe, ele para.
 - ✅ **Estatísticas do jogo:** o JNPC não soma nenhuma estatística ao jogador (blocos minerados, distância andada...), então missões de estatística e placares não andam com o jogador offline.
 - ✅ **Spice of Life (diário de comidas):** o que o JNPC come não entra no diário do jogador.
-- ✅ **Só com o I Still Here:** sem nenhum outro mod instalado, tudo funciona; as compatibilidades acima só entram quando o mod delas está presente.
+- ✅ **Só com o I'm Still Here:** sem nenhum outro mod instalado, tudo funciona; as compatibilidades acima só entram quando o mod delas está presente.
 - ✅ **Elites e invasores do Apotheosis longe:** nas lutas longe, um monstro pode ser um elite ou um invasor (chefe), com as chances e os bônus dos dados do Apotheosis e o nível de mundo do dono (no Haven não há invasores). Um invasor derrotado deixa os despojos de chefe (gemas, sigilos) na bolsa. Config `risk.apotheosis_mobs` e `risk.apotheosis_chance_multiplier`. 🟡 O equipamento deles ainda não conta na força.
 - ✅ **Encantamentos do Apothic Enchanting:** os níveis maiores (Inquebrável VIII, Eficiência IX, Fortuna VIII, Afiação IX...) valem ao vivo e longe. Os efeitos novos que agem por evento (Fervor do Minerador, Dádiva da Terra, Saqueador, Crescendo de Virotes) valem ao vivo e longe: a conta longe dispara os mesmos eventos do NeoForge. A espada com Conhecimento das Eras é evitada fora do seguir. A Motosserra não age no JNPC. 🟡 O Remendo não repara com o XP do JNPC (o XP vai para a bolsa, sem orbes). Lista completa em `ANALISE_APOTHIC_ENCHANTING.md`.
 - ✅ **Corações extras:** com mais vida máxima (Heart Canisters, Apotheosis), o "comer em perigo só com pouca vida" sobe na mesma proporção.
@@ -158,7 +159,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ **FTB Quests e Apotheosis:** o JNPC não completa nem avança missões. O FTB Quests já ignora jogadores falsos (matar, coletar, dimensão, abrir baú); os níveis de mundo do Apotheosis são liberados por conquistas, que o JNPC não ganha. 🟡 As estatísticas do jogo continuam contando (decisão antiga), e missões de estatística as leem: ver `PROXIMOS_PASSOS.md`.
 - ✅ **Áreas de dragão (Ice and Fire):** perto de um ninho ou caverna de dragão, longe dos jogadores, há lutas contra dragão com a mesma conta de dano dos outros monstros: o dragão tem a idade e a cor do ninho (ou da caverna), e o equipamento do JNPC decide a luta. Vencer dá os despojos do corpo (escamas da cor certa, carne, ossos) e o coração; a luta fatal não dá nada. Um dragão que o equipamento não fere é evitado. Testado no ninho de dragão elétrico: netherite com Afiação V morre; com Afiação 30, 11 dragões derrotados em uma sessão, com escamas elétricas, 11 corações e 1650 de XP.
 - ✅ **Equipamento de mods na luta longe:** encantamentos, afixos do Apotheosis e acessórios do Curios que mudam atributos (vida, armadura, velocidade e dano de ataque) entram na conta das lutas longe. 🟡 Bônus que só agem na hora do golpe (Power Glove, dano de fogo ou raio de afixos) ainda não contam. A armadura vestida conta desde o login (antes, a conta feita no login ignorava a armadura e o JNPC levava quase o triplo de dano).
-- ✅ **Aviso da mochila nunca aberta:** ao pegar uma mochila que ainda não foi aberta (o armazenamento dela só existe depois da primeira abertura), o jogador lê no chat, com o nome do item, que precisa abri-lo uma vez para o JNPC usá-lo (vale para qualquer item com armazenamento). O aviso pode ser desligado em Esc > Mods > I Still Here > Config (opção do cliente de cada jogador).
+- ✅ **Aviso da mochila nunca aberta:** ao pegar uma mochila que ainda não foi aberta (o armazenamento dela só existe depois da primeira abertura), o jogador lê no chat, com o nome do item, que precisa abri-lo uma vez para o JNPC usá-lo (vale para qualquer item com armazenamento). O aviso pode ser desligado em Esc > Mods > I'm Still Here > Config (opção do cliente de cada jogador).
 
 ---
 
@@ -195,10 +196,10 @@ Testes que ficaram para a fase de testes visuais (antes do primeiro grande relea
 ### Depois da Fase 7 — Família de mods (decisão de 2026-12-07)
 - ⬜ **ISH Core:** mod-biblioteca com as partes reaproveitáveis da IA (andar, quebrar blocos respeitando claims, lutar, poções, fugir, bolsa e baús, simulação longe).
 - ⬜ **API pública:** outros mods (do usuário ou de outros desenvolvedores) registram tarefas novas e são avisados do que o JNPC faz.
-- ⬜ O I Still Here reorganizado para usar o Core, com o mesmo comportamento de antes.
+- ⬜ O I'm Still Here reorganizado para usar o Core, com o mesmo comportamento de antes.
 
 ## Atualização antes do release final
-- ✅ Licença **Apache 2.0** com o `NOTICE` do mod original (2026-12-09): derivados são permitidos, mas precisam dar o crédito e não podem usar o nome "I Still Here". O `LICENSE` e o `NOTICE` vão dentro do `.jar`.
+- ✅ Licença **Apache 2.0** com o `NOTICE` do mod original (2026-12-09): derivados são permitidos, mas precisam dar o crédito e não podem usar o nome "I'm Still Here". O `LICENSE` e o `NOTICE` vão dentro do `.jar`.
 - 🟡 Chamar o jogador de "Jogador" (nunca "dono"), com um comando para escolher como ser chamado. Feito: nenhum texto do mod usa mais a palavra (falas, avisos, config, comentários). Falta: o comando.
 
 ### Versão beta 0.2 (depois do primeiro grande release)

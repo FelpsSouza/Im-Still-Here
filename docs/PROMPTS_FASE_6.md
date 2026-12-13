@@ -28,8 +28,8 @@ Por que assim: cada chat começa com o contexto limpo e lê as decisões dos arq
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here, branch neoforge-fase6. Estamos na Fase 6
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here, branch neoforge-fase6. Estamos na Fase 6
 (Eventos), feita um evento por chat. Este chat é do EVENTO 1: PEDIDO DE SOCORRO. Ele é o primeiro,
 então também cria a base comum dos eventos (área de config `events`, regra de raridade de 2 a 3
 eventos por sessão, cooldowns gravados).
@@ -72,8 +72,8 @@ CLAUDE.md); não faça push (o push é meu); nunca faça commit do PRIORIDADES.m
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here, branch neoforge-fase6. Estamos na Fase 6
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here, branch neoforge-fase6. Estamos na Fase 6
 (Eventos), feita um evento por chat. Este chat é do EVENTO 2: DIÁRIO DE EXPEDIÇÃO. Confira na tabela
 do PROXIMOS_PASSOS.md se o evento 1 já está ✅; se não estiver, me avise antes de começar.
 
@@ -118,8 +118,8 @@ vem depois dele. A coluna "Onde olhar no código" vai no lugar de `<ONDE OLHAR>`
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here, branch neoforge-fase6. Estamos na Fase 6
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here, branch neoforge-fase6. Estamos na Fase 6
 (Eventos), feita um evento por chat. Este chat é do EVENTO <NÚMERO>: <NOME>. Confira na tabela do
 PROXIMOS_PASSOS.md se os eventos anteriores já estão ✅; se algum não estiver, me avise antes de
 começar.
@@ -171,8 +171,8 @@ CLAUDE.md); não faça push (o push é meu); nunca faça commit do PRIORIDADES.m
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here, branch neoforge-fase6. Os 10 eventos da
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here, branch neoforge-fase6. Os 10 eventos da
 Fase 6 (Eventos) foram feitos, um por chat. Este chat é do FECHAMENTO DA FASE 6. Confira na tabela do
 PROXIMOS_PASSOS.md se os 10 eventos estão ✅; se algum não estiver, me avise antes de começar.
 
@@ -226,8 +226,8 @@ Um chat por evento (decisão do usuário, 2026-12-12). Abra um chat novo, na pas
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
 trata das PENDÊNCIAS DO EVENTO 1: PEDIDO DE SOCORRO. Antes de começar, confirme comigo em qual branch
 trabalhar (neoforge-fase6 ou o da fase em andamento).
 
@@ -272,8 +272,8 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
 trata das PENDÊNCIAS DO EVENTO 5: CONTRATEMPOS (tempestade e se perder). Antes de começar, confirme comigo em qual branch
 trabalhar (neoforge-fase6 ou o da fase em andamento).
 
@@ -312,8 +312,8 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
 trata das PENDÊNCIAS DO EVENTO 9: RETORNO TRIUNFAL. Antes de começar, confirme comigo em qual branch
 trabalhar (neoforge-fase6 ou o da fase em andamento).
 
@@ -352,8 +352,8 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
+E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
 trata das PENDÊNCIAS DO EVENTO 10: SAUDAÇÃO. Antes de começar, confirme comigo em qual branch
 trabalhar (neoforge-fase6 ou o da fase em andamento).
 

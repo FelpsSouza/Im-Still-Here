@@ -1,4 +1,4 @@
-# I Still Here — mods do ATM11 para análise aprofundada
+# I'm Still Here — mods do ATM11 para análise aprofundada
 
 Lista de mods do All The Mods 11 (0.11.1-beta) que mexem em regras centrais do JNPC e precisam de uma análise própria, cada um numa conversa separada (pedido do usuário em 2026-12-07). Cada item diz o que analisar e por quê. Ao terminar uma análise, registre o resultado aqui (e as decisões no `PROXIMOS_PASSOS.md`).
 

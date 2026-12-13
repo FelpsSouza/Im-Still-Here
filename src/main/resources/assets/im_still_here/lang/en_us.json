@@ -1,0 +1,8 @@
+{
+  "im_still_here.notice.unopened_backpack": "For the I'm Still Here JNPC to use the storage of %s, open it at least once. (To hide this notice: Esc > Mods > I'm Still Here > Config.)",
+  "im_still_here.configuration.show_backpack_notice": "Unopened storage notice",
+  "im_still_here.configuration.show_backpack_notice.tooltip": "Shows in chat that an item with storage (backpack, tool belt...) must be opened once before the JNPC can eat from it or store items in it.",
+  "im_still_here.notice.expedition_unlocked": "Region unlocked for JNPC expeditions: %s (%s). In the book: expedition <ID>. (To hide this notice: Esc > Mods > I'm Still Here > Config.)",
+  "im_still_here.configuration.show_expedition_unlock": "Unlocked region notice",
+  "im_still_here.configuration.show_expedition_unlock.tooltip": "Shows in chat each new biome or structure you step into that becomes available for the To Do List \"expedition\" task."
+}
