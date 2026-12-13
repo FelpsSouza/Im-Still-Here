@@ -27,6 +27,9 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** a versão da 26.1.2 ficou guardada na tag `v0.6.0-mc26.1.2`, e o mod é portado para a 1.21.1 no branch `neoforge-1.21.1`, antes da Fase 7 (o código de cliente é o que mais muda entre as versões). Plano em `PLANO_PORT_1.21.1.md`.
 **Lição:** escolha a versão pelo que os jogadores usam hoje, não pela mais nova. Faça o port **antes** das partes que mais mudam entre versões (telas, modelos, renderização), para não fazê-las duas vezes.
 
+**Build da 1.21.1 (etapa 1 do port):** os arquivos de build seguem o MDK oficial da 1.21.1 (Java 21, ModDevGradle 2.0.150, NeoForge 21.1.268, a mesma versão do ATM10 8.7). Diferença que pega: na 1.21.1 o `neoforge.mods.toml` **exige** `modLoader="javafml"` e `loaderVersion`, que a 26.1 deixou de pedir. A primeira compilação deu 1.132 erros, quase todos de nomes que mudaram entre as versões.
+**Lição:** compare o projeto com o MDK da versão nova arquivo por arquivo (`diff`), em vez de confiar na memória do que mudou.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login

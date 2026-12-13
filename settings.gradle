@@ -1,6 +1,6 @@
 // settings.gradle: configuração do Gradle que roda ANTES do build.gradle.
 // Diz onde o Gradle procura os plugins e qual é o nome do projeto.
-// Veio do MDK oficial do NeoForge 26.1.2 (https://github.com/NeoForgeMDKs/MDK-26.1.2-ModDevGradle).
+// Veio do MDK oficial do NeoForge (igual nos MDKs da 26.1.2 e da 1.21.1).
 
 pluginManagement {
     repositories {
@@ -10,7 +10,7 @@ pluginManagement {
 }
 
 plugins {
-    // Permite ao Gradle baixar sozinho um Java 25 (exigido pela 26.1.2) se não achar um instalado.
+    // Permite ao Gradle baixar sozinho um Java 21 (exigido pela 1.21.1) se não achar um instalado.
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 

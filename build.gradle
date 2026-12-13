@@ -1,6 +1,6 @@
 // build.gradle: a "receita" de build do mod.
-// Veio do MDK oficial do NeoForge 26.1.2 (https://github.com/NeoForgeMDKs/MDK-26.1.2-ModDevGradle)
-// e foi enxugado: só ficou o que o I'm Still Here usa.
+// Veio do MDK oficial do NeoForge (primeiro o da 26.1.2; no port de 2026-12-13, ajustado ao da 1.21.1:
+// https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle) e foi enxugado: só ficou o que o I'm Still Here usa.
 //
 // Conceitos:
 // - ModDevGradle: plugin do NeoForge que baixa o Minecraft, aplica os patches do NeoForge,
@@ -9,7 +9,7 @@
 
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.149'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
 }
 
@@ -34,12 +34,18 @@ tasks.named('jar', Jar).configure {
     from(rootProject.file('NOTICE')) { into 'META-INF' }
 }
 
-// A Mojang distribui a 26.1.2 com Java 25; o mod é compilado para Java 25.
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+// A Mojang distribui a 1.21.1 com Java 21; o mod é compilado para Java 21 (na 26.1.2 era o 25).
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {
     // Versão do NeoForge (gradle.properties).
     version = project.neo_version
+
+    // Parchment: nomes de parâmetros legíveis nos fontes do jogo (ver gradle.properties).
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
 
     // O access transformer (META-INF/accesstransformer.cfg) é encontrado sozinho pelo ModDevGradle.
     // Ver o comentário dentro daquele arquivo.
@@ -118,6 +124,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,

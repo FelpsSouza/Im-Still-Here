@@ -6,6 +6,8 @@ Este arquivo é atualizado a cada etapa. Regras detalhadas: `DESIGN.md`. Andamen
 
 Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planejado
 
+> **Port para a 1.21.1 em andamento (desde 2026-12-13, branch `neoforge-1.21.1`; plano em `PLANO_PORT_1.21.1.md`).** As marcas ✅ abaixo valem para a 26.1.2 (tag `v0.6.0-mc26.1.2`). Na 1.21.1, cada cena é testada de novo nos testes de aceite do port; esta nota sai quando eles terminarem.
+
 ---
 
 ## Parte 1 — O que o JNPC já faz (roteiro da demonstração)
