@@ -3,12 +3,12 @@
  *
  * O Apotheosis faz alguns monstros nascerem mais fortes:
  *  - ELITES: um monstro comum (ex.: esqueleto) que, com uma chance pequena ao nascer, vira uma versão
- *    reforçada (mais vida, mais dano). Arquivos em data/<ns>/apotheosis/apothic_elites/.
+ *    reforçada (mais vida, mais dano). Arquivos em data/<ns>/apothic_elites/.
  *  - INVASORES: chefes com nome, equipamento e bônus pela RARIDADE (incomum, rara, épica, mítica).
  *    Cada nascimento natural de monstro tem uma chance de virar um invasor, e essa chance depende do
  *    NÍVEL DE MUNDO do jogador (Haven, Frontier, Ascent, Summit, Pinnacle). Depois de um invasor há
- *    uma espera antes do próximo. Arquivos em data/<ns>/apotheosis/apothic_invaders/, as raridades em
- *    data/<ns>/apotheosis/rarities/ e as chances em data/apotheosis/data_maps/dimension_type/
+ *    uma espera antes do próximo. Arquivos em data/<ns>/apothic_invaders/, as raridades em
+ *    data/<ns>/rarities/ e as chances em data/apotheosis/data_maps/dimension_type/
  *    invader_spawn_rules.json.
  *
  * Longe, o JNPC não tem monstros de verdade em volta (veja FarCombat). Para as lutas esperadas
@@ -94,14 +94,25 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
 	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "apotheosis_mobs");
 
-	/** Pasta dos elites dentro de data/&lt;namespace&gt;/ (formato do Apotheosis 26.1.2-9.0.3). */
-	private static final String ELITES_FOLDER = "apotheosis/apothic_elites";
+	/**
+	 * Pasta dos elites dentro de data/&lt;namespace&gt;/ (formato do Apotheosis 1.21.1-8.7.0, o do ATM 10).
+	 *
+	 * <p>ARMADILHA do port: no Apotheosis da 26.1.2 (9.0.3) as pastas ficavam dentro de uma pasta
+	 * "apotheosis/" (data/&lt;ns&gt;/apotheosis/apothic_elites/). Na 1.21.1 não há essa pasta a mais
+	 * (data/&lt;ns&gt;/apothic_elites/). Com o caminho errado nada é lido e as lutas longe ficam só com
+	 * monstros comuns, sem erro no log: o sinal é a falta da linha "Loaded Apotheosis far-fight data".
+	 * Achado no teste com os mods do ATM 10 (2026-12-13).
+	 */
+	private static final String ELITES_FOLDER = "apothic_elites";
 
-	/** Pasta dos invasores. */
-	private static final String INVADERS_FOLDER = "apotheosis/apothic_invaders";
+	/** Pasta dos invasores (data/&lt;ns&gt;/apothic_invaders/). */
+	private static final String INVADERS_FOLDER = "apothic_invaders";
 
-	/** Pasta das raridades (pesos de cada raridade por nível de mundo). */
-	private static final String RARITIES_FOLDER = "apotheosis/rarities";
+	/** Pasta das raridades, com os pesos de cada raridade por nível de mundo (data/&lt;ns&gt;/rarities/). */
+	private static final String RARITIES_FOLDER = "rarities";
+
+	/** Valor do campo "type" de um arquivo de raridade do Apotheosis (ver o uso em {@link #prepare}). */
+	private static final String RARITY_TYPE = "apotheosis:rarity";
 
 	/**
 	 * O "data map" das chances de invasor por tipo de dimensão. Data map: um arquivo do NeoForge que
@@ -278,6 +289,12 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 		for (Map.Entry<ResourceLocation, JsonElement> file : scan(manager, RARITIES_FOLDER, ops).entrySet()) {
 			try {
 				JsonObject json = file.getValue().getAsJsonObject();
+				// "rarities" é um nome de pasta genérico: outro mod pode ter uma pasta igual com outro
+				// formato. Os arquivos do Apotheosis dizem o tipo ("apotheosis:rarity"); um tipo diferente
+				// é de outro mod e fica de fora. Sem o campo, o arquivo é lido (datapacks antigos).
+				if (json.has("type") && !RARITY_TYPE.equals(json.get("type").getAsString())) {
+					continue;
+				}
 				rarities.add(new Rarity(file.getKey(), json.has("sort_index") ? json.get("sort_index").getAsInt() : 0,
 						tierWeights(json.getAsJsonObject("weights"))));
 			} catch (RuntimeException e) {
