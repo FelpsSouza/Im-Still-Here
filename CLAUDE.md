@@ -6,12 +6,13 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 
 ## Stack e decisões fixas
 
-- **Minecraft 26.1.2, loader NeoForge.** O mod é para o modpack **All The Mods** (ATM), que roda em NeoForge 26.1.2. Compatibilidade com os mods do ATM é um objetivo do projeto.
+- **Minecraft 1.21.1, loader NeoForge 21.1.268** (desde o port de 2026-12-13, branch `neoforge-1.21.1`). O mod é para o modpack **All The Mods 10** (ATM 10), que roda em NeoForge na 1.21.1. Compatibilidade com os mods do ATM é um objetivo do projeto.
+- **Port 26.1.2 → 1.21.1 (2026-12-13):** as Fases 1 a 6 foram feitas na 26.1.2 e levadas para a 1.21.1 porque a 26.1.2 estava instável e o ATM 10 é estável e tem mais mods (plano e decisões em `PLANO_PORT_1.21.1.md`). O código da 26.1.2 está congelado na tag `v0.6.0-mc26.1.2`; as correções novas vão só para a 1.21.1. Quando um texto antigo citar a 26.1.2 como versão do mod, vale a 1.21.1.
 - **Histórico:** as Fases 1 a 3 foram feitas em **Fabric na Minecraft 1.21.11** (erro de versão e de loader, descoberto depois). Esse código está preservado na tag `v0.3.0-mc1.21.11` e serve de **referência de lógica**, não de API. O projeto foi **reconstruído em NeoForge**, fase por fase (branches `neoforge`, `neoforge-fase2`, `neoforge-fase3`; ver `PROXIMOS_PASSOS.md`). A Fase 4 em diante é design novo (branches `neoforge-fase4` e `neoforge-fase5`).
-- **Template oficial:** MDK do NeoForge para a 26.1.2 com ModDevGradle (https://github.com/NeoForgeMDKs/MDK-26.1.2-ModDevGradle). Valores conferidos em 2026-12-04: `minecraft_version=26.1.2`, `neo_version=26.1.2.130`. Use o que o MDK recomendar para Java, Gradle e plugins. Não assuma nada de memória: confirme na documentação (https://docs.neoforged.net) e nos fontes da 26.1.2.
-- **A 26.1 vem sem nomes embaralhados:** o código usa os nomes oficiais da Mojang (os mesmos do código Fabric antigo, que já usava os mappings da Mojang). Mas a Mojang mudou coisas por dentro entre a 1.21.11 e a 26.1.2: confira cada classe e método nos fontes antes de usar.
+- **Template oficial:** MDK do NeoForge para a 1.21.1 com ModDevGradle (https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle). Valores em uso (2026-12-13): `minecraft_version=1.21.1`, `neo_version=21.1.268`, ModDevGradle 2.0.150, Gradle 9.2.1, Java 21, Parchment `2024.11.17` (nomes dos parâmetros). Não assuma nada de memória: confirme na documentação (https://docs.neoforged.net) e nos fontes da 1.21.1 (`build/moddev/artifacts/neoforge-21.1.268-sources.jar`).
+- **Nomes da Mojang:** o código usa os nomes oficiais da Mojang. Mas a API da 1.21.1 é mais antiga que a da 26.1.2 e que a do código Fabric (1.21.11): `ResourceLocation` em vez de `Identifier`, `CompoundTag` em vez de `ValueInput`/`ValueOutput`, `IItemHandler` em vez da Transfer API, sem os componentes `WEAPON`, `BLOCKS_ATTACKS` e `EQUIPPABLE` (arma, escudo e armadura reconhecidos por tags e atributos). Confira cada classe e método nos fontes da 1.21.1 antes de usar.
 - **Mod universal: cliente e servidor obrigatórios** (no `neoforge.mods.toml`, o mod é exigido nos dois lados). O núcleo roda no servidor. O código de cliente (GUIs, itens e blocos com visual próprio) só entra na Fase 7.
-- **O JNPC é um jogador falso** (como no mod Carpet), não uma entidade customizada. Isso dá compatibilidade nativa com mods de lápide, claims e gamerules. O Carpet (https://github.com/gnembon/fabric-carpet, classe `EntityPlayerMPFake`) e o código Fabric da tag servem de referência de abordagem; escreva código próprio para NeoForge 26.1.2.
+- **O JNPC é um jogador falso** (como no mod Carpet), não uma entidade customizada. Isso dá compatibilidade nativa com mods de lápide, claims e gamerules. O Carpet (https://github.com/gnembon/fabric-carpet, classe `EntityPlayerMPFake`) e o código Fabric da tag servem de referência de abordagem; escreva código próprio para NeoForge 1.21.1.
 - Usuário do projeto **não é especialista em Java**: explique decisões em linguagem simples.
 
 ### Equivalências Fabric → NeoForge (ponto de partida; confirmar cada uma na documentação)
@@ -69,7 +70,7 @@ Mod de Minecraft para multiplayer. Quando um jogador desloga, o personagem dele 
 
 ## Fases
 
-As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`). A Fase 6 foi concluída em 2026-12-12 (branch `neoforge-fase6`): os 10 eventos (1 a 4 em 2026-12-10, 5 a 9 em 2026-12-11, 10 em 2026-12-12) e o fechamento. As pendências de cada evento são feitas num chat por evento (textos em `PROMPTS_FASE_6.md`, "Pendências por evento"). Próxima: a Fase 7.
+As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.21.11`) e foram **refeitas em NeoForge 26.1.2** (concluídas em 2026-12-06), com os mesmos critérios de aceite (registrados em `PROXIMOS_PASSOS.md`). A Fase 4 foi concluída em NeoForge em 2026-12-06 e a Fase 5 em 2026-12-08 (branch `neoforge-fase5`). A Fase 6 foi concluída em 2026-12-12 (branch `neoforge-fase6`): os 10 eventos (1 a 4 em 2026-12-10, 5 a 9 em 2026-12-11, 10 em 2026-12-12) e o fechamento. Em 2026-12-13 tudo foi levado para a 1.21.1 (branch `neoforge-1.21.1`), com os testes de aceite das Fases 1 a 6 e o teste com os mods do ATM 10 refeitos. As pendências de cada evento são feitas num chat por evento (textos em `PROMPTS_FASE_6.md`, "Pendências por evento"), já na 1.21.1. Próxima: a Fase 7.
 
 1. MVP: JNPC aparece no logout e some no login (**concluída em NeoForge em 2026-12-05**, branch `neoforge`)
 2. Livro To Do List: tarefas por texto, patrulhar (modos pacífico e ativo) e seguir (defesa do alvo e poções), fuga de pillagers (**concluída em NeoForge em 2026-12-05**, branch `neoforge-fase2`)
@@ -81,18 +82,19 @@ As Fases 1 a 3 foram concluídas em Fabric 1.21.11 (2026-12-04, tag `v0.3.0-mc1.
 
 ## Ambiente de desenvolvimento (Windows)
 
-- **Java 25** instalado em `C:\Program Files\Microsoft\jdk-25.0.5.103-hotspot` (o `java` do PATH é o 21). Confirme no MDK qual Java a 26.1.2 exige; se for o 25, defina `JAVA_HOME` para esse caminho antes de `./gradlew`.
+- **Java 21** para o mod (o `java` do PATH é o 21; o `build.gradle` pede a toolchain 21). O **Java 25** instalado em `C:\Program Files\Microsoft\jdk-25.0.5.103-hotspot` era o da 26.1.2; o Gradle 9.2.1 também roda com ele no `JAVA_HOME`.
 - Pacote provisório: `dev.imstillhere`; mod id `im_still_here` (o usuário pode trocar depois; ver `GUIA_DO_CODIGO.md`).
 - **Código Fabric de referência:** fica na tag `v0.3.0-mc1.21.11`. Para lê-lo lado a lado sem trocar de branch: `git worktree add ../I-Still-Here-fabric v0.3.0-mc1.21.11` (pasta fora do repositório).
-- **Fontes do jogo:** o ModDevGradle gera os fontes do Minecraft com os patches do NeoForge para a IDE; confirme no MDK e na documentação como acessá-los para leitura.
+- **Fontes do jogo:** o ModDevGradle gera os fontes do Minecraft com os patches do NeoForge em `build/moddev/artifacts/neoforge-21.1.268-sources.jar` (leia com `unzip -p`). O `minecraft-patched-26.1.2...` da mesma pasta é da versão antiga.
 - **Pasta `run-1.21.1/`** (ignorada pelo git, criada no port em 2026-12-13): pasta dos testes da 1.21.1 (servidor e clientes; o nome fica em `testRunDir`, no `build.gradle`). EULA já aceita pelo usuário; `server.properties` com `online-mode=false` e `spawn-protection=0`; mundo `world_1211`. A pasta antiga **`run/`** guarda os mundos e os mods da 26.1.2: não a use com a 1.21.1 (um mundo de versão mais nova pode se estragar numa mais antiga).
-- **Teste automatizado possível** (era assim no Fabric; confirmar os nomes das tarefas e como passar argumentos no ModDevGradle): servidor com console por arquivo (`tail -f run-1.21.1/console-in.txt | ./gradlew runServer`, depois `echo "comando" >> run-1.21.1/console-in.txt`) e cliente que entra sozinho com `--username Alice --quickPlayMultiplayer localhost`. Derrubar o processo do cliente simula o logout. Testes visuais (skin, TAB, dois clientes) ficam com o usuário.
+- **Teste automatizado:** servidor com console por arquivo (`tail -f run-1.21.1/console-in.txt | ./gradlew runServer`, depois `echo "comando" >> run-1.21.1/console-in.txt`) e clientes que entram sozinhos: `./gradlew runClientAlice` e `./gradlew runClientBob` (pastas `run-1.21.1/alice` e `run-1.21.1/bob`). Derrubar o processo do cliente simula o logout. Testes visuais (skin, TAB, dois clientes) ficam com o usuário.
+- **Mods do ATM 10 nos testes:** a seleção da etapa 10 do port (Corail Tombstone, FTB Chunks, Curios, Sophisticated Backpacks, Apotheosis e as bibliotecas deles) fica em `run-1.21.1/mods`, `run-1.21.1/alice/mods` e `run-1.21.1/bob/mods`, copiada da instalação do ATM 10 do usuário (`%APPDATA%\.minecraft\versions\All the Mods 10 - ATM10 All the Mods 10-8.0\mods`). Para testar sem eles, tire os arquivos dessas pastas.
 
 ## Como trabalhar
 
 - Responda ao usuário em **português**. Identificadores (classes, métodos, variáveis) e mensagens de commit em **inglês**. **Comentários e Javadoc em português** (ver a regra de código comentado abaixo).
 - Antes de cada fase, apresente um **plano curto** e espere confirmação.
-- **Não invente APIs.** Em dúvida, leia os fontes da 26.1.2 e a documentação do NeoForge.
+- **Não invente APIs.** Em dúvida, leia os fontes da 1.21.1 e a documentação do NeoForge.
 - Implemente **só a fase atual**. O que ficar para depois vira `TODO(faseN)` no código.
 - Commits pequenos, a cada etapa que funciona. `./gradlew build` precisa passar. O usuário faz o push sozinho.
 - **Teste de verdade:** `runServer` + `runClient` com dois clientes de nomes diferentes, seguindo os critérios de aceite da fase.

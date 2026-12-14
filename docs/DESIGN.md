@@ -19,8 +19,8 @@ O loader, a versão do Minecraft e a forma de implementar o JNPC precisam ser fi
 
 | Item | Decisão atual | Observações |
 | Loader | NeoForge | O modpack alvo, All The Mods, roda em NeoForge. As Fases 1 a 3 foram feitas antes em Fabric (tag v0.3.0-mc1.21.11) e foram refeitas em NeoForge |
-| Versão do Minecraft | 26.1.2 | A versão do All The Mods; fixar também no contexto do Claude Code |
-| Modpack alvo | All The Mods (NeoForge 26.1.2) | Compatibilidade com os mods do pack é objetivo (testada na Fase 5 com os mods do ATM11) |
+| Versão do Minecraft | 1.21.1 | A versão do All The Mods 10 (port de 2026-12-13; a versão anterior, 26.1.2, está congelada na tag `v0.6.0-mc26.1.2`); fixar também no contexto do Claude Code |
+| Modpack alvo | All The Mods 10 (NeoForge 21.1 na 1.21.1) | Compatibilidade com os mods do pack é objetivo (testada na Fase 5 com os mods do ATM11, na 26.1.2, e no port com uma seleção do ATM 10: Corail Tombstone, FTB Chunks, Curios, Sophisticated Backpacks e Apotheosis) |
 | Implementação do JNPC | Jogador falso (como no Carpet) | Decidido pelo autor; compatibilidade nativa com lápides, claims e gamerules |
 | Alternativa | Entidade customizada | Mais controle de IA, mas exige integração manual com outros mods |
 | Instalação | Cliente e servidor obrigatórios | Decidido pelo autor; pensado para modpacks; permite GUIs e materiais personalizados; jogadores sem o mod não entram |
@@ -251,7 +251,7 @@ Pillagers e raids
 | Quem conta | Pillager, vindicator, evoker, ravager e illusioner (e qualquer um que carregue estandarte) | Por tag de datapack (im_still_here:jnpc_flee_from), sem IDs fixos. A bruxa fica fora da lista de fuga: é tratada como mob hostil comum (decidido no início da Fase 2 em NeoForge) |
 | Reação | O JNPC não os ataca por iniciativa. Ao ver um a até 24 blocos, se afasta em direção à base (ou ao alvo seguido) e evita a área por 5 min | Decidido |
 | Encurralado | O JNPC tenta se defender | Encurralado = pillager a até 6 blocos por 2 s seguidos durante a fuga → 10 s de luta. As áreas evitadas ficam só na memória (somem num reinício) |
-| Capitães | Só os ataca em autodefesa | Na 26.1.2, matar um capitão (quem carrega o estandarte) não dá Mau Presságio: ele deixa cair uma Garrafa Sinistra, e o efeito só vem ao beber. O JNPC não pega itens nem bebe |
+| Capitães | Só os ataca em autodefesa | Desde a 1.21 (vale na 1.21.1), matar um capitão (quem carrega o estandarte) não dá Mau Presságio: ele deixa cair uma Garrafa Sinistra, e o efeito só vem ao beber. O JNPC não pega itens nem bebe |
 | Mau Presságio do jogador | Se o jogador deslogou com Mau Presságio, o efeito continua no JNPC e corre até acabar (continuidade). Enquanto ele durar, o JNPC não entra em área de vila; se a base fica numa vila, ele espera fora dela | Decidido no início da Fase 2 em NeoForge (substitui a remoção do efeito ao devolver o estado). Evita raid disparada offline |
 | Revisão futura | Reavaliar quando existir o complemento They Are Here | |
 
@@ -642,12 +642,12 @@ Roadmap em fases
 O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só depois ganha tarefas, simulação, risco e eventos.
 
 | Fase | Objetivo | Entregas | Status |
-| 1. MVP | JNPC aparece no logout e some no login | Skin, inventário e equipamento copiados; estado salvo em NBT | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05) |
-| 2. Livro | Configurar tarefas pelo To Do List | Entrega do livro, leitura do texto, patrulhar (com modo pacífico ou ativo) e seguir (com defesa do alvo e apoio com poções), fuga de pillagers | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05) |
-| 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
-| 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
-| 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Concluída (2026-12-12; os 10 eventos de 2026-12-10 a 2026-12-12 e o fechamento) |
+| 1. MVP | JNPC aparece no logout e some no login | Skin, inventário e equipamento copiados; estado salvo em NBT | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05); levada para a 1.21.1 em 2026-12-13 |
+| 2. Livro | Configurar tarefas pelo To Do List | Entrega do livro, leitura do texto, patrulhar (com modo pacífico ou ativo) e seguir (com defesa do alvo e apoio com poções), fuga de pillagers | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05); levada para a 1.21.1 em 2026-12-13 |
+| 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos; levada para a 1.21.1 em 2026-12-13 |
+| 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06); levada para a 1.21.1 em 2026-12-13 |
+| 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08); levada para a 1.21.1 em 2026-12-13 |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Concluída (2026-12-12; os 10 eventos de 2026-12-10 a 2026-12-12 e o fechamento); levada para a 1.21.1 em 2026-12-13 |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -689,13 +689,16 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 6. Eventos | Fechamento da Fase 6 (2026-12-12), testes do grupo A que sobraram: login do jogador com 50% ou mais dos monstros da emboscada mortos (o JNPC de diamante vence antes de um cliente entrar); trechos `lost_unknown` e `_home` do Diário; Achado e Escavação em outras tarefas longe, com a bolsa cheia sem Baú de Expedição e o trecho `.one`; limite de 1 mapa por sessão; reinício do servidor entre a volta e a chegada do Retorno triunfal | Teste | Atualizações futuras |
 | 6. Eventos | Testes com dois jogadores reais: dois ajudantes no mesmo Pedido de Socorro; o seguir na Saudação (não cumprimenta quem segue, cumprimenta o outro) | Em observação | Depois do lançamento, em servidores de verdade (Atualizações futuras) |
 | 6. Eventos | Diário: estruturas e biomas aparecem pelo ID ("village_taiga"); "Foi rapidinho" numa sessão de 22 min (achados do fechamento) | Revisão | Atualizações futuras (ver "Nomes traduzidos de estruturas e biomas") |
+| Port 1.21.1 | Achados dos testes do port (2026-12-13): a caminhada de depósito no baú é interrompida quando o JNPC vira dados (a bolsa chega no login, sem perda); o Acampamento forçado com `/ish debug event 4` durante a viagem se perde (só a ferramenta de teste); avisos de arquivo travado ao gravar o radar no Windows | Revisão | Atualizações futuras |
+| Port 1.21.1 | Teste com os mods do ATM 10 (2026-12-13), observações: a primeira lápide da Alice sumiu com o Bob no criativo ao lado (não reproduzido); `/damage ... minecraft:generic` não machuca o JNPC com os mods (golpes de monstros sim); com o Baú de Expedição numa área protegida, o aviso diz "os 3 baús temporários estão cheios" em vez de "protegidos" | Teste / Revisão | Fase de testes visuais |
+| Port 1.21.1 | Teste com o pacote ATM 10 inteiro (decisão 5 do port: a seleção foi testada; o pacote inteiro fica para um teste final) e o Mapa do tesouro forçado no jogo (`/ish debug event 3`, só funciona digitado por um jogador) | Teste | Antes do release na 1.21.1 |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
 
 Estas decisões ainda precisam de resposta antes ou durante o desenvolvimento.
 
-- [x] Loader (Fabric ou NeoForge): NeoForge 26.1.2, por causa do All The Mods
+- [x] Loader (Fabric ou NeoForge): NeoForge, por causa do All The Mods (na 26.1.2 até 2026-12-12; na 1.21.1, a do ATM 10, desde o port de 2026-12-13)
 - [x] Jogador falso ou entidade customizada
 - [x] Efeito no jogador real quando o JNPC morre
 - [x] Comportamento com baú destruído, em chunk descarregado ou em outra dimensão

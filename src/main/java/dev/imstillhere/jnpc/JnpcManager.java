@@ -513,8 +513,10 @@ public final class JnpcManager {
 
 	/**
 	 * Cria um JNPC no mundo a partir da ficha, lendo o .dat do jogador. Segue os mesmos passos do
-	 * login normal do jogo (classe {@code PrepareSpawnTask} da 26.1.2), trocando a conexão real pela
-	 * {@link JnpcConnection}.
+	 * login normal do jogo, trocando a conexão real pela {@link JnpcConnection}. Na 1.21.1 o login normal
+	 * fica dentro de {@code PlayerList.placeNewPlayer}, que também lê o .dat (por isso os dados já lidos
+	 * são entregues a ele, ver o comentário no meio do método); na 26.1.2 ficava na classe
+	 * {@code PrepareSpawnTask}.
 	 *
 	 * <p>Ordem (importa):
 	 * <ol>

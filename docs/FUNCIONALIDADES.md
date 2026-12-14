@@ -6,7 +6,7 @@ Este arquivo é atualizado a cada etapa. Regras detalhadas: `DESIGN.md`. Andamen
 
 Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planejado
 
-> **Port para a 1.21.1 em andamento (desde 2026-12-13, branch `neoforge-1.21.1`; plano em `PLANO_PORT_1.21.1.md`).** As marcas ✅ abaixo valem para a 26.1.2 (tag `v0.6.0-mc26.1.2`). Na 1.21.1, cada cena é testada de novo nos testes de aceite do port; esta nota sai quando eles terminarem.
+> **Versão: Minecraft 1.21.1 (All The Mods 10), desde o port de 2026-12-13** (branch `neoforge-1.21.1`; plano em `PLANO_PORT_1.21.1.md`). As marcas ✅ valem na 1.21.1: os testes de aceite das Fases 1 a 6 e o teste com uma seleção de mods do ATM 10 foram refeitos no port (resultados no `HISTORICO.md`). O que ainda falta testar na 1.21.1 está no "Acompanhamento das fases" do `DESIGN.md` (linhas "Port 1.21.1").
 
 ---
 

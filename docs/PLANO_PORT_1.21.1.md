@@ -1,6 +1,6 @@
 # Plano do port para Minecraft 1.21.1 (All The Mods 10)
 
-Criado em 2026-12-13. **Status: aprovado pelo usuário em 2026-12-13, com as 6 sugestões da seção "Decisões para o usuário".**
+Criado em 2026-12-13. **Status: concluído em 2026-12-13** (etapas 0 a 11). Aprovado pelo usuário em 2026-12-13, com as 6 sugestões da seção "Decisões para o usuário". Na decisão 5, foi testada a seleção de mods; o teste com o pacote ATM 10 inteiro ficou para antes do release (ver o "Acompanhamento das fases" do `DESIGN.md`).
 
 ## Objetivo
 

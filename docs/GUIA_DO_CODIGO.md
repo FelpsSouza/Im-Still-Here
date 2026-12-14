@@ -1,4 +1,4 @@
-# Guia do Código — I'm Still Here (NeoForge 26.1.2)
+# Guia do Código — I'm Still Here (NeoForge 1.21.1)
 
 Atualizado no **fechamento da Fase 4 em NeoForge** (2026-12-06), com as seções da Fase 5 e da Fase 6 (eventos 1 a 4, até 2026-12-10). Fases 1 a 3: livro To Do List, patrulhar, seguir com portais,
 viagem para casa, combate, poções, fuga de pillagers, Mau Presságio, configuração do host, a fome real, a bolsa de
@@ -8,7 +8,9 @@ Fase 4: a **simulação longe** (o JNPC sem jogador real por perto vira "só dad
 esperadas, a morte e a punição, o rendimento da tarefa longe, a viagem para casa com fome, risco e encontro no
 caminho, o Baú de Expedição longe e o arco ou a besta.
 
-O mod está sendo **reconstruído em NeoForge 26.1.2**, fase por fase. A versão anterior (Fabric 1.21.11, Fases 1 a 3)
+O mod roda em **NeoForge na Minecraft 1.21.1** (a versão do All The Mods 10) desde o port de 2026-12-13 (`docs/PLANO_PORT_1.21.1.md`).
+As Fases 1 a 6 foram feitas antes em NeoForge 26.1.2; esse código está na tag `v0.6.0-mc26.1.2`. Onde a API da 1.21.1 é diferente,
+os comentários do código explicam a forma da 1.21.1 (procure "Port para a 1.21.1"). A versão Fabric (1.21.11, Fases 1 a 3)
 e o guia dela continuam na tag `v0.3.0-mc1.21.11`: `git show v0.3.0-mc1.21.11:GUIA_DO_CODIGO.md`.
 
 Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
@@ -21,10 +23,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 
 | Arquivo | Para que serve |
 |---|---|
-| `build.gradle` | Receita de build (veio do MDK oficial do NeoForge 26.1.2). Define as execuções de teste (`runServer`, `runClient`, `runClientAlice`, `runClientBob`, `runClientWatcher`) e liga o teclado ao console do servidor. |
-| `gradle.properties` | **Versões** (Minecraft 26.1.2, NeoForge 26.1.2.130) e dados do mod: id, nome, licença, versão, pacote. |
+| `build.gradle` | Receita de build (veio do MDK oficial do NeoForge para a 1.21.1; Java 21). Define as execuções de teste (`runServer`, `runClient`, `runClientAlice`, `runClientBob`, `runClientWatcher`) e liga o teclado ao console do servidor. |
+| `gradle.properties` | **Versões** (Minecraft 1.21.1, NeoForge 21.1.268, mapeamento Parchment dos nomes de parâmetros) e dados do mod: id, nome, licença, versão, pacote. |
 | `settings.gradle` | Nome do projeto e onde o Gradle busca plugins. |
-| `gradle/gradle-daemon-jvm.properties` | Diz ao Gradle para rodar com **Java 25** (exigido pela 26.1.2). Não é preciso definir `JAVA_HOME`. |
+| `gradle/gradle-daemon-jvm.properties` | Diz ao Gradle para rodar com **Java 25** (ficou da 26.1.2; o mod em si é compilado com Java 21). Não é preciso definir `JAVA_HOME`. |
 | `gradlew` / `gradlew.bat` | Rodam o Gradle sem instalar nada (`./gradlew build`). |
 | `LICENSE` | Licença **Apache 2.0** (desde 2026-12-09; antes era CC0). Permite copiar e criar derivados, desde que levem o `NOTICE`, marquem o que mudaram e não usem o nome do mod como se fossem o oficial. Se trocar, mude junto o `mod_license` do `gradle.properties`. |
 | `NOTICE` | Aviso de autoria do **mod original**. A Apache 2.0 obriga todo derivado a carregar esse texto. O `build.gradle` coloca o `LICENSE` e o `NOTICE` dentro do `.jar` (pasta `META-INF`). |
@@ -40,9 +42,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 
 | Pasta | Para que serve |
 |---|---|
-| `run-1.21.1/` | Servidor de teste: mundo, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`). |
+| `run-1.21.1/` | Servidor de teste da 1.21.1: mundo `world_1211`, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`) e `mods/` com a seleção de mods do ATM 10 (lápide, claims, Curios, mochila, Apotheosis). |
+| `run/` | Pasta de testes da 26.1.2, guardada. **Não abra esses mundos na 1.21.1**: um mundo de versão mais nova se estraga numa mais antiga. |
 | `run-1.21.1/client/`, `run-1.21.1/alice/`, `run-1.21.1/bob/` | Pastas dos clientes de teste (uma por cliente, para dois clientes abertos não brigarem pelos mesmos arquivos). |
-| `run-fabric-1.21.11/` | A pasta de testes da versão Fabric, guardada. **Não abra esse mundo na 26.1.2**: ele seria convertido sem volta. |
+| `run-fabric-1.21.11/` | A pasta de testes da versão Fabric, guardada. **Não abra esse mundo na 1.21.1**: ele seria convertido sem volta. |
 
 ### `src/main/templates` e `src/main/resources`
 
@@ -275,7 +278,7 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `mixin/ClientboundPlayerInfoUpdatePacketMixin.java` | Esconde os JNPCs do TAB, mantendo a skin. |
 | `mixin/BookEditMixin.java` | Avisa o `ToDoListBook` quando um livro é editado ou assinado (não há evento do NeoForge para isso). |
 | `mixin/PlayerTouchMixin.java` | O JNPC não pega itens, XP, flechas nem tridentes do chão. |
-| `mixin/ItemStackWearMixin.java` | Soma o desgaste a mais (`ExtraWear`) a todo item usado pelo JNPC ao vivo: ferramentas, armas e armadura, inclusive de outros mods. Mixin porque o NeoForge 26.1.2 não tem evento de desgaste de item. |
+| `mixin/ItemStackWearMixin.java` | Soma o desgaste a mais (`ExtraWear`) a todo item usado pelo JNPC ao vivo: ferramentas, armas e armadura, inclusive de outros mods. Mixin porque o NeoForge (na 26.1.2 e na 1.21.1) não tem evento de desgaste de item. |
 | `mixin/PlayerAdvancementsMixin.java` | O JNPC não ganha conquistas em nome do jogador. |
 
 ---
@@ -318,7 +321,7 @@ Jogador A sai do servidor
 **Por que esperar o tick?** O evento de logout dispara **antes** de o jogo salvar o `.dat` e de tirar o jogador da lista.
 Se o JNPC fosse criado ali, leria um arquivo velho e ficariam dois jogadores com o mesmo UUID.
 
-Os passos 1 a 7 copiam o login normal da 26.1.2 (classe `PrepareSpawnTask` do jogo), trocando só a conexão.
+Os passos 1 a 7 copiam o login normal do jogo, trocando só a conexão. Na 1.21.1 esse login fica dentro de `PlayerList.placeNewPlayer`, que lê o `.dat` de novo; o JnpcManager entrega a ele os dados já lidos (na 26.1.2 o login ficava na classe `PrepareSpawnTask`).
 
 ### A conexão falsa no NeoForge
 
@@ -1000,7 +1003,7 @@ Comandos de teste da Fase 4:
 | **NeoForge** | Carregador de mods (loader) usado pelo modpack All The Mods: lê os mods e os injeta no Minecraft. |
 | **MDK** | "Mod Development Kit": o projeto-modelo oficial do NeoForge, de onde este projeto partiu. |
 | **ModDevGradle** | Plugin do Gradle que baixa o Minecraft, aplica os patches do NeoForge, gera os fontes do jogo e cria as tarefas `run...`. |
-| **Nomes oficiais da Mojang** | Desde a 26.1, o jogo vem com os nomes legíveis das classes (`ServerPlayer`, não `class_3222`). |
+| **Nomes oficiais da Mojang** | O NeoForge usa os nomes legíveis das classes (`ServerPlayer`, não `class_3222`), inclusive na 1.21.1. O Parchment acrescenta nomes legíveis aos parâmetros dos métodos. |
 | **Classe `@Mod`** | A classe de entrada do mod (`ImStillHere`). O NeoForge cria um objeto dela ao carregar o jogo. |
 | **Evento / event bus** | Um evento é um aviso de que algo aconteceu (jogador saiu, tick, servidor ligou). O event bus é o "quadro de avisos": o mod se inscreve com `addListener`. O `NeoForge.EVENT_BUS` traz os eventos do jogo; o bus do mod, os do carregamento (registros). |
 | **Tick** | Uma "batida" do servidor; são 20 por segundo. |
@@ -1018,7 +1021,7 @@ Comandos de teste da Fase 4:
 | **UUID** | Identificador único e permanente de uma conta (o nome pode mudar; o UUID não). |
 | **NBT** | Formato binário dos arquivos salvos do Minecraft (uma árvore de nomes e valores). |
 | **`.dat` do jogador** | `world/playerdata/<uuid>.dat`: todo o estado do jogador, em NBT. |
-| **SavedData** | Dados de um mod salvos junto com o mundo. Na 26.1.2, o servidor tem um armazenamento próprio (`server.getDataStorage()`), em `world/data/<namespace>/<nome>.dat`. |
+| **SavedData** | Dados de um mod salvos junto com o mundo. Na 1.21.1 fica no armazenamento da dimensão principal (`server.overworld().getDataStorage()`), em `world/data/im_still_here_<nome>.dat` (ex.: `im_still_here_jnpcs.dat`); na 26.1.2 o servidor tinha um armazenamento próprio. |
 | **Codec** | "Receita" que converte um objeto Java em NBT (ou JSON) e de volta. |
 | **Brigadier** | Biblioteca de comandos do Minecraft (árvore de `literal` e `argument`). |
 | **OP / nível de permissão** | Operador do servidor. Os comandos do mod exigem o nível padrão de OP. |
