@@ -86,6 +86,7 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 
 **Etapa 11 do port: documentos (2026-12-13).** O `CLAUDE.md`, o `README.md`, o `DESIGN.md`, o `GUIA_DO_CODIGO.md`, o `PROXIMOS_PASSOS.md`, o `FUNCIONALIDADES.md` e o plano do port passaram a dizer 1.21.1 (NeoForge 21.1.268, Java 21, fontes em `neoforge-21.1.268-sources.jar`, clientes `runClientAlice` e `runClientBob`, mods do ATM 10 na pasta de testes). O que ficou para depois entrou no "Acompanhamento das fases" do `DESIGN.md` (linhas "Port 1.21.1"). As seções antigas do `PROXIMOS_PASSOS.md` continuam como histórico, com um aviso de que os achados delas são dos fontes da 26.1.2. Um Javadoc do `JnpcManager.spawn` ainda citava a classe `PrepareSpawnTask` da 26.1.2: agora explica que na 1.21.1 o login normal fica dentro de `PlayerList.placeNewPlayer`.
 - **Lição:** num port, os documentos envelhecem em lugares que o compilador não aponta (versões, nomes de classes do jogo nos comentários, comandos de teste). Uma busca por "26.1" em todos os arquivos achou cada ponto.
+- **Textos de partida das pendências da Fase 6** (`PROMPTS_FASE_6.md`, eventos 1, 5, 9 e 10): agora citam a 1.21.1, o branch `neoforge-1.21.1`, a pasta certa do projeto (estava "Minecraft I'm Still Here"), a pasta de testes `run-1.21.1` e a seção do port no `PROXIMOS_PASSOS.md`. Como os quatro usam a mesma pasta de testes e o mesmo branch, são feitos um de cada vez.
 
 ---
 

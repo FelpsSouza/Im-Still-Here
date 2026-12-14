@@ -220,20 +220,21 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ## Pendências por evento (depois do fechamento da Fase 6)
 
-Um chat por evento (decisão do usuário, 2026-12-12). Abra um chat novo, na pasta do projeto, e cole o bloco do evento (o texto entre as linhas `---`).
+Um chat por evento (decisão do usuário, 2026-12-12). Abra um chat novo, na pasta do projeto, e cole o bloco do evento (o texto entre as linhas `---`). Os textos foram atualizados para a 1.21.1 em 2026-12-13, depois do port. Os chats dos eventos usam a mesma pasta de testes e o mesmo branch: faça um de cada vez.
 
 ### Evento 1: Pedido de Socorro
 
 ---
 
-Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
-trata das PENDÊNCIAS DO EVENTO 1: PEDIDO DE SOCORRO. Antes de começar, confirme comigo em qual branch
-trabalhar (neoforge-fase6 ou o da fase em andamento).
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge na Minecraft 1.21.1, modpack All The Mods 10), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 1: PEDIDO DE SOCORRO. Trabalhe no branch neoforge-1.21.1 (o port para a 1.21.1
+terminou em 2026-12-13); confirme comigo antes de criar outro branch.
 
 Antes de tudo, leia:
 - CLAUDE.md (regras do projeto e de trabalho)
-- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 1 e
+- PROXIMOS_PASSOS.md: seção "Port para a 1.21.1" (as seções das fases foram escritas na 26.1.2: confira os
+  achados técnicos nos fontes da 1.21.1) e seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 1 e
   o "Fechamento da Fase 6"
 - DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
 - GUIA_DO_CODIGO.md, para achar no código: os eventos (SosEvents, SosEvent, SosAlerts), a comemoração do evento 9 (CelebrateBehavior) e o dano na emboscada (SosEvents.onLivingDamagePost)
@@ -263,7 +264,8 @@ O que fazer neste chat:
 
 Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
 não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
-CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+CLAUDE.md); testes na pasta run-1.21.1 (mundo world_1211; nunca a pasta run/, que é da 26.1.2), perguntando antes
+de cada runServer se esse mundo serve; não faça push (o
 push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
@@ -272,14 +274,15 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
-trata das PENDÊNCIAS DO EVENTO 5: CONTRATEMPOS (tempestade e se perder). Antes de começar, confirme comigo em qual branch
-trabalhar (neoforge-fase6 ou o da fase em andamento).
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge na Minecraft 1.21.1, modpack All The Mods 10), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 5: CONTRATEMPOS (tempestade e se perder). Trabalhe no branch neoforge-1.21.1 (o port para a 1.21.1
+terminou em 2026-12-13); confirme comigo antes de criar outro branch.
 
 Antes de tudo, leia:
 - CLAUDE.md (regras do projeto e de trabalho)
-- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 5 e
+- PROXIMOS_PASSOS.md: seção "Port para a 1.21.1" (as seções das fases foram escritas na 26.1.2: confira os
+  achados técnicos nos fontes da 1.21.1) e seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 5 e
   o "Fechamento da Fase 6"
 - DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
 - GUIA_DO_CODIGO.md, para achar no código: os contratempos (MishapEvents, StormGate), a conta longe (FarClock) e o acampamento (CampEvent)
@@ -303,7 +306,8 @@ O que fazer neste chat:
 
 Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
 não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
-CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+CLAUDE.md); testes na pasta run-1.21.1 (mundo world_1211; nunca a pasta run/, que é da 26.1.2), perguntando antes
+de cada runServer se esse mundo serve; não faça push (o
 push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
@@ -312,14 +316,15 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
-trata das PENDÊNCIAS DO EVENTO 9: RETORNO TRIUNFAL. Antes de começar, confirme comigo em qual branch
-trabalhar (neoforge-fase6 ou o da fase em andamento).
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge na Minecraft 1.21.1, modpack All The Mods 10), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 9: RETORNO TRIUNFAL. Trabalhe no branch neoforge-1.21.1 (o port para a 1.21.1
+terminou em 2026-12-13); confirme comigo antes de criar outro branch.
 
 Antes de tudo, leia:
 - CLAUDE.md (regras do projeto e de trabalho)
-- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 9 e
+- PROXIMOS_PASSOS.md: seção "Port para a 1.21.1" (as seções das fases foram escritas na 26.1.2: confira os
+  achados técnicos nos fontes da 1.21.1) e seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 9 e
   o "Fechamento da Fase 6"
 - DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
 - GUIA_DO_CODIGO.md, para achar no código: a comemoração (TriumphantReturn, CelebrateBehavior), a volta para a base (ReturnHomeBehavior, FarSimulation.checkArrivals e meetOnTheWay) e o teto de eventos (EventRules)
@@ -343,7 +348,8 @@ O que fazer neste chat:
 
 Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
 não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
-CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+CLAUDE.md); testes na pasta run-1.21.1 (mundo world_1211; nunca a pasta run/, que é da 26.1.2), perguntando antes
+de cada runServer se esse mundo serve; não faça push (o
 push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
@@ -352,14 +358,15 @@ push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
 
-Contexto: mod de Minecraft "I'm Still Here" (NeoForge 26.1.2, modpack All The Mods), na pasta
-E:\Downloads\FS Digital\Minecraft I'm Still Here\I'm Still Here. A Fase 6 (Eventos) foi fechada; este chat
-trata das PENDÊNCIAS DO EVENTO 10: SAUDAÇÃO. Antes de começar, confirme comigo em qual branch
-trabalhar (neoforge-fase6 ou o da fase em andamento).
+Contexto: mod de Minecraft "I'm Still Here" (NeoForge na Minecraft 1.21.1, modpack All The Mods 10), na pasta
+E:\Downloads\FS Digital\Minecraft I Still Here\I Still Here. A Fase 6 (Eventos) foi fechada; este chat
+trata das PENDÊNCIAS DO EVENTO 10: SAUDAÇÃO. Trabalhe no branch neoforge-1.21.1 (o port para a 1.21.1
+terminou em 2026-12-13); confirme comigo antes de criar outro branch.
 
 Antes de tudo, leia:
 - CLAUDE.md (regras do projeto e de trabalho)
-- PROXIMOS_PASSOS.md: seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 10 e
+- PROXIMOS_PASSOS.md: seção "Port para a 1.21.1" (as seções das fases foram escritas na 26.1.2: confira os
+  achados técnicos nos fontes da 1.21.1) e seção "Fase 6 em NeoForge", em especial as decisões e o fechamento do evento 10 e
   o "Fechamento da Fase 6"
 - DESIGN.md: a seção do evento e as linhas dele em "Acompanhamento das fases: o que ficou para depois"
 - GUIA_DO_CODIGO.md, para achar no código: o cumprimento (Greeting, GreetBehavior), o cérebro do JNPC ao vivo (JnpcBrain) e as falas (JnpcMessages)
@@ -382,7 +389,8 @@ O que fazer neste chat:
 
 Regras: responda em português; pergunte quando algo estiver ambíguo em vez de decidir sozinho;
 não comece a programar antes de eu confirmar o plano; código comentado em português (regra do
-CLAUDE.md); antes de cada runServer, pergunte qual mundo usar (plano ou natural); não faça push (o
+CLAUDE.md); testes na pasta run-1.21.1 (mundo world_1211; nunca a pasta run/, que é da 26.1.2), perguntando antes
+de cada runServer se esse mundo serve; não faça push (o
 push é meu); nunca faça commit do PRIORIDADES.md.
 
 ---
