@@ -409,4 +409,23 @@ public class JnpcPlayer extends ServerPlayer {
 	public void resetStat(Stat<?> stat) {
 		// De propósito vazio (ver awardStat).
 	}
+
+	/**
+	 * Diz ao jogo se o JNPC pode atravessar um portal (do Nether, do Fim ou de mods). O jogo pergunta isto
+	 * quando ele encosta no bloco do portal e de novo na hora da travessia.
+	 *
+	 * <p>POR QUE NEGAR (decisão do usuário, 2026-12-29): muita gente constrói o portal ao lado da base. Na
+	 * patrulha, o JNPC parava dentro dele por acaso, ia para o Nether e perdia tempo voltando. Agora só
+	 * atravessa indo atrás do jogador que ele segue (FollowBehavior). Expedições e voltas para casa entre
+	 * dimensões não passam por aqui: são viagens pela conta. Uma tarefa futura que precise ir ao Nether a pé
+	 * deve ser liberada nesta função.
+	 *
+	 * @param allowPassengers se quem está montado também pode (regra do jogo)
+	 * @return {@code true} se pode atravessar
+	 */
+	@Override
+	public boolean canUsePortal(boolean allowPassengers) {
+		return this.brain != null && this.brain.behavior() instanceof dev.imstillhere.ai.FollowBehavior follow
+				&& follow.isGoingThroughPortal() && super.canUsePortal(allowPassengers);
+	}
 }
