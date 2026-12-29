@@ -714,6 +714,13 @@ public final class SosEvents {
 	 */
 	private static void tickActive(MinecraftServer server, SosEvent event) {
 		if (!(server.getPlayerList().getPlayer(event.jnpc) instanceof JnpcPlayer jnpc)) {
+			// ARMADILHA (achada no teste de 2026-12-28): quando o jogador do JNPC entra, o JNPC sai do mundo no
+			// começo do login, até ~1 s ANTES do PlayerLoggedInEvent. Um tick deste método nesse intervalo
+			// cancelava o pedido, e a regra dos 50% (onPlayerLoggedIn) nunca era olhada. Com o login em andamento,
+			// espera: o onPlayerLoggedIn decide. Se o login falhar, o próximo tick cai no cancelamento abaixo.
+			if (dev.imstillhere.jnpc.JnpcManager.isLoggingIn(server, event.jnpc)) {
+				return;
+			}
 			// Rede de segurança: a saída para longe, a viagem, a morte e o login do jogador já acabam o pedido
 			// pelos ganchos (onJnpcLeaving, onJnpcDeath, onPlayerLoggedIn). Chegar aqui = o JNPC saiu por outro
 			// caminho (ex.: /ish clear): o pedido é cancelado, sem recompensas.
