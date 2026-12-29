@@ -90,6 +90,9 @@ public class RaiderAvoidance {
 	/** Procura das saídas da fuga (várias direções). */
 	private final EscapeRoutes routes;
 
+	/** O pulo de uma beira alta, quando não há outra saída (ver EdgeJump). */
+	private final EdgeJump edgeJump;
+
 	/** Ticks de jogo por minuto (20 por segundo × 60). */
 	private static final long TICKS_PER_MINUTE = 1200L;
 
@@ -165,6 +168,7 @@ public class RaiderAvoidance {
 	public RaiderAvoidance(JnpcBrain brain) {
 		this.brain = brain;
 		this.routes = new EscapeRoutes(brain.jnpc());
+		this.edgeJump = new EdgeJump(brain.jnpc());
 	}
 
 	/**
@@ -321,6 +325,9 @@ public class RaiderAvoidance {
 		if (this.corneredTicks > 0) {
 			this.corneredTicks--;
 		}
+		if (this.edgeJump.tick()) {
+			return true; // pulando de uma beira: nada mais comanda o JNPC até ele tocar o chão
+		}
 		if (this.leaveVillageIfOmened()) {
 			return true;
 		}
@@ -410,21 +417,8 @@ public class RaiderAvoidance {
 		if (drop <= 0 || !jnpc.onGround()) {
 			return false;
 		}
-		BlockPos feet = jnpc.blockPosition();
 		for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-			BlockPos beside = feet.relative(side);
-			if (!jnpc.level().getBlockState(beside).getCollisionShape(jnpc.level(), beside).isEmpty()) {
-				continue; // parede ou chão do lado: não é beira
-			}
-			boolean fall = true;
-			for (int down = 1; down <= drop; down++) {
-				BlockPos below = beside.below(down);
-				if (!jnpc.level().getBlockState(below).getCollisionShape(jnpc.level(), below).isEmpty()) {
-					fall = false; // tem chão antes da queda alta
-					break;
-				}
-			}
-			if (fall) {
+			if (EdgeJump.isDrop(jnpc, side, drop)) {
 				return true;
 			}
 		}
@@ -631,6 +625,10 @@ public class RaiderAvoidance {
 		// mais longe ninguém o derruba. Creeper fica de fora (perto dele, parar é o pior).
 		double edgeRange = ImStillHereConfig.RAIDS_EDGE_THREAT_DISTANCE.get();
 		boolean edge = !creeper && jnpc.distanceToSqr(raider) <= edgeRange * edgeRange && this.isAtHighEdge();
+		if (edge && this.edgeJump.tryStart(raider, ImStillHereConfig.RAIDS_EDGE_DROP_BLOCKS.get())) {
+			this.closeTicks = 0;
+			return; // perdendo a luta e a queda compensa: pula
+		}
 		if (edge || detour) {
 			this.defendCornered(raider, giveUp ? "still close after trying other ways" : edge ? "no way out, high edge" : "no way out");
 			return;

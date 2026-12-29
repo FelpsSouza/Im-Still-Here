@@ -370,11 +370,12 @@ public class JnpcNavigator {
 	}
 
 	/**
-	 * Devolve o mob fantasma do mundo atual do JNPC, criando-o se preciso.
+	 * Devolve o mob fantasma do mundo atual do JNPC, criando-o se preciso. Usado também pelo EdgeJump, para
+	 * perguntar ao jogo se um lugar é seguro.
 	 *
 	 * @return o zumbi fantasma (fora do mundo)
 	 */
-	private Zombie ghost() {
+	Zombie ghost() {
 		if (this.ghost == null || this.ghost.level() != this.jnpc.level()) {
 			// "new Zombie(level)" só cria o objeto Java; sem level.addFreshEntity ele não entra no mundo.
 			Zombie created = new Zombie(this.jnpc.level());

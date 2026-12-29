@@ -451,6 +451,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue RAIDS_EDGE_DROP_BLOCKS;
 	/** raids.edge_threat_distance: a que distância (blocos) o perigo precisa estar para a beira contar. */
 	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
+	/** raids.edge_jump_min_hearts (2026-12-29): vida mínima (corações) que precisa sobrar para o JNPC pular de uma beira alta. */
+	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_JUMP_MIN_HEARTS;
 	/** raids.sprint_jump_hearts (2026-12-29): com esta vida ou menos (corações), o JNPC foge correndo e pulando. */
 	public static final ModConfigSpec.DoubleValue RAIDS_SPRINT_JUMP_HEARTS;
 	/** raids.cornered_detour_seconds (2026-12-29): por quanto tempo tentar outras direções antes de se considerar encurralado. */
@@ -909,6 +911,9 @@ public final class ImStillHereConfig {
 		RAIDS_CORNERED_AFTER_SECONDS = register(builder
 				.comment("Segundos seguidos com um pillager perto, fugindo, para o JNPC se considerar encurralado e se defender.")
 				.defineInRange("cornered_after_seconds", 2.0, 0.0, 30.0));
+		RAIDS_EDGE_JUMP_MIN_HEARTS = register(builder
+				.comment("Encurralado numa beira alta, sem outra saída e com poucas chances de vencer (abaixo de combat.player_min_win_chance), o JNPC pula se o dano da queda deixar pelo menos esta vida (em corações) e o chão embaixo for seguro. Um valor maior que a vida dele desliga o pulo.")
+				.defineInRange("edge_jump_min_hearts", 1.5, 0.5, 1024.0));
 		RAIDS_SPRINT_JUMP_HEARTS = register(builder
 				.comment("Com esta vida ou menos (em corações), o JNPC foge e recua correndo e pulando, para ganhar velocidade. Fugindo de um jogador ele sempre corre pulando. 0 = só fugindo de jogadores (e dos mobs da tag jnpc_sprint_jump_from).")
 				.defineInRange("sprint_jump_hearts", 3.0, 0.0, 100.0));
