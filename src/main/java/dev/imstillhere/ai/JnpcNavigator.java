@@ -129,12 +129,34 @@ public class JnpcNavigator {
 	 * @return {@code true} se há um caminho para seguir; {@code false} se nenhum foi encontrado
 	 */
 	public boolean moveTo(BlockPos target, int accuracy, boolean sprint) {
+		return this.follow(this.findPath(target, accuracy), sprint);
+	}
+
+	/**
+	 * Só calcula um caminho, sem andar por ele. A fuga usa para comparar várias saídas antes de escolher
+	 * uma (EscapeRoutes).
+	 *
+	 * @param target   o bloco de destino
+	 * @param accuracy a que distância (em blocos) do destino já conta como "chegou"
+	 * @return o caminho (pode ser parcial), ou {@code null} se nenhum foi encontrado
+	 */
+	public @Nullable Path findPath(BlockPos target, int accuracy) {
 		Zombie pathMob = this.ghost();
 		// Coloca o fantasma onde o JNPC está e diz que ele está no chão: o navegador dos mobs
 		// recusa calcular caminho para quem está no ar (GroundPathNavigation.canUpdatePath).
 		pathMob.moveTo(this.jnpc.getX(), this.jnpc.getY(), this.jnpc.getZ(), this.jnpc.getYRot(), 0.0F);
 		pathMob.setOnGround(true);
-		Path newPath = pathMob.getNavigation().createPath(target, accuracy);
+		return pathMob.getNavigation().createPath(target, accuracy);
+	}
+
+	/**
+	 * Começa a andar por um caminho já calculado por {@link #findPath}.
+	 *
+	 * @param newPath o caminho, ou {@code null}
+	 * @param sprint  {@code true} para correr
+	 * @return {@code true} se há um caminho para seguir; {@code false} (e fica parado) se ele é vazio
+	 */
+	public boolean follow(@Nullable Path newPath, boolean sprint) {
 		this.stuck = false;
 		if (newPath == null || newPath.getNodeCount() == 0) {
 			this.stop();

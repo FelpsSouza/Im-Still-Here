@@ -451,6 +451,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue RAIDS_EDGE_DROP_BLOCKS;
 	/** raids.edge_threat_distance: a que distância (blocos) o perigo precisa estar para a beira contar. */
 	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
+	/** raids.cornered_detour_seconds (2026-12-29): por quanto tempo tentar outras direções antes de se considerar encurralado. */
+	public static final ModConfigSpec.DoubleValue RAIDS_CORNERED_DETOUR_SECONDS;
 	/** combat.self_defense_range (Fase 5, etapa 7): Autodefesa: o JNPC revida um mob que o atacou só até esta distância (blocos). */
 	public static final ModConfigSpec.DoubleValue COMBAT_SELF_DEFENSE_RANGE;
 	/** combat.give_up_seconds (Fase 5, etapa 7): O JNPC desiste de um inimigo depois de tantos segundos sem conseguir acertá-lo (inalcançável, fugindo). */
@@ -905,6 +907,9 @@ public final class ImStillHereConfig {
 		RAIDS_CORNERED_AFTER_SECONDS = register(builder
 				.comment("Segundos seguidos com um pillager perto, fugindo, para o JNPC se considerar encurralado e se defender.")
 				.defineInRange("cornered_after_seconds", 2.0, 0.0, 30.0));
+		RAIDS_CORNERED_DETOUR_SECONDS = register(builder
+				.comment("Passado o cornered_after_seconds com o perigo ainda perto, o JNPC tenta fugir em outras direções por mais estes segundos antes de se considerar encurralado. Sem nenhuma saída, ele não espera este tempo. 0 = não tenta.")
+				.defineInRange("cornered_detour_seconds", 4.0, 0.0, 60.0));
 		RAIDS_CORNERED_SECONDS = register(builder
 				.comment("Por quantos segundos o JNPC encurralado luta antes de tentar fugir de novo.")
 				.defineInRange("cornered_seconds", 10.0, 1.0, 120.0));
