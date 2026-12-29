@@ -369,7 +369,9 @@ public class RaiderAvoidance {
 		// O perigo ainda vivo e à vista: continua observando (renova a espera), até o teto.
 		LivingEntity seen = this.lastThreat;
 		double watch = ImStillHereConfig.RAIDS_CHASED_FLEE_DISTANCE.get();
-		if (seen != null && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
+		// JOGADOR: não renova (decisão do usuário, 2026-12-29). Parado até 60 s olhando para quem acabou de
+		// bater nele, o JNPC parecia confuso. Se apanhar de novo, o PlayerThreat decide de novo: fugir ou lutar.
+		if (seen != null && !(seen instanceof Player) && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
 				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen)) {
 			// Volta a contar a espera inteira: ela só corre a partir do momento em que o perigo some de vista
 			// (atrás de uma parede, por exemplo). O min com o que resta do teto faz a espera acabar nele.
