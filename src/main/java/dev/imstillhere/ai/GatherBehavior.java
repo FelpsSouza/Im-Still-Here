@@ -76,6 +76,11 @@
  * tesoura, ver BlockBreaker); só quando a tarefa pede folhas (ex.: "coletar #minecraft:leaves") a
  * tesoura vale e elas caem como bloco.
  *
+ * VINHAS (decisão do usuário, 2026-12-29): com uma tesoura no inventário, antes de cortar um tronco o
+ * JNPC corta as vinhas da árvore que alcança dali (do chão ou da torre) e elas vão para a bolsa. A
+ * ordem importa: sem o tronco, a vinha perde o apoio e some sem cair. Sem tesoura, são ignoradas. Ele
+ * nunca sobe só por causa delas. As vinhas são as da tag im_still_here:jnpc_shear_vines.
+ *
  * CONEXÕES: criado pelo JnpcBrain (tarefa JnpcTask.Gather) ou pela PatrolBehavior (árvore); usa
  * BlockBreaker, JnpcNavigator, HomePoint, ExpeditionBag, PillarClimb e TrunkSpiral; ao acabar ou com a bolsa cheia chama
  * JnpcBrain.depositThen (no modo árvore, TreeReplantBehavior).
@@ -131,6 +136,25 @@ public class GatherBehavior implements JnpcBehavior {
 	 */
 	public static final TagKey<Block> DIGGABLE = TagKey.create(Registries.BLOCK,
 			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_diggable"));
+
+	/**
+	 * Tag das vinhas que o JNPC corta com tesoura ao derrubar uma árvore. Tag vazia (por datapack) = nunca.
+	 * Arquivo: resources/data/im_still_here/tags/block/jnpc_shear_vines.json.
+	 */
+	public static final TagKey<Block> SHEAR_VINES = TagKey.create(Registries.BLOCK,
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_shear_vines"));
+
+	/**
+	 * Até quantos blocos do tronco (para os lados) uma vinha conta como "desta árvore". 3 cobre o tronco
+	 * 2x2 e as cortinas de vinha da copa, sem invadir muito as árvores vizinhas da selva.
+	 */
+	private static final int VINE_SIDE_RANGE = 3;
+
+	/** Até quantos blocos acima ou abaixo dos olhos procurar vinhas (mais que isso o braço não alcança). */
+	private static final int VINE_HEIGHT_RANGE = 5;
+
+	/** Quantos blocos de vinha subir, no máximo, até achar o tronco ou a folha que segura a cortina. */
+	private static final int VINE_MAX_LENGTH = 24;
 
 	/**
 	 * Quantos blocos o JNPC examina por tick na busca. 4096 = um cubo de 16x16x16. Um raio 16 (cubo de
@@ -340,6 +364,24 @@ public class GatherBehavior implements JnpcBehavior {
 	/** {@code true} se o bloco escolhido é um bloco de acesso (não um bloco-alvo). */
 	private boolean targetIsAccess;
 
+	/**
+	 * O tronco que espera enquanto o JNPC corta as vinhas em volta. Não nulo = o {@link #target} atual é
+	 * uma vinha; no fim, o tronco volta para a lista.
+	 */
+	private @Nullable BlockPos logBehindVines;
+
+	/** Vinhas que não deram certo (área protegida, por exemplo): não são tentadas de novo. */
+	private final Set<BlockPos> badVines = new HashSet<>();
+
+	/** Troncos de árvore 2x2 em que o JNPC já foi até o pé cortar as vinhas: a escada caracol pode começar. */
+	private final Set<BlockPos> vinesDone = new HashSet<>();
+
+	/** Troncos que ainda esperam a escada caracol (o JNPC está indo cortar as vinhas do pé deles). */
+	private final Set<BlockPos> spiralAfterVines = new HashSet<>();
+
+	/** Quantas vinhas o JNPC já cortou nesta tarefa (para o log). */
+	private int vineCount;
+
 	/** Onde o JNPC tenta ficar para quebrar o bloco escolhido. */
 	private @Nullable BlockPos standPoint;
 
@@ -543,6 +585,20 @@ public class GatherBehavior implements JnpcBehavior {
 		// Quebrando de cima da torre: o resultado volta para tickPillar, que decide o próximo bloco.
 		boolean onPillar = this.isOnOwnPillar(brain);
 		this.phase = onPillar ? Phase.PILLAR : Phase.CHOOSING;
+		if (this.logBehindVines != null) {
+			// Era uma vinha: o tronco que esperava volta para a lista (e a próxima escolha procura outra vinha).
+			this.candidates.add(this.logBehindVines);
+			this.logBehindVines = null;
+			if (breaker.outcome() == BlockBreaker.Outcome.DONE) {
+				this.vineCount++;
+				if (!onPillar) {
+					this.handleFullBag(brain); // em cima da torre, workFromPillar vê a bolsa cheia e desce
+				}
+			} else if (breaker.outcome() != BlockBreaker.Outcome.CANCELLED) {
+				this.badVines.add(done);
+			}
+			return;
+		}
 		if (this.targetIsPillarLeaf) {
 			this.targetIsPillarLeaf = false;
 			if (breaker.outcome() == BlockBreaker.Outcome.DONE) {
@@ -699,7 +755,8 @@ public class GatherBehavior implements JnpcBehavior {
 		// Achou algo: a próxima busca vazia será a primeira, não a segunda seguida.
 		this.lastScanEmpty = false;
 		// Tronco de uma árvore 2x2 alta: sobe pela escada caracol em vez de cortar só o que alcança do chão.
-		if (this.tryStartSpiral(brain, next)) {
+		// Com vinhas para cortar no pé dela, vai primeiro até o tronco (startBreaking cuida das vinhas).
+		if (!this.shouldShearBeforeSpiral(brain, next) && this.tryStartSpiral(brain, next)) {
 			return;
 		}
 		this.goTo(brain, next, false);
@@ -753,6 +810,11 @@ public class GatherBehavior implements JnpcBehavior {
 	 * @param reason o motivo, em português
 	 */
 	private void skip(JnpcBrain brain, BlockPos pos, String reason) {
+		if (this.vinesDone.contains(pos) && this.spiralAfterVines.remove(pos)) {
+			// Só estava indo até o pé da árvore por causa das vinhas: sem conseguir, segue para a escada.
+			this.candidates.add(pos);
+			return;
+		}
 		this.skipped.add(pos);
 		ImStillHere.LOGGER.info("JNPC of {} skipped block at {} during \"{}\": {} (JNPC at {})", brain.jnpc().getScoreboardName(),
 				pos.toShortString(), this.task.describe(), reason, brain.jnpc().blockPosition().toShortString());
@@ -1117,6 +1179,24 @@ public class GatherBehavior implements JnpcBehavior {
 	 * @param access {@code true} se é um bloco de acesso
 	 */
 	private void startBreaking(JnpcBrain brain, BlockPos pos, boolean access) {
+		if (!access) {
+			BlockPos vine = this.nextVine(brain, pos);
+			if (vine != null) {
+				this.logBehindVines = pos;
+				this.target = vine;
+				this.targetIsAccess = false;
+				this.phase = Phase.BREAKING;
+				brain.breaker().startWithShears(vine);
+				return;
+			}
+			if (this.spiralAfterVines.remove(pos)) {
+				// Vinhas do pé cortadas: devolve o tronco à lista; a próxima escolha começa a escada caracol.
+				this.candidates.add(pos);
+				this.target = null;
+				this.phase = Phase.CHOOSING;
+				return;
+			}
+		}
 		this.target = pos;
 		this.targetIsAccess = access;
 		this.phase = Phase.BREAKING;
@@ -1124,6 +1204,105 @@ public class GatherBehavior implements JnpcBehavior {
 		// porque o BlockBreaker não fica "ocupado".
 		// Bloco-alvo pedido pela tarefa: folhas pedidas podem ir com tesoura; bloco de acesso, nunca.
 		brain.breaker().start(pos, !access);
+	}
+
+	// ------------------------------------------------------------------------------------------
+	// Vinhas (com tesoura)
+	// ------------------------------------------------------------------------------------------
+
+	/**
+	 * A próxima vinha a cortar antes deste tronco: das que o JNPC alcança e vê de onde está, a mais
+	 * BAIXA. Ordem de baixo para cima porque uma vinha segura a de baixo: cortando a de cima primeiro,
+	 * as outras cairiam sozinhas, sem virar item.
+	 *
+	 * @param brain o cérebro
+	 * @param log   o tronco que vai ser cortado
+	 * @return a vinha, ou {@code null} se não há (ou o bloco não é tronco, ou falta a tesoura)
+	 */
+	private @Nullable BlockPos nextVine(JnpcBrain brain, BlockPos log) {
+		JnpcPlayer jnpc = brain.jnpc();
+		if (!this.loadedIs(brain, log, BlockTags.LOGS) || !BlockBreaker.hasShears(jnpc) || ExpeditionBag.of(jnpc).isFull()) {
+			return null;
+		}
+		BlockPos lowest = null;
+		for (BlockPos pos : this.vinesAround(brain, log, BlockPos.containing(jnpc.getEyePosition()).getY())) {
+			if ((lowest == null || pos.getY() < lowest.getY()) && BlockReach.canHitSafely(jnpc, pos)) {
+				lowest = pos;
+			}
+		}
+		return lowest;
+	}
+
+	/**
+	 * Tronco de árvore 2x2 alta com vinhas no pé e tesoura no inventário? Então o JNPC vai primeiro até
+	 * ele cortar as vinhas: a escada caracol trabalha por dentro do tronco e não as alcança. Só uma vez
+	 * por tronco, para nunca ficar indo e voltando.
+	 *
+	 * @param brain o cérebro
+	 * @param log   o tronco escolhido
+	 * @return {@code true} se deve ir até o tronco antes de tentar a escada
+	 */
+	private boolean shouldShearBeforeSpiral(JnpcBrain brain, BlockPos log) {
+		if (brain.spiral().isActive() || !this.loadedIs(brain, log, BlockTags.LOGS) || !BlockBreaker.hasShears(brain.jnpc())
+				|| TrunkSpiral.plan(brain.jnpc().serverLevel(), log, -1) == null
+				|| this.vinesAround(brain, log, log.getY()).isEmpty() || !this.vinesDone.add(log.immutable())) {
+			return false;
+		}
+		this.spiralAfterVines.add(log.immutable());
+		return true;
+	}
+
+	/**
+	 * As vinhas desta árvore perto de uma altura (sem olhar se o JNPC as alcança).
+	 *
+	 * @param brain   o cérebro
+	 * @param log     um tronco da árvore
+	 * @param centerY a altura do meio da procura
+	 * @return as posições
+	 */
+	private List<BlockPos> vinesAround(JnpcBrain brain, BlockPos log, int centerY) {
+		List<BlockPos> vines = new ArrayList<>();
+		BlockPos center = log.atY(centerY);
+		// betweenClosed devolve sempre o MESMO objeto, mudando a posição: por isso o immutable() ao guardar.
+		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-VINE_SIDE_RANGE, -VINE_HEIGHT_RANGE, -VINE_SIDE_RANGE),
+				center.offset(VINE_SIDE_RANGE, VINE_HEIGHT_RANGE, VINE_SIDE_RANGE))) {
+			if (this.loadedIs(brain, pos, SHEAR_VINES) && !this.badVines.contains(pos)
+					&& this.hangsFromNaturalTree(brain.jnpc().serverLevel(), pos)) {
+				vines.add(pos.immutable());
+			}
+		}
+		return vines;
+	}
+
+	/**
+	 * Diz se uma vinha está presa numa árvore natural: subindo pela cortina, alguma vinha encosta num
+	 * tronco natural ou em folhas naturais. Assim as vinhas de enfeite de uma casa ficam no lugar.
+	 *
+	 * @param level o mundo
+	 * @param vine  a vinha
+	 * @return {@code true} se é de uma árvore natural
+	 */
+	private boolean hangsFromNaturalTree(ServerLevel level, BlockPos vine) {
+		BlockPos pos = vine;
+		for (int i = 0; i < VINE_MAX_LENGTH; i++) {
+			BlockState state = BlockReach.loadedState(level, pos);
+			if (state == null || !state.is(SHEAR_VINES)) {
+				return false;
+			}
+			for (Direction direction : Direction.values()) {
+				if (direction == Direction.DOWN) {
+					continue; // nenhuma vinha se segura no bloco de baixo
+				}
+				BlockPos supportPos = pos.relative(direction);
+				BlockState support = BlockReach.loadedState(level, supportPos);
+				if (support != null && (isNaturalLeaves(support)
+						|| (support.is(BlockTags.LOGS) && this.isNaturalLog(level, supportPos)))) {
+					return true;
+				}
+			}
+			pos = pos.above();
+		}
+		return false;
 	}
 
 	/**
@@ -1211,13 +1390,13 @@ public class GatherBehavior implements JnpcBehavior {
 			if (!ExpeditionBag.of(brain.jnpc()).isFull()) {
 				brain.jnpc().removeData(ModAttachments.TREE_CUT.get());
 			}
-			ImStillHere.LOGGER.info("JNPC of {} stopped cutting the tree after {} log(s) and {} access block(s): {}",
-					brain.jnpc().getScoreboardName(), this.brokenCount, this.accessCount, reason);
+			ImStillHere.LOGGER.info("JNPC of {} stopped cutting the tree after {} log(s), {} vine(s) and {} access block(s): {}",
+					brain.jnpc().getScoreboardName(), this.brokenCount, this.vineCount, this.accessCount, reason);
 			brain.resumeBehavior(new TreeReplantBehavior(this.cutLogs, this.treeReturn));
 			return;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} finished \"{}\" after {} block(s) and {} access block(s): {}",
-				brain.jnpc().getScoreboardName(), this.task.describe(), this.brokenCount, this.accessCount, reason);
+		ImStillHere.LOGGER.info("JNPC of {} finished \"{}\" after {} block(s), {} vine(s) and {} access block(s): {}",
+				brain.jnpc().getScoreboardName(), this.task.describe(), this.brokenCount, this.vineCount, this.accessCount, reason);
 		int next = brain.taskIndex() + 1;
 		if (brain.bridge().nextRemovalStart() != null) {
 			// Pontes temporárias (para troncos): desmonta antes de seguir para a próxima linha.

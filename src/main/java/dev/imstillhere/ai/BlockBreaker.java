@@ -40,6 +40,7 @@ import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import dev.imstillhere.jnpc.WorkPace;
+import java.util.function.ToIntFunction;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -178,6 +179,29 @@ public class BlockBreaker {
 	 * @return {@code true} se começou (ou já quebrou); {@code false} se não dá (ver problem())
 	 */
 	public boolean start(BlockPos pos, boolean keepLeaves) {
+		return this.start(pos, state -> chooseTool(this.jnpc, state, keepLeaves));
+	}
+
+	/**
+	 * Começa a cortar um bloco COM TESOURA, mesmo que outra ferramenta seja mais rápida. Usado nas
+	 * vinhas: o machado as quebra mais depressa, mas só a tesoura faz a vinha cair como item.
+	 *
+	 * @param pos o bloco
+	 * @return {@code true} se começou (ou já cortou); {@code false} se não dá (ver problem())
+	 */
+	public boolean startWithShears(BlockPos pos) {
+		return this.start(pos, state -> shearsSlot(this.jnpc, true));
+	}
+
+	/**
+	 * A parte comum das duas formas de começar a quebrar.
+	 *
+	 * @param pos      o bloco
+	 * @param toolRule recebe o bloco e devolve o espaço da ferramenta ({@link #HAND} e {@link #NONE}
+	 *                 também valem)
+	 * @return {@code true} se começou (ou já quebrou)
+	 */
+	private boolean start(BlockPos pos, ToIntFunction<BlockState> toolRule) {
 		this.cancel();
 		ServerLevel level = this.jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
@@ -191,7 +215,7 @@ public class BlockBreaker {
 		if (!this.jnpc.canInteractWithBlock(pos, REACH_TOLERANCE)) {
 			return this.fail("fora do alcance do braço");
 		}
-		int slot = chooseTool(this.jnpc, state, keepLeaves);
+		int slot = toolRule.applyAsInt(state);
 		if (slot == NONE) {
 			return this.fail("sem ferramenta adequada");
 		}
@@ -332,6 +356,45 @@ public class BlockBreaker {
 			return null;
 		}
 		return slot == HAND ? ItemStack.EMPTY : player.getInventory().getItem(slot);
+	}
+
+	/**
+	 * Diz se o JNPC tem uma tesoura que possa usar (solta ou num cinto de ferramentas).
+	 *
+	 * @param jnpc o JNPC
+	 * @return {@code true} se tem
+	 */
+	public static boolean hasShears(ServerPlayer jnpc) {
+		return shearsSlot(jnpc, false) != NONE;
+	}
+
+	/**
+	 * Onde está a tesoura do JNPC: primeiro as soltas no inventário, depois as dos cintos de
+	 * ferramentas. Reconhecida pela tag c:tools/shear, então tesouras de mods também valem.
+	 *
+	 * @param jnpc   o JNPC
+	 * @param borrow {@code true} se pode tirá-la do cinto (quem vai cortar de verdade)
+	 * @return o espaço do inventário, {@link #IN_BELT} (só perguntando) ou {@link #NONE}
+	 */
+	private static int shearsSlot(ServerPlayer jnpc, boolean borrow) {
+		Inventory inventory = jnpc.getInventory();
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack.is(Tags.Items.TOOLS_SHEAR) && hasDurabilityLeft(stack)) {
+				return slot;
+			}
+		}
+		// Todas as tesouras do cinto valem o mesmo (velocidade 1); o limite 0 aceita qualquer uma.
+		ToolContainers.Candidate inBelt = ToolContainers.best(jnpc,
+				stack -> stack.is(Tags.Items.TOOLS_SHEAR) && hasDurabilityLeft(stack), stack -> 1.0F, 0.0F);
+		if (inBelt == null) {
+			return NONE;
+		}
+		if (!borrow) {
+			return ToolContainers.canBorrow(jnpc) ? IN_BELT : NONE;
+		}
+		int borrowed = ToolContainers.borrow(jnpc, inBelt);
+		return borrowed >= 0 ? borrowed : NONE;
 	}
 
 	/**
