@@ -103,7 +103,7 @@ Tarefas
 | Coletar madeira | Alvo por apelido ou tag (ex.: "coletar madeira"), raio em volta da base | Implementada (Fase 3) |
 | Patrulhar | Raio ao redor da base ou cama; modo opcional (pacífico ou ativo; padrão: ativo) | Implementada (Fases 2 e 3 em NeoForge), com colheita, replantio, árvores e caça |
 | Caçar | Alvo opcional por apelido, tipo de animal ou tag (ex.: "caçar vaca 12"), raio em volta da base | Implementada (Fase 3 em NeoForge) |
-| Seguir como companion | Jogador alvo; sem modo pacífico por enquanto | Implementada (Fase 2 em NeoForge), com defesa do alvo e apoio com poções |
+| Seguir como companion | Jogador alvo e modo pacífico opcional | Implementada (Fase 2 em NeoForge; modo pacífico em 2026-12-29), com defesa do alvo e apoio com poções |
 | Expedição | "expedição <bioma, estrutura ou desconhecida>": viaja pela conta até um lugar que o jogador já pisou, trabalha longe e volta | Implementada (Fase 5); ver "Expedição" |
 
 Regras de patrulha e seguir (decididas no início da Fase 2)
@@ -153,7 +153,7 @@ Seguir, patrulha e pillagers (decididas após a Fase 3)
 Estas regras ampliam as tarefas "seguir" e "patrulhar". Entram na refação das Fases 2 e 3 em NeoForge; a simulação com o JNPC longe fica para a Fase 4. Todos os números abaixo são valores iniciais e ajustáveis (ver "Configuração pelo usuário"). Mochilas de outros mods ficam de fora por enquanto.
 
 | Caso | Comportamento | Notas |
-| Seguir | "seguir <jogador>" (inglês: follow <player>). O modo pacífico foi removido por enquanto: o JNPC que segue sempre defende e apoia o alvo | Decidido; o modo pacífico do seguir pode ser revisado mais tarde |
+| Seguir | "seguir <jogador> [pacifico]" (inglês: follow <player> [peaceful]). Normal: defende o alvo e ajuda nos ataques dele. Pacífico: não ataca por iniciativa própria, só quem machucar o alvo (ou o próprio JNPC) | Decidido (modo pacífico: 2026-12-29) |
 | Patrulhar | "patrulhar [raio] [pacifico ou ativo]" (inglês: patrol [radius] [peaceful ou active]) | Decidido; sem a palavra de modo, vale o modo padrão da config (patrol default_mode, valor inicial: ativo, decidido depois do teste da Fase 2 em NeoForge) |
 | Patrulha pacífica | Só realiza ações hostis (atacar) para se defender. Pode colher e replantar plantas e árvores, mas não caça | Decidido |
 | Patrulha ativa | Realiza todas as ações abaixo, por ordem de prioridade | Decidido |
@@ -669,13 +669,13 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 1. MVP | PlayerList.removeAll percorre a lista por índice e pode pular um JNPC no desligamento com jogador real online (sem perda: o saveAll já gravou) | Limitação a reconferir | Sem fase |
 | 2. Livro | Testes com o usuário: âncora no Nether, entra-e-sai rápido com JNPC ativo (editar e craftar o livro, a animação de andar e pular, a skin e o TAB foram testados pelo usuário até 2026-12-10) | Teste visual | Fase de testes visuais |
 | 3. Coleta | Blocos de fungo e verruga do Nether naturais; replantio das plantas extras | Funcionalidade | Atualizações futuras |
-| 4. Longe | Não testados: Nether na busca do chão seguro; nenhum chão seguro em volta; besta e Infinidade; alvo correndo em zigue-zague; baú cheio, trancado ou em outra dimensão longe; reinício no meio da viagem; login no meio da volta para casa (o login no meio da ida da expedição foi testado em 2026-12-12: o jogador vai para a base); fim por bolsa cheia longe; ferramenta no limite longe; crash entre a gravação do .dat e a da ficha; torre de crash no início do servidor | Teste | Fase de testes visuais |
+| 4. Longe | Não testados: Nether na busca do chão seguro; nenhum chão seguro em volta; alvo correndo em zigue-zague; crash entre a gravação do .dat e a da ficha; torre de crash no início do servidor | Teste | Fase de testes visuais |
 | 4. Longe | Comportamento próprio perto do Warden | Funcionalidade | Atualizações futuras |
 | 5. Equilíbrio | Lista de bloqueio configurável (blocos que o JNPC nunca quebra, por datapack ou config) | Entrega adiada | Atualizações futuras |
 | 5. Equilíbrio | Baú duplo construído pelo JNPC (hoje os baús temporários cobrem o baú cheio) | Entrega adiada | Atualizações futuras |
-| 5. Equilíbrio | Testes adiados: corte de todas as árvores do jogo base, ao vivo e longe; vinhas da selva só com tesoura no inventário (decidido em 2026-12-29, a fazer); perigo longe com morte e punição; mais testes contra jogadores reais | Teste | Fase de testes visuais |
-| 5. Equilíbrio | Não testados no jogo: bloqueio dos Phantoms (jogador com 3 dias sem dormir); ME Chest do AE2 com célula; desgaste longe da arma, do arco e da armadura; jogador entrando com a bolsa cheia de drops; bolsa cheia no meio da árvore longe; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
-| 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (revisto em 2026-12-29: espera longe, outras saídas, corrida pulando, salto da beira e empurrão); bloqueio dos Phantoms; desgaste longe da arma, do arco e da armadura | Revisão | Atualizações futuras |
+| 5. Equilíbrio | Mais testes contra jogadores reais (as árvores do jogo base, as vinhas com tesoura e o perigo longe com morte e punição foram testados em 2026-12-29) | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Não testados no jogo: ME Chest do AE2 com célula; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (revisto em 2026-12-29: espera longe, outras saídas, corrida pulando, salto da beira e empurrão) | Revisão | Atualizações futuras |
 | 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): piglins e ouro; árvores de mods, só com as que já foram comprovadas | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Decisões aceitas com observação: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe | Revisão | Atualizações futuras |
 | 6. Eventos | Diário de Expedição, teste não feito no fechamento do evento 2 (2026-12-10): árvore grande pela metade na volta do "longe" (a conta longe não reconheceu a árvore montada à mão e os abetos gigantes não couberam no terreno). O Pedido de Socorro vencido com os nomes dos ajudantes foi testado no evento 9 | Teste | Atualizações futuras |
@@ -708,14 +708,14 @@ Estas decisões ainda precisam de resposta antes ou durante o desenvolvimento.
 - [x] Comportamento com baú destruído, em chunk descarregado ou em outra dimensão
 - [x] Blocos minerados durante a simulação longe: valor esperado, nada é quebrado (Fase 4)
 - [x] Tabela de mobs prováveis: regras de spawn do próprio jogo (Fase 4)
-- [ ] Vários JNPCs ao mesmo tempo: impacto no servidor (o limite e a fila foram feitos na Fase 5)
+- [x] Vários JNPCs ao mesmo tempo: medido em 2026-12-29; 5 JNPCs somam cerca de 2 ms por tick, e cada um cerca de 35 ms na gravação do mundo
 - [x] JNPCs não contam para o sono nem aparecem no /list (Fase 5)
 - [x] Teto de horas offline e percentuais do anti-farm
 - [x] Sem comida: patrulhar ou deslogar (fixo, configuração do servidor ou do livro)
 - [x] Reposição do livro To Do List se for perdido
 - [x] Seguir com defesa do alvo e apoio com poções; patrulha pacífica ou ativa; fuga de pillagers; configuração por área
 - [x] Mochilas de outros mods: a mochila é um item e o JNPC come de dentro dela (Fase 5)
-- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (decidido em 2026-12-29, a fazer)
+- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (feito em 2026-12-29)
 
 Ideias futuras
 
@@ -759,6 +759,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Escolher uma região para explorar | Tarefa com coordenadas | Ideia da Fase 5 |
 | Radar no mapa | Marcadores no BlueMap ou Dynmap | Ideia da Fase 5 |
 | Radar como funcionalidade | O radar fica fora do release por enquanto; talvez uma funcionalidade à parte, com privacidade própria | Decisão do usuário (2026-12-29) |
+| Cortar o mangue inteiro | As raízes tapam o caminho e sobram troncos, ao vivo e longe. Ideia: tratar as raízes do mangue como blocos de acesso | Achado do teste de 2026-12-29 |
 | Versão beta 0.2 | Falas na voz do JNPC; o JNPC chama o jogador pelo nome que ele escolher; blocos de interação; saída com Ender Pearl visual; ver a bolsa e o estado do JNPC; debug no nome | Pedidos da Fase 5, depois do primeiro grande release |
 | Encontro entre JNPCs | Dois JNPCs se cruzam, conversam e dividem comida (troca sem duplicar; talvez só entre jogadores do mesmo time ou claim) | Tirado da Fase 6 em 2026-12-09; antes, uma análise de desempenho decide se é viável |
 | Presença na base | O JNPC "vive" na base quando o livro acaba (anda, fica perto da cama, olha a plantação), só visual | Tirado da Fase 6 em 2026-12-09; por enquanto o JNPC fica como está; liga com o "Stand By" e as tarefas cotidianas |

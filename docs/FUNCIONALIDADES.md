@@ -40,6 +40,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ **Patrulha pacífica:** evita a luta. Foge de monstros que o veem ou o têm como alvo; luta só com quem o ataca primeiro (e foge com a vida baixa). Atirador que ataca primeiro: revida se tiver arco ou besta; sem eles, foge. Creeper: sempre foge, nunca para ao lado dele. Vale também durante o corte de árvore e o replantio. Colhe, replanta e corta árvores, mas não caça.
 
 ### Cena 4. Seguir um jogador (Fase 2)
+- ✅ `seguir <jogador> pacifico` (2026-12-29): só ataca quem machucar o jogador seguido ou o próprio JNPC; não ajuda nos ataques do jogador.
 - ✅ `seguir <jogador>`: acompanha o alvo e atravessa portais do Nether atrás dele. Não vai para o End: avisa e volta para casa. Indo até o portal ou dentro dele, o JNPC não vira dados por falta de jogador perto (o alvo já está do outro lado; corrigido em 2026-12-13).
 - ✅ Defende o alvo: ataca o monstro que machucou o alvo ou que o alvo está atacando.
 - ✅ Contra creeper, mantém distância e usa arco se tiver. **Sem arco** (2026-12-08): um golpe e recua correndo, repetindo até abater; testado, 4 golpes sem levar dano.
@@ -102,7 +103,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ Patrulha longe: na volta, a colheita e as árvores acontecem de verdade e aceleradas, 2 árvores por vez; as grandes somem aos poucos.
 - ✅ Viagem para casa e ida ao Baú de Expedição longe; um jogador perto do caminho encontra o JNPC a pé.
 - ✅ Terras desconhecidas (área não olhada): perigo sorteado, recompensas em dobro.
-- 🟡 O jogador entrando com a bolsa cheia de drops das lutas longe.
+- ✅ O jogador entrando com a bolsa cheia de drops das lutas longe.
 
 ### Cena 11. Combate e morte (Fase 4)
 - ✅ Com arco ou besta e flechas, atira de longe; perto, usa a espada.
@@ -119,8 +120,8 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ Depois de 24 h de servidor ligado sem o jogador, o JNPC diz uma fala e vai embora de vez (ao vivo e longe; a bolsa fica para o jogador). Config `balance.inactivity_hours`.
 - ✅ Limite de JNPCs (padrão 5, `balance.max_jnpcs`). Acima dele, quem desloga espera numa fila, sem fazer nada; abriu vaga, o primeiro da fila vira JNPC ao lado da cama. Entrar no servidor tira o jogador da fila.
 - ✅ O JNPC não conta para dormir (a noite passa sem ele), não aparece no `/list` nem no número de jogadores do menu de servidores, e o tempo dele acordado não soma na "insônia" do jogador.
-- 🟡 Nenhum Phantom nasce por causa do JNPC; o livro avisa que não é possível caçar Phantoms (o aviso foi testado; o nascimento, não).
-- 🟡 Desgaste a mais da arma, do arco e da armadura nas lutas longe (mesma função, sem teste em jogo).
+- ✅ Nenhum Phantom nasce por causa do JNPC; o livro avisa que não é possível caçar Phantoms.
+- ✅ Desgaste a mais da arma, do arco, da besta e da armadura nas lutas longe.
 
 ### Cena 12b. Expedição (Fase 5)
 - ✅ Pisar num bioma ou estrutura (do jogo ou de mods) desbloqueia o lugar para expedições, com um aviso no chat que cada jogador pode desligar. O mod guarda uma "foto" do lugar: o perigo dos monstros de lá, os troncos e minérios, os animais e os baús fechados da estrutura.
@@ -178,8 +179,8 @@ Feitos no fechamento: mochila do Sophisticated Backpacks (comeu de dentro depois
 Ficaram para "Atualizações futuras" do `DESIGN.md`: lista de bloqueio configurável e baú duplo construído pelo JNPC. Acompanhamento completo, fase por fase: seção "Acompanhamento das fases" do `DESIGN.md`.
 
 Testes que ficaram para a fase de testes visuais (antes do primeiro grande release):
-- ⬜ Corte de todas as árvores do Minecraft vanilla, ao vivo e longe (as vinhas da selva só com tesoura no inventário: a fazer).
-- ⬜ Perigo longe: a conta do risco contra o equipamento, com a morte e a punição na bolsa.
+- ✅ Corte das árvores do Minecraft vanilla, ao vivo e longe (2026-12-29); do mangue sobram troncos, por causa das raízes. Com tesoura no inventário, o JNPC também colhe as vinhas da árvore que derruba.
+- ✅ Perigo longe: a conta do risco contra o equipamento, com a morte e a punição na bolsa (sem keepInventory, com keepInventory e com lápide).
 - ⬜ Mais testes contra jogadores reais.
 
 ### Fase 6 — Eventos (concluída em 2026-12-12; um evento por vez, do mais complexo ao mais simples)

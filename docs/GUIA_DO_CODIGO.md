@@ -86,6 +86,7 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/im_still_here/tags/block/jnpc_hand_breakable.json` | Blocos que o JNPC também quebra com a mão (tronco, terra, folhas, plantas), quando não tem ferramenta melhor. |
 | `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:dirt`, que na 1.21.1 inclui o podzol do pinheiro gigante; na 26.1.2 era `#minecraft:substrate_overworld`). |
 | `resources/data/im_still_here/tags/block/jnpc_diggable.json` | Blocos que podem ser "blocos de acesso" (pedras-base, terra, netherrack...): os únicos que o JNPC quebra para alcançar um veio escondido. |
+| `resources/data/im_still_here/tags/block/jnpc_shear_vines.json` | Vinhas que o JNPC corta com tesoura ao derrubar uma árvore (`GatherBehavior.nextVine`). Vazia = nunca. |
 | `resources/data/im_still_here/tags/entity_type/jnpc_huntable.json` | Animais caçáveis (vaca, porco, galinha, ovelha, coelho, coguvaca). |
 | `resources/data/im_still_here/tags/entity_type/jnpc_hunt_unavailable.json` | Mobs que o livro recusa com "não é possível caçar ... no momento" (padrão: Phantom). |
 | `resources/data/im_still_here/tags/entity_type/jnpc_risk_ignored.json` | Monstros que **não** contam no perigo da área (Fase 4): chefes e o Warden (Wither, Dragão, Warden, Guardião Ancião). |
@@ -842,6 +843,8 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Mobs que o livro avisa que não podem ser caçados no momento | datapack: tag `entity_type/jnpc_hunt_unavailable.json` |
 | Raio de minerar/coletar/caçar, blocos de acesso, ferramenta mínima, espaços da bolsa | config `gather.default_radius`, `max_radius`, `access_blocks`, `min_tool_durability`, `bag_slots` |
 | Apelidos de minerar/coletar | datapack: `data/<namespace>/jnpc_targets/*.json` |
+| Seguir pacífico (o que ele não ataca) | `JnpcCombat.acquireFollowTarget`; a palavra do livro em `TaskParser.parseFollow` |
+| Vinhas cortadas com tesoura | datapack: tag `block/jnpc_shear_vines.json`; alcance em `GatherBehavior.VINE_SIDE_RANGE` |
 | O que pode ser bloco de acesso / o que a mão quebra | datapack: tags `block/jnpc_diggable.json` e `block/jnpc_hand_breakable.json` |
 | Raio do baú de sobra | config `gather.overflow_chest_radius` |
 | Golpe que mataria (hoje: morte do JNPC) | `CombatEvents.onLivingDamagePre` e `JnpcDeath` |

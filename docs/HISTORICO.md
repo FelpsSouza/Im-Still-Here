@@ -867,6 +867,13 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Solução:** a primeira correção proibia atravessar portais; o usuário preferiu manter a travessia e fazer o JNPC sair do portal quando para nele.
 - **Lição:** prefira corrigir o acidente a tirar a capacidade.
 
+### O baú trancado que derrubava o servidor (2026-12-29)
+
+**Sintoma:** com o Baú de Expedição trancado, o servidor caía quando o JNPC voltava de longe com a bolsa cheia, e podia cair de novo a cada religada.
+**Causa:** a conta do tempo longe roda antes de o JNPC ganhar a conexão. O jogo tentava mandar a ele a mensagem "o baú está trancado" por uma conexão que ainda não existia.
+**Solução:** `JnpcPlayer` ignora mensagens e sons enquanto não tem conexão, e um erro na conferência da permissão (por exemplo, de um mod de claim) vira recusa, antes de qualquer item sair da bolsa.
+**Lição:** código que roda antes de o jogador falso estar completo não pode supor que ele tem conexão.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.

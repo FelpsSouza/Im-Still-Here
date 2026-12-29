@@ -57,10 +57,41 @@ Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta
 
 - **Radar:** fora do release por enquanto; talvez uma funcionalidade à parte no futuro.
 - **Ponte permanente:** gasta os blocos do inventário, como hoje.
-- **Seguir pacífico:** volta a existir. O JNPC não ataca por iniciativa própria, só para proteger quem está sendo seguido. ⬜ A fazer.
-- **Vinhas da selva:** cortadas só se houver tesoura no inventário. ⬜ A fazer.
+- **Seguir pacífico:** volta a existir. O JNPC não ataca por iniciativa própria, só para proteger quem está sendo seguido (e revida se for atacado). ✅ Feito: `seguir <jogador> pacifico` (`follow <player> peaceful`); sem a palavra, continua ajudando também nos ataques do jogador.
+- **Vinhas da selva:** cortadas só se houver tesoura no inventário (ou no cinto). ✅ Feito: antes de cada tronco, o JNPC corta as vinhas da árvore que alcança do chão ou da torre, de baixo para cima; tag `jnpc_shear_vines`. Só ao vivo; longe, as árvores não rendem vinhas.
 - **Fase 7:** começa em outra conversa.
 - **Decisões do Claude nas Fases 4 e 5:** já respondidas em 2026-12-06 e 2026-12-08; as listas "confirmar com o usuário" abaixo são históricas.
+
+### Testes que faltavam, feitos no `world_1211` (2026-12-29)
+
+| Teste | Resultado |
+|---|---|
+| Seguir pacífico | ✅ ignorou o zumbi que a Alice atacou; bateu depois que ele a machucou. No normal, ajudou já no ataque |
+| Vinhas | ✅ com tesoura: 54 vinhas em 2 árvores da selva, e a escada caracol começou depois; sem tesoura: nenhuma |
+| Morte longe sem keepInventory | ✅ bolsa perdeu 63% e 68%; armadura vestida perdeu de 75% a 90%; o jogador voltou na base |
+| Morte longe com keepInventory | ✅ bolsa inteira, XP de 10 para 5, desgaste em todo o inventário |
+| Morte longe com lápide (Tombstone) | ✅ tudo foi para a lápide e o jogador recebeu a chave |
+| Desgaste longe | ✅ armadura (193 → 221), arco (17 tiros → 19) e besta (42 → 48): 15% a mais. A espada para na reserva de 10 pontos |
+| Infinidade | ✅ 38 tiros sem gastar flecha |
+| Baú longe | ✅ cheio, trancado e em outra dimensão: recusados, a bolsa fica para o login; vazio: 1.665 itens guardados, nenhum perdido |
+| Fim por bolsa cheia longe | ✅ a sessão acaba e o jogador recebe a bolsa (1.666 itens) |
+| Viagem para casa | ✅ login no meio (entra na base) e reinício do servidor no meio (a contagem segue) |
+| Phantoms | ✅ nenhum com o JNPC em 15 min de noite; 7 com o Bob como jogador, no mesmo lugar |
+| Árvores do jogo base, ao vivo | ✅ 12 de 15 espécies inteiras. Mangue (2 tipos): sobram troncos, as raízes tapam o caminho. Pinheiro com folhas quase no chão: 10 de 12 inteiros (limite `gather.access_blocks`) |
+| Árvores do jogo base, longe | ✅ 12 espécies inteiras; mangue com sobras; o pinheiro gigante parou quando a bolsa encheu, sem itens no chão |
+| Vários JNPCs | ✅ média por tick: 4,7 ms sem nenhum, 6,4 ms com 3, 6,7 ms com 5 (limite do jogo: 50 ms). Na gravação do mundo, cerca de 35 ms a mais por JNPC (200 ms sem nenhum, 370 ms com 5) |
+
+**Defeito achado e corrigido:** um Baú de Expedição **trancado** derrubava o servidor quando o JNPC voltava de longe. O jogo tentava avisar "está trancado" a um JNPC ainda sem conexão. Agora as mensagens e os sons para um JNPC sem conexão são ignorados (`JnpcPlayer`), e qualquer erro na conferência da permissão vira recusa (`ExpeditionChest.depositByEvent`).
+
+**Faltam (com o usuário):** seguir pacífico visto no jogo; corrigir pelo jogo o livro de uma expedição; entrar e sair rápido com o JNPC ativo; âncora no Nether; piglins e ouro. **Antes do release:** o pacote ATM 10 inteiro.
+
+**Em aberto (ideia para atualizações futuras):** cortar o mangue inteiro (tratar as raízes como blocos de acesso).
+
+### Para começar a conversa da Fase 7
+
+Texto para colar num chat novo:
+
+> Vamos começar a Fase 7 (cliente) do mod I'm Still Here, no branch `neoforge-1.21.1`. Leia o `CLAUDE.md`, o `docs/DESIGN.md` (linha "7. Cliente" das fases e "Acompanhamento das fases") e o topo do `docs/PROXIMOS_PASSOS.md`. Procure os `TODO(fase7)` no código. Escopo: tela do To Do List, aviso ao desconectar sem Baú de Expedição, pacotes de rede e visuais próprios de itens e blocos. O radar fica de fora do release. Primeiro mostre o que existe hoje, faça as perguntas e apresente um plano curto; não programe antes de eu confirmar. Testes na pasta `run-1.21.1` (mundo `world_1211`). Não faça push nem commit do `PRIORIDADES.md`.
 
 ## Port para a 1.21.1: concluído (2026-12-13, branch `neoforge-1.21.1`)
 
