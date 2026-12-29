@@ -633,6 +633,17 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 6. `/ish debug event 9 <jogador>` e `DEBUG_TOOLS.md`.
 7. Testes e fechamento.
 
+#### Pendências do evento 9 (decisões do usuário, 2026-12-28; branch `neoforge-1.21.1`)
+
+- **Volta a pé para casa interrompida:** se o JNPC fica sozinho (5 s, `far.vanish_delay`) enquanto anda para casa, o resto do caminho vira uma viagem normal, em vez de ele virar dados no meio do caminho. Ele chega como dados, a expedição é encerrada e o livro continua. Esse trecho final não sorteia "se perder".
+- **Fora do teto de eventos por sessão:** fica fora. Ele não dá itens a ninguém e já tem limites próprios (50%, 1 por sessão, 2 h); no teto, tiraria a vaga de eventos maiores.
+- **Os 4 foguetes que sumiram uma vez (2026-12-11):** encerrado com uma causa provável, não provada. No log daquele dia, 42 s antes de receber os foguetes o Bob estava com os 36 espaços do inventário ocupados; nesse caso o `/give` solta os itens no chão e escreve "Gave 4" do mesmo jeito, e ele foi teleportado logo depois. Com espaço livre, os foguetes chegaram certos. A contagem de foguetes no log continua.
+- **Chegada direta na base:** não muda. Acontece com a testemunha entre uns 48 e 64 blocos ou na volta de outra dimensão; mais perto, o JNPC é encontrado no caminho e termina a pé.
+- **Reinício do servidor entre a volta e a chegada:** não muda. A marca "volta já avaliada" se perde; no pior caso, há mais um sorteio, e o limite de 1 por sessão continua valendo.
+- **Aldeões de outros mods:** sem teste; dependem de cada mod e entram pela tag no datapack.
+
+**Plano (confirmado em 2026-12-28):** 1. registro das decisões; 2. correção da volta interrompida; 3. testes; 4. fechamento.
+
 ### Evento 10: Saudação (decisões do usuário, 2026-12-11)
 
 **A ideia:** ao vivo, um jogador real passa perto do JNPC: ele para, olha, agacha e acena como um jogador, diz uma fala e volta ao que fazia. O jogador também pode cumprimentar primeiro (agachando), e o JNPC responde.
