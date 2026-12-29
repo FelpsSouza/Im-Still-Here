@@ -690,6 +690,7 @@ saída para longe → FarClock.predictEnd → MishapEvents.rememberStormPlace (s
   bioma seco, Nether, Fim e tag jnpc_storm_sheltered) → StormGate (lugar, chegada) no events.dat
 cada tick do servidor → MishapEvents.tick: trovoada real (WeatherData) e JNPC longe?
   → trovoada nova (rolledUntil) → janela = da chegada (ou agora) até o fim da trovoada, teto
+     (acampado agora? a janela começa no fim do acampamento; menos de 1 min de sobra não vale)
   → sorteio da chance + canStart → startStorm: janela gravada, markStarted, fim previsto + duração
 FarClock.simulate → MishapEvents.stormPlan: dentro da janela, sem trabalho e sem fome da atividade,
   lutas filtradas por keepsFight (mishap_storm_fight_multiplier), acampamento esperando

@@ -810,6 +810,12 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 **Solução:** o mod soma também a parte absorvida (`getReduction(ABSORPTION)`). No teste, 12,8 de dano contado com 12 pontos de absorção: bônus de 5,4%, em vez de uns 14%.
 **Lição:** "dano" tem vários números no caminho do golpe. Antes de usar um, veja em que ponto da conta ele é medido.
 
+### A trovoada que o acampamento apagava (pendências do evento 5, 2026-12-28)
+**Problema:** uma trovoada que começava com o JNPC acampado era descartada inteira. Se ela continuasse depois do acampamento, ele trabalhava normalmente no meio da trovoada.
+**Causa:** a trovoada é sorteada uma vez só, no instante em que é vista. Nesse instante ele estava acampado, e a regra "os dois nunca juntos" a marcava como passada.
+**Solução:** a janela da tempestade passa a começar no fim do acampamento, que já está gravado na previsão. Uma sobra de menos de 1 minuto não conta.
+**Lição:** quando dois eventos não podem acontecer juntos, decida também o que acontece com a parte que não se sobrepõe.
+
 ---
 
 ## Lições gerais

@@ -443,6 +443,19 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Plano (um commit por etapa; confirmado em 2026-12-28):** 1. registro das decisões; 2. trovoada depois do acampamento; 3. testes; 4. fechamento.
 
+**Fechamento (2026-12-28): ✅.** Testes no `world_1211`, com o tempo acelerado (`/tick sprint`):
+
+| Caso | O que se viu |
+|---|---|
+| Trovoada que passa do fim do acampamento | 8 min acampado e, logo depois, 3 min de tempestade; sessão de 71 min (60 de trabalho + 8 + 3) |
+| Trovoada que acaba dentro do acampamento | Ignorada, sem tempestade nenhuma na conta; com uma sobra de menos de 1 min também ("passed while ... was camping") |
+| Luta na tempestade e nevasca | Nevasca de 5 min na taiga nevada com 2 lutas; trecho `attacked_snow` no Diário (lutas aumentadas na config para o teste) |
+| Fim, Nether e mina abandonada | Tempestade forçada recusada nos três |
+| Dormir no meio | A noite passou e a tempestade continuou com os 5 min |
+| Se perder na volta para casa comum | +2 min (forçado); trecho `lost_home` no Diário |
+
+- **Achado fora do evento:** com o lugar do trabalho a poucos blocos da base e ninguém perto, a volta a pé para casa às vezes é interrompida quando o JNPC vira dados (1 de 3 vezes nestes testes), e ele fica sem fim previsto. Registrado no "Acompanhamento das fases" do `DESIGN.md`; a decidir com o usuário.
+
 ### Evento 6: Achado de exploração (decisões do usuário, 2026-12-11)
 
 **Achado antes das decisões:** a "foto" de cada estrutura desbloqueada (`ExpeditionPlace.chests`, guardada no `ExpeditionCatalog`) já tem as loot tables reais dos baús fechados, inclusive as do Lootr. Por isso **não há tag** ligando estrutura e loot table (a proposta de 2026-12-09 previa uma): o achado sorteia a tabela gravada na foto. Estrutura sem baú na foto não gera achado.
