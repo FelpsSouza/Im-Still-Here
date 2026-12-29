@@ -585,7 +585,10 @@ public class RaiderAvoidance {
 		this.closeTicks = close ? this.closeTicks + 1 : 0;
 		// Beira alta (PRIORIDADES item 7, nota do usuário): fugindo numa beira, o JNPC se considera
 		// encurralado e se defende ali. Creeper fica de fora (perto dele, parar é o pior).
-		boolean edge = !CombatTargets.isCreeper(raider) && this.isAtHighEdge();
+		// Só com o perigo a até raids.edge_threat_distance: de mais longe ninguém o derruba, e ele parava para
+		// lutar com um mob distante só por passar ao lado de um barranco (2026-12-29).
+		double edgeRange = ImStillHereConfig.RAIDS_EDGE_THREAT_DISTANCE.get();
+		boolean edge = !CombatTargets.isCreeper(raider) && jnpc.distanceToSqr(raider) <= edgeRange * edgeRange && this.isAtHighEdge();
 		if (edge && this.closeTicks <= ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_AFTER_SECONDS)) {
 			ImStillHere.LOGGER.info("JNPC of {} is at a high edge while fleeing from {}", jnpc.getScoreboardName(), raider.getName().getString());
 		}

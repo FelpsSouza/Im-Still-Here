@@ -449,6 +449,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue RAIDS_AFTER_FLEE_MAX_WAIT_SECONDS;
 	/** raids.edge_drop_blocks (Fase 5, PRIORIDADES item 7, 2026-12-08): Beira alta = queda de pelo menos tantos blocos ao lado do JNPC; fugindo numa beira assim, ele se considera encurralado. */
 	public static final ModConfigSpec.IntValue RAIDS_EDGE_DROP_BLOCKS;
+	/** raids.edge_threat_distance: a que distância (blocos) o perigo precisa estar para a beira contar. */
+	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
 	/** combat.self_defense_range (Fase 5, etapa 7): Autodefesa: o JNPC revida um mob que o atacou só até esta distância (blocos). */
 	public static final ModConfigSpec.DoubleValue COMBAT_SELF_DEFENSE_RANGE;
 	/** combat.give_up_seconds (Fase 5, etapa 7): O JNPC desiste de um inimigo depois de tantos segundos sem conseguir acertá-lo (inalcançável, fugindo). */
@@ -915,6 +917,9 @@ public final class ImStillHereConfig {
 		RAIDS_EDGE_DROP_BLOCKS = register(builder
 				.comment("Fugindo, se ao lado do JNPC há uma queda de pelo menos tantos blocos (uma beira alta), ele se considera encurralado e se defende ali, em vez de arriscar cair (um golpe ou uma flecha o empurraria). 0 = desligado.")
 				.defineInRange("edge_drop_blocks", 4, 0, 64));
+		RAIDS_EDGE_THREAT_DISTANCE = register(builder
+				.comment("Beira alta na fuga: só conta como encurralado com o perigo a até estes blocos (16 cobre o alcance do arco dos esqueletos e da besta dos pillagers).")
+				.defineInRange("edge_threat_distance", 16.0, 0.0, 128.0));
 		builder.pop();
 
 		builder.comment("Combate do JNPC (autodefesa, patrulha ativa e defesa no seguir): distâncias de luta, creeper, arco e escudo.").push("combat");
