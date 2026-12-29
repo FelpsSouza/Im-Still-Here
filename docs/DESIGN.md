@@ -673,7 +673,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 4. Longe | Comportamento próprio perto do Warden | Funcionalidade | Atualizações futuras |
 | 5. Equilíbrio | Lista de bloqueio configurável (blocos que o JNPC nunca quebra, por datapack ou config) | Entrega adiada | Atualizações futuras |
 | 5. Equilíbrio | Baú duplo construído pelo JNPC (hoje os baús temporários cobrem o baú cheio) | Entrega adiada | Atualizações futuras |
-| 5. Equilíbrio | Testes adiados: corte de todas as árvores do jogo base, ao vivo e longe, e a decisão das vinhas da selva com tesoura; perigo longe com morte e punição; mais testes contra jogadores reais | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Testes adiados: corte de todas as árvores do jogo base, ao vivo e longe; vinhas da selva só com tesoura no inventário (decidido em 2026-12-29, a fazer); perigo longe com morte e punição; mais testes contra jogadores reais | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Não testados no jogo: bloqueio dos Phantoms (jogador com 3 dias sem dormir); ME Chest do AE2 com célula; desgaste longe da arma, do arco e da armadura; jogador entrando com a bolsa cheia de drops; bolsa cheia no meio da árvore longe; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (revisto em 2026-12-29: espera longe, outras saídas, corrida pulando, salto da beira e empurrão); bloqueio dos Phantoms; desgaste longe da arma, do arco e da armadura | Revisão | Atualizações futuras |
 | 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): piglins e ouro; árvores de mods, só com as que já foram comprovadas | Teste | Fase de testes visuais |
@@ -715,7 +715,7 @@ Estas decisões ainda precisam de resposta antes ou durante o desenvolvimento.
 - [x] Reposição do livro To Do List se for perdido
 - [x] Seguir com defesa do alvo e apoio com poções; patrulha pacífica ou ativa; fuga de pillagers; configuração por área
 - [x] Mochilas de outros mods: a mochila é um item e o JNPC come de dentro dela (Fase 5)
-- [ ] Revisar o modo pacífico do seguir (removido por enquanto)
+- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (decidido em 2026-12-29, a fazer)
 
 Ideias futuras
 
@@ -758,6 +758,7 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Baús temporários | O limite de 3 conta os baús do jogador no mundo todo; contar só os perto do Baú de Expedição atual, ou avisar onde estão os antigos | Pedido na Fase 5, para depois |
 | Escolher uma região para explorar | Tarefa com coordenadas | Ideia da Fase 5 |
 | Radar no mapa | Marcadores no BlueMap ou Dynmap | Ideia da Fase 5 |
+| Radar como funcionalidade | O radar fica fora do release por enquanto; talvez uma funcionalidade à parte, com privacidade própria | Decisão do usuário (2026-12-29) |
 | Versão beta 0.2 | Falas na voz do JNPC; o JNPC chama o jogador pelo nome que ele escolher; blocos de interação; saída com Ender Pearl visual; ver a bolsa e o estado do JNPC; debug no nome | Pedidos da Fase 5, depois do primeiro grande release |
 | Encontro entre JNPCs | Dois JNPCs se cruzam, conversam e dividem comida (troca sem duplicar; talvez só entre jogadores do mesmo time ou claim) | Tirado da Fase 6 em 2026-12-09; antes, uma análise de desempenho decide se é viável |
 | Presença na base | O JNPC "vive" na base quando o livro acaba (anda, fica perto da cama, olha a plantação), só visual | Tirado da Fase 6 em 2026-12-09; por enquanto o JNPC fica como está; liga com o "Stand By" e as tarefas cotidianas |

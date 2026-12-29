@@ -178,7 +178,7 @@ Feitos no fechamento: mochila do Sophisticated Backpacks (comeu de dentro depois
 Ficaram para "Atualizações futuras" do `DESIGN.md`: lista de bloqueio configurável e baú duplo construído pelo JNPC. Acompanhamento completo, fase por fase: seção "Acompanhamento das fases" do `DESIGN.md`.
 
 Testes que ficaram para a fase de testes visuais (antes do primeiro grande release):
-- ⬜ Corte de todas as árvores do Minecraft vanilla, ao vivo e longe (e decidir o corte das vinhas da selva com tesoura).
+- ⬜ Corte de todas as árvores do Minecraft vanilla, ao vivo e longe (as vinhas da selva só com tesoura no inventário: a fazer).
 - ⬜ Perigo longe: a conta do risco contra o equipamento, com a morte e a punição na bolsa.
 - ⬜ Mais testes contra jogadores reais.
 

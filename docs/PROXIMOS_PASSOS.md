@@ -53,6 +53,15 @@ Primeiro bloco da revisão antes da Fase 7 (os outros: decisões do Claude a con
 
 Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta só abaixo de 45%, para não ficar indeciso.
 
+## Decisões antes da Fase 7 (2026-12-29)
+
+- **Radar:** fora do release por enquanto; talvez uma funcionalidade à parte no futuro.
+- **Ponte permanente:** gasta os blocos do inventário, como hoje.
+- **Seguir pacífico:** volta a existir. O JNPC não ataca por iniciativa própria, só para proteger quem está sendo seguido. ⬜ A fazer.
+- **Vinhas da selva:** cortadas só se houver tesoura no inventário. ⬜ A fazer.
+- **Fase 7:** começa em outra conversa.
+- **Decisões do Claude nas Fases 4 e 5:** já respondidas em 2026-12-06 e 2026-12-08; as listas "confirmar com o usuário" abaixo são históricas.
+
 ## Port para a 1.21.1: concluído (2026-12-13, branch `neoforge-1.21.1`)
 
 Plano, decisões e etapas em `PLANO_PORT_1.21.1.md`; os resultados de cada teste no `HISTORICO.md` (seções do port).
@@ -1255,7 +1264,7 @@ O `PRIORIDADES.md` é a ordem de decisão do JNPC no jogo (o usuário reorganiza
 **Regra geral do usuário (2026-12-07):** "o JNPC age como um ser vivo; caso haja uma agressão contra o JNPC, toda ação que ajuda a preservar sua vida é prioridade". A ordem do cérebro já é fuga → poções → combate → tarefa; a revisão caso a caso está no `PRIORIDADES.md`.
 **Feito (pontes):** `BridgeBuilder` + `BridgeCleanupBehavior`, config `gather.max_bridge_length` (12; 0 desliga). Uma ponte começa quando um bloco do "coletar"/"minerar" não foi alcançado e há vão reto (ar, água, plantas; nunca lava) até chão firme mais perto do alvo, dentro da área. Ponte para troncos = temporária, desmontada um bloco por vez do lado de lá para a beira. Tábuas agora saem com a mão (`jnpc_hand_breakable`), para um JNPC sem machado poder usar tábuas na torre e na ponte.
 **Testado:** duas plataformas no ar com vão de 5 e uma árvore do outro lado: ponte de 5 tábuas, travessia, 4 troncos cortados, desmontagem a pé (3 s), JNPC na beira, as 256 tábuas de volta ao inventário e o vão vazio.
-**A confirmar:** ponte permanente gasta os blocos do inventário (hoje gasta).
+**Confirmado pelo usuário (2026-12-29):** a ponte permanente gasta os blocos do inventário.
 **`/ish` e `/ish debug tp` (pedido do usuário em 2026-12-07):** forma curta de todos os comandos e um teleporte de debug para trazer o JNPC de volta à área de testes (desfaz torre e escada, larga luta e caminho). Testado pelo usuário no Watcher.
 
 ### Radar dos JNPCs, caminho 1 (pedido do usuário em 2026-12-07)
@@ -1263,7 +1272,7 @@ O `PRIORIDADES.md` é a ordem de decisão do JNPC no jogo (o usuário reorganiza
 O usuário pediu uma visão de radar dos JNPCs fora do jogo, para acompanhamento e material de divulgação; se o público gostar, vira funcionalidade com configurações de privacidade. **Caminho 1 (feito):** o servidor grava `<mundo>/im_still_here/radar/radar.json` (`jnpc/RadarExport.java`, troca atômica do arquivo) e a página `tools/radar/radar.html` desenha o radar sem internet e sem servidor web (ao vivo no Chrome/Edge, replay do `history.jsonl`, modo demonstração). Área nova `radar`: `enabled` (padrão desligado), `interval_seconds`, `hide_coordinates` (padrão ligado: desloca tudo por um valor sorteado a cada início do servidor, guardado só na memória), `show_names`, `include_players` e `history`. Nomes anônimos têm contagem separada por tipo e ficam iguais enquanto o servidor estiver ligado; o jogador e o JNPC dele recebem números sem relação.
 **Testado:** JNPC longe, JNPC ao vivo (tarefa, base, raio, ritmo, vida, fome), jogadores, `show_names false`, `history true` (uma linha por retrato) e `hide_coordinates false`; a página desenhou o retrato real.
 **Caminho 2 (futuro):** marcadores no BlueMap/Dynmap.
-**Confirmar com o usuário:** se o radar entra no release (e com quais padrões de privacidade) ou fica como ferramenta de divulgação.
+**Decisão do usuário (2026-12-29):** o radar não entra no release por enquanto; talvez vire uma funcionalidade à parte no futuro.
 
 ### Criativo e espectador não viram JNPC (pergunta do usuário em 2026-12-07)
 
