@@ -465,6 +465,10 @@ public final class ToDoListBook {
 				filtered.add(Filterable.passThrough(page));
 			}
 			stack.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent(filtered));
+			// ARMADILHA: o jogo só reenvia um item ao cliente se ele mudou desde o ÚLTIMO ENVIO. Corrigir a mesma
+			// linha pela segunda vez dá um livro igual ao já enviado, e o cliente ficaria com o texto errado que o
+			// jogador acabou de digitar (no criativo, ele ainda o devolveria ao servidor). Por isso o reenvio de tudo.
+			player.inventoryMenu.sendAllDataToRemote();
 		}
 	}
 }

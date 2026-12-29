@@ -847,6 +847,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Mobs que o livro avisa que não podem ser caçados no momento | datapack: tag `entity_type/jnpc_hunt_unavailable.json` |
 | Raio de minerar/coletar/caçar, blocos de acesso, ferramenta mínima, espaços da bolsa | config `gather.default_radius`, `max_radius`, `access_blocks`, `min_tool_durability`, `bag_slots` |
 | Apelidos de minerar/coletar | datapack: `data/<namespace>/jnpc_targets/*.json` |
+| O que acontece se o login do dono não termina | `JnpcManager.processInterruptedLogins` |
 | Modo agressivo (alcance, jogadores, aviso, chance mínima, lutas longe) | config `follow.aggressive_range`, `combat.aggressive_*`, `combat.player_min_win_chance`, `risk.aggressive_encounter_multiplier`; mobs poupados: tag `entity_type/jnpc_aggressive_ignored.json`; falas `aggressive_warning` |
 | Mobs em que flecha não funciona | datapack: tag `entity_type/jnpc_ranged_immune.json` |
 | Quando o golpe em área da espada é desligado | `CombatEvents.onSweepAttack` |

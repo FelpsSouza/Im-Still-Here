@@ -669,7 +669,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 
 | Fase | Ficou para depois | Tipo | Para quando |
 | 1. MVP | PlayerList.removeAll percorre a lista por índice e pode pular um JNPC no desligamento com jogador real online (sem perda: o saveAll já gravou) | Limitação a reconferir | Sem fase |
-| 2. Livro | Testes com o usuário: âncora no Nether, entra-e-sai rápido com JNPC ativo (editar e craftar o livro, a animação de andar e pular, a skin e o TAB foram testados pelo usuário até 2026-12-10) | Teste visual | Fase de testes visuais |
+| 2. Livro | Testes com o usuário: âncora no Nether e entra-e-sai rápido com JNPC ativo | Teste visual | ✅ Feitos em 2026-12-29; falta só a âncora quebrada ou sem carga |
 | 3. Coleta | Blocos de fungo e verruga do Nether naturais; replantio das plantas extras | Funcionalidade | Atualizações futuras |
 | 4. Longe | Não testados: Nether na busca do chão seguro; nenhum chão seguro em volta; alvo correndo em zigue-zague; crash entre a gravação do .dat e a da ficha; torre de crash no início do servidor | Teste | Fase de testes visuais |
 | 4. Longe | Comportamento próprio perto do Warden | Funcionalidade | Atualizações futuras |
@@ -678,7 +678,7 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 | 5. Equilíbrio | Mais testes contra jogadores reais (as árvores do jogo base, as vinhas com tesoura e o perigo longe com morte e punição foram testados em 2026-12-29) | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Não testados no jogo: ME Chest do AE2 com célula; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
 | 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (revisto em 2026-12-29: espera longe, outras saídas, corrida pulando, salto da beira e empurrão) | Revisão | Atualizações futuras |
-| 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): piglins e ouro; árvores de mods, só com as que já foram comprovadas | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): árvores de mods, só com as que já foram comprovadas | Teste | Piglins e ouro: ✅ em 2026-12-29 |
 | 5. Equilíbrio | Decisões aceitas com observação: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe | Revisão | Atualizações futuras |
 | 6. Eventos | Diário de Expedição, teste não feito no fechamento do evento 2 (2026-12-10): árvore grande pela metade na volta do "longe" (a conta longe não reconheceu a árvore montada à mão e os abetos gigantes não couberam no terreno). O Pedido de Socorro vencido com os nomes dos ajudantes foi testado no evento 9 | Teste | Atualizações futuras |
 | 6. Eventos | Pedido de Socorro, testes que faltam (atualizado em 2026-12-28): abandono no meio da luta; dois ajudantes (em observação); ajudante offline na entrega; só com fogos e sem chifre nem fogos; revelação com distância de simulação baixa; a chance menor de dia; a comemoração interrompida por um monstro | Teste | Atualizações futuras |

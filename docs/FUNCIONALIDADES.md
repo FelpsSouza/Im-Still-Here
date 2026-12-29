@@ -17,7 +17,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ O JNPC não aparece no TAB nem gera "entrou/saiu do jogo" no chat, e não ocupa vaga no limite de jogadores.
 - ✅ Quando o jogador volta, o JNPC some e o jogador aparece onde o JNPC estava, sem duplicar nem perder itens.
 - ✅ O JNPC sobrevive a um reinício e a um crash do servidor e é recriado no próximo início.
-- ✅ Jogador banido ou fora da whitelist não gera JNPC; entrar e sair rápido não deixa JNPC sobrando.
+- ✅ Jogador banido ou fora da whitelist não gera JNPC; entrar e sair rápido não deixa JNPC sobrando. Se a conexão cai no meio do login, o JNPC volta (2026-12-29).
 - ✅ Quem sai no modo criativo ou espectador não vira JNPC.
 - ✅ O JNPC não pega itens, XP nem flechas do chão e não ganha conquistas em nome do jogador.
 

@@ -104,7 +104,21 @@ Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta
 
 **Defeitos achados e corrigidos:** o golpe em área da espada feria quem estava ao lado do alvo (o aldeão do teste), em qualquer modo; o JNPC atirava sem parar quando as flechas batiam num obstáculo; usava arco contra o enderman, que desvia de toda flecha.
 
-**Faltam (com o usuário):** corrigir pelo jogo o livro de uma expedição; entrar e sair rápido com o JNPC ativo; âncora no Nether; piglins e ouro. **Antes do release:** o pacote ATM 10 inteiro.
+| Últimos testes com o usuário | Resultado |
+|---|---|
+| Piglins e ouro | ✅ sem ouro ou com ouro só na mochila, luta; com capacete, paz; o agressivo evitou 6 piglins calmos |
+| Âncora no Nether | ✅ patrulha em volta dela, volta de longe, e o jogador entra perto dela depois da morte do JNPC |
+| Entrar e sair rápido | ✅ itens e XP iguais em cada entrada, sem duplicar |
+| Conexão caindo no meio do login | ✅ depois da correção: o JNPC volta em cerca de 2 s |
+| Corrigir o livro da expedição | 🟡 a primeira correção funcionou; a segunda seguida não chegava ao cliente (corrigido, a retestar) |
+
+**Defeito achado e corrigido:** o JNPC saía do mundo quando o dono começava a entrar, e a ficha era apagada. Se o jogo caísse no carregamento, não havia mais JNPC até a próxima saída (os itens estavam salvos). Agora a ficha espera o login terminar (`JnpcManager.processInterruptedLogins`).
+
+**Não testado:** a âncora quebrada ou sem carga com o JNPC ativo.
+
+**A decidir:** a morte do JNPC não gasta uma carga da âncora (no jogo, renascer nela gasta). O livro da expedição só aceita o ID em inglês (`desert`); `deserto` é recusado.
+
+**Antes do release:** o pacote ATM 10 inteiro.
 
 **Em aberto (ideia para atualizações futuras):** cortar o mangue inteiro (tratar as raízes como blocos de acesso).
 

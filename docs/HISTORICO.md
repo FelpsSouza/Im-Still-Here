@@ -881,6 +881,13 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Solução:** o evento `SweepAttackEvent` do NeoForge desliga o golpe em área quando alguém que não é inimigo está perto.
 - **Lição:** não basta escolher bem o alvo; confira também quem mais o ataque alcança.
 
+### O JNPC que sumia quando o login caía no meio (2026-12-29)
+
+- **Problema:** o jogo do dono caía no carregamento e o JNPC não estava mais no mundo.
+- **Causa:** o JNPC sai assim que o login começa, para não haver dois jogadores iguais, e a ficha era apagada ali, antes de o jogador entrar de fato.
+- **Solução:** a ficha fica guardada até o login terminar; se a conexão some antes, o JNPC renasce com ela.
+- **Lição:** só apague um estado quando o próximo já estiver garantido.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.
