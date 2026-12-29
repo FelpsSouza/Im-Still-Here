@@ -55,6 +55,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -374,8 +375,9 @@ public final class FarSimulation {
 
 	/**
 	 * Chão para o JNPC nascer no lugar de uma expedição (Fase 5): o próprio ponto, se for seguro (o lugar
-	 * que o jogador pisou costuma ser); senão o chão seguro mais perto (o das terras desconhecidas foi
-	 * sorteado sem conhecer o terreno). Sem chão achado, fica o ponto (o mesmo que antes).
+	 * que o jogador pisou costuma ser); senão o chão seguro ao lado, quase na mesma altura ({@link #sideStep});
+	 * senão o chão seguro mais perto (o das terras desconhecidas foi sorteado sem conhecer o terreno). Sem
+	 * chão achado, fica o ponto (o mesmo que antes).
 	 *
 	 * <p>Chamado pelo JnpcManager.spawn, depois de o chunk do ponto ser carregado.
 	 *
@@ -388,13 +390,48 @@ public final class FarSimulation {
 		if (isSafeFeet(level, feet)) {
 			return position;
 		}
-		BlockPos ground = safeGround(level, feet);
+		BlockPos ground = sideStep(level, feet);
+		if (ground == null) {
+			ground = safeGround(level, feet);
+		}
 		return ground == null ? position : Vec3.atBottomCenterOf(ground);
+	}
+
+	/** Até quantos blocos para o lado o {@link #sideStep} procura. 3 tira o JNPC de um portal comum. */
+	private static final int SIDE_STEP_RADIUS = 3;
+
+	/**
+	 * O chão seguro ao lado de um ponto, no máximo 1 bloco acima ou abaixo: o passo que um jogador daria para
+	 * sair de dentro do portal. Vem antes do {@link #safeGround}, que olha a coluna inteira primeiro e punha o
+	 * JNPC em pé em cima da moldura do portal (visto no teste de 2026-12-28).
+	 *
+	 * @param level a dimensão
+	 * @param feet  o ponto
+	 * @return os pés no chão achado, ou {@code null}
+	 */
+	private static @Nullable BlockPos sideStep(ServerLevel level, BlockPos feet) {
+		BlockPos best = null;
+		// betweenClosed: todos os blocos da caixa. O jogo reaproveita o mesmo objeto a cada passo, por isso o
+		// immutable() ao guardar.
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-SIDE_STEP_RADIUS, -1, -SIDE_STEP_RADIUS),
+				feet.offset(SIDE_STEP_RADIUS, 1, SIDE_STEP_RADIUS))) {
+			if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+				continue; // chunk não carregado: não carrega aqui
+			}
+			if ((best == null || pos.distSqr(feet) < best.distSqr(feet)) && isSafeFeet(level, pos)) {
+				best = pos.immutable();
+			}
+		}
+		return best;
 	}
 
 	/**
 	 * Diz se dá para ficar de pé com os pés neste bloco: chão firme embaixo, pés e cabeça sem colisão e
-	 * sem líquido. Limitação: não olha blocos que machucam por cima (ex.: bloco de magma).
+	 * sem líquido, e nenhum portal no lugar do corpo. Limitação: não olha blocos que machucam por cima (ex.: bloco de magma).
+	 *
+	 * <p>PORTAL (correção de 2026-12-28): o portal não tem colisão, então passava por "espaço livre". O primeiro
+	 * bioma do Nether costuma ser gravado bem ali, onde o jogador chega: o JNPC nascia dentro do portal e, alguns
+	 * segundos depois, era levado para a outra dimensão no meio da expedição.
 	 *
 	 * @param level a dimensão
 	 * @param feet  o bloco dos pés
@@ -404,6 +441,10 @@ public final class FarSimulation {
 		BlockPos below = feet.below();
 		BlockPos head = feet.above();
 		if (level.isOutsideBuildHeight(below.getY()) || level.isOutsideBuildHeight(head.getY())) {
+			return false;
+		}
+		// Portal: a interface do jogo para todo bloco que leva a outro lugar (portal do Nether, do Fim e de mods).
+		if (level.getBlockState(feet).getBlock() instanceof Portal || level.getBlockState(head).getBlock() instanceof Portal) {
 			return false;
 		}
 		return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
