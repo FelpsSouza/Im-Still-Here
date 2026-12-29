@@ -141,6 +141,9 @@ public class JnpcBrain {
 	/** Fuga de pillagers e desvio de vilas com Mau Presságio: roda antes de tudo. */
 	private final RaiderAvoidance raiders;
 
+	/** Tira o JNPC de dentro de um portal quando ele para ali sem querer (ver PortalStepOut). */
+	private final PortalStepOut portalStepOut = new PortalStepOut();
+
 	/** A fome: custo por atividade, comer e "sem comida". */
 	private final JnpcHunger hunger;
 
@@ -1080,6 +1083,7 @@ public class JnpcBrain {
 		// Fase 6, evento 1: durante a emboscada de um Pedido de Socorro o JNPC não foge (pedido do usuário,
 		// 2026-12-09): a fuga de pillagers e monstros "de medo" fica de fora e o combate assume.
 		boolean ambush = dev.imstillhere.event.SosEvents.hasActiveAmbush(this.jnpc.level().getServer(), this.jnpc.getUUID());
+		this.portalStepOut.update(this); // só conta o tempo; quem age é o tick, mais abaixo
 		boolean handled = (!ambush && this.raiders.tick()) || this.potions.tick() || this.combat.tick();
 		if (handled) {
 			// Luta, poção ou fuga: solta o bloco (o progresso da quebra se perde, como num jogador) e
@@ -1101,6 +1105,10 @@ public class JnpcBrain {
 				}
 				this.sosCelebrationInterrupted = true;
 			}
+		} else if (!this.pillar.isActive() && !this.spiral.isActive() && !this.bridge.isActive() && this.portalStepOut.tick(this)) {
+			// Parado dentro de um portal: anda para fora antes que o jogo o leve. A tarefa espera e continua
+			// depois. Montando torre, escada ou ponte não: sair andando dali faria o JNPC cair.
+			this.stopBreaking();
 		} else if (this.sosCelebration != null) {
 			// Fase 6, evento 1: comemora e espera um pouco; a tarefa fica parada onde estava.
 			this.sosCelebrationInterrupted = false;
