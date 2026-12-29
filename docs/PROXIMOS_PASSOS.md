@@ -160,8 +160,8 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 | 3. Login, com a correção | 3 de 6 monstros mortos (50%): sucesso, os 3 que sobraram sumiram | ✅ |
 | 4. Login com menos da metade | 1 de 6 mortos: cancelado (`owner_login`), sem recompensa, os 5 que sobraram sumiram | ✅ |
 
-- **Monstros:** 30 nascidos nas 5 emboscadas, nenhum elite do Apotheosis. Um zumbi veio com picareta de netherite e matou a Alice de armadura de diamante. **A confirmar com o usuário:** deixar os monstros da emboscada com o equipamento que os mods derem (recomendação: sim).
-- **A confirmar com o usuário:** o visual e os tempos da comemoração.
+- **Monstros:** 30 nascidos nas 5 emboscadas, nenhum elite do Apotheosis. Um zumbi veio com picareta de netherite e matou a Alice de armadura de diamante. **Decisão do usuário (2026-12-28):** os monstros da emboscada ficam com o equipamento que os mods derem.
+- **Comemoração aprovada pelo usuário (2026-12-28):** o visual, os 4 s de festa e os 3 s de espera.
 - **Não testados no jogo:** a chance menor de dia (`events.sos_day_chance_multiplier`; o pedido foi forçado por comando); a comemoração interrompida por um monstro; o JNPC sem chifre nem foguetes; a poção de cura do ajudante com a vida do JNPC medida no log (a regra foi vista com a regeneração, luta 2).
 
 ### Evento 2: Diário de Expedição (2026-12-09)
