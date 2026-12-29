@@ -664,9 +664,17 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Saiu da lista:** "trabalho ao vivo longe da base" não existe: minerar, coletar e patrulhar são sempre em volta da base.
 
-**Defeitos achados na expedição, com um jogador perto do lugar (já existiam; a corrigir):**
+**Defeitos achados na expedição, com um jogador perto do lugar (já existiam; corrigidos, ver abaixo):**
 1. **Recomeça sem parar:** lugar gravado numa caverna e JNPC nascido na superfície. Com mais de 48 blocos de diferença de altura (`expedition.scan_radius` × 2), `ExpeditionPlaces.atDestination` diz que ele não chegou, e a viagem recomeça a cada 2 s, zerando o trabalho.
-2. **Atravessa o portal:** o JNPC nasceu num lugar do Nether e foi parar no mundo normal segundos depois. Causa provável, a confirmar: o lugar foi gravado em cima do portal.
+2. **Atravessa o portal:** o JNPC nasceu num lugar do Nether e foi parar no mundo normal segundos depois. Causa confirmada: o lugar foi gravado dentro do portal.
+
+**Correções da expedição (2026-12-28, confirmadas pelo usuário):**
+- a chegada ao lugar é medida só na horizontal (`ExpeditionPlaces.atDestination`);
+- um lugar dentro de portal não é chão seguro (`FarSimulation.isSafeFeet`, que também vale para o encontro no caminho e o Pedido de Socorro), e o JNPC nasce de preferência no chão ao lado, na mesma altura (`sideStep`).
+
+Testado com o Watcher: floresta florida gravada numa caverna, com uma visita no meio (nenhuma viagem repetida; faltavam 59 min, depois 29; terminou em casa); Nether gravado no portal (nasceu ao lado e ficou 12 s; antes atravessava).
+
+**Observação para o equilíbrio (a decidir):** cada visita de um jogador ao lugar encerra uma conta longe, e a conta seguinte usa de novo todos os blocos da foto. No teste, os mesmos 98 minérios renderam duas vezes (186 e depois 173 itens) numa expedição de 1 h.
 
 ### Evento 10: Saudação (decisões do usuário, 2026-12-11)
 

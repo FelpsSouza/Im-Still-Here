@@ -832,6 +832,13 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Solução:** o mod confere se o JNPC aponta para a cabeça do mob e o enxerga antes de desviar (`GazeGuard.isStaringAt`).
 - **Lição:** o nome de um evento não diz quando ele dispara; é preciso ler no código do jogo o ponto exato. Uma correção parecida de 2026-12-13 cobriu só o outro caminho.
 
+### A expedição que recomeçava e a que atravessava o portal (2026-12-28)
+
+- **Problema:** com um jogador perto do lugar, a viagem recomeçava a cada 2 s, zerando o trabalho; no Nether, o JNPC ia parar no mundo normal.
+- **Causa:** a chegada contava a altura (lugar numa caverna, JNPC na superfície); e o portal, que não tem colisão, passava por espaço livre.
+- **Solução:** chegada medida só na horizontal; portal não é chão seguro.
+- **Lição:** a primeira correção do portal passou no teste, mas pôs o JNPC em cima da moldura. Confira o lugar exato, não só se o defeito sumiu.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.
