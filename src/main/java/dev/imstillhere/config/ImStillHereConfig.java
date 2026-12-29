@@ -740,6 +740,14 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_SOS_REWARD_LEVELS;
 	/** events.sos_success_kill_fraction: jogador do JNPC entrando no meio: fração de monstros mortos que conta como sucesso. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SUCCESS_KILL_FRACTION;
+	/** events.sos_celebrate_seconds: quanto dura a comemoração depois de um Pedido de Socorro vencido; 0 = sem ela. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CELEBRATE_SECONDS;
+	/** events.sos_celebrate_wait_seconds: quanto o JNPC espera parado depois da comemoração, antes de seguir. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CELEBRATE_WAIT_SECONDS;
+	/** events.sos_celebrate_min_rockets: mínimo de foguetes sorteados na comemoração do socorro. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_CELEBRATE_MIN_ROCKETS;
+	/** events.sos_celebrate_max_rockets: máximo de foguetes sorteados na comemoração do socorro. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_CELEBRATE_MAX_ROCKETS;
 	/** events.rocket_interval_seconds: segundos entre dois foguetes nas comemorações do JNPC (eventos 1 e 9). */
 	public static final ModConfigSpec.DoubleValue EVENTS_ROCKET_INTERVAL_SECONDS;
 	/** events.sos_same_place_weight: situação B, peso de quem está num bioma ou estrutura igual ao do JNPC. */
@@ -1344,6 +1352,18 @@ public final class ImStillHereConfig {
 		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
 				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
 				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
+		EVENTS_SOS_CELEBRATE_SECONDS = register(builder
+				.comment("Pedido de Socorro vencido com um ajudante a até 64 blocos: quanto dura a comemoração do JNPC, em segundos (saltos, chifre, foguetes e o agradecimento). 0 = sem comemoração.")
+				.defineInRange("sos_celebrate_seconds", 4.0, 0.0, 30.0));
+		EVENTS_SOS_CELEBRATE_WAIT_SECONDS = register(builder
+				.comment("Depois da comemoração do socorro: segundos que o JNPC fica parado antes de voltar à tarefa ou ir embora.")
+				.defineInRange("sos_celebrate_wait_seconds", 3.0, 0.0, 60.0));
+		EVENTS_SOS_CELEBRATE_MIN_ROCKETS = register(builder
+				.comment("Comemoração do socorro: mínimo de foguetes (sorteado entre o mínimo e o máximo; solta menos se tiver menos; os foguetes são gastos).")
+				.defineInRange("sos_celebrate_min_rockets", 1, 0, 64));
+		EVENTS_SOS_CELEBRATE_MAX_ROCKETS = register(builder
+				.comment("Comemoração do socorro: máximo de foguetes. Com 0 no mínimo e no máximo, só o chifre.")
+				.defineInRange("sos_celebrate_max_rockets", 3, 0, 64));
 		EVENTS_ROCKET_INTERVAL_SECONDS = register(builder
 				.comment("Comemorações do JNPC (Retorno triunfal e Pedido de Socorro): segundos entre um foguete e o seguinte. 0.25 imita o atraso de um jogador humano. O jogo anda em passos de 0.05 s.")
 				.defineInRange("rocket_interval_seconds", 0.25, 0.05, 5.0));

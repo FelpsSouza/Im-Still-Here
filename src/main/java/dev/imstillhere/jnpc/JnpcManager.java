@@ -1165,7 +1165,10 @@ public final class JnpcManager {
 			// Fase 6, evento 1: no meio de uma emboscada do Pedido de Socorro o JNPC fica e luta. O pedido de
 			// viagem volta para a fila e é tentado de novo no próximo tick, até a emboscada acabar. Sem isso, o
 			// prazo da volta para casa (patrol.vanish_timeout) corre durante a luta e a viagem vira "abandono".
-			if (dev.imstillhere.event.SosEvents.hasActiveAmbush(server, jnpc.getUUID())) {
+			// O mesmo durante a comemoração do socorro (2026-12-28): sem segurar a viagem aqui, na situação B o
+			// JNPC sumiria na frente do ajudante. A comemoração tem um limite de tempo, então a fila sempre anda.
+			boolean celebrating = jnpc.brain() != null && jnpc.brain().isCelebratingSos();
+			if (celebrating || dev.imstillhere.event.SosEvents.hasActiveAmbush(server, jnpc.getUUID())) {
 				TRAVEL_REQUESTS.put(jnpc.getUUID(), jnpc);
 				if (depositMillis != null) {
 					DEPOSIT_TRIP_MILLIS.put(jnpc.getUUID(), depositMillis);

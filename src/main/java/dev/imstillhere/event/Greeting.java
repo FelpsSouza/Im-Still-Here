@@ -558,7 +558,7 @@ public final class Greeting {
 		if (SosEvents.hasActiveAmbush(server, jnpc.getUUID())) {
 			return "sos ambush";
 		}
-		if (brain.behavior() instanceof CelebrateBehavior) {
+		if (brain.behavior() instanceof CelebrateBehavior || brain.isCelebratingSos()) {
 			return "celebrating";
 		}
 		if (jnpc.getHealth() * 100.0F < jnpc.getMaxHealth() * ImStillHereConfig.FOLLOW_RETREAT_HEALTH.get()) {

@@ -106,6 +106,15 @@ public class JnpcBrain {
 	private @Nullable GreetBehavior greeting;
 
 	/**
+	 * Fase 6, evento 1: a comemoração de um Pedido de Socorro vencido, também POR CIMA do comportamento atual;
+	 * {@code null} = nenhuma. Ver SosCelebration.
+	 */
+	private @Nullable SosCelebration sosCelebration;
+
+	/** A comemoração do socorro já estava interrompida (luta, poção ou fuga) no tick anterior. */
+	private boolean sosCelebrationInterrupted;
+
+	/**
 	 * Fase 6, evento 10: o que o JNPC lembra da Saudação nesta aparição no mundo (quem está perto e as
 	 * "bandeiras": quem ele já cumprimentou ou a quem respondeu). Nasce vazia com o cérebro, ou seja, a cada aparição do JNPC.
 	 */
@@ -418,6 +427,30 @@ public class JnpcBrain {
 		this.navigator().stop();
 		this.behavior = celebration;
 		ImStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getScoreboardName());
+	}
+
+	/**
+	 * Começa a comemoração de um Pedido de Socorro vencido (Fase 6, evento 1; chamado pelo SosEvents). O
+	 * comportamento atual não é trocado: ele espera e continua de onde estava.
+	 *
+	 * @param celebration a comemoração
+	 */
+	public void celebrateSos(SosCelebration celebration) {
+		this.stopBreaking();
+		this.navigator().stop();
+		this.sosCelebration = celebration;
+		this.sosCelebrationInterrupted = false;
+		ImStillHere.LOGGER.info("JNPC of {} is celebrating its rescue", this.jnpc.getScoreboardName());
+	}
+
+	/**
+	 * Diz se o JNPC ainda comemora um Pedido de Socorro vencido. O JnpcManager segura a viagem enquanto isso, e
+	 * a Saudação não começa.
+	 *
+	 * @return {@code true} durante a comemoração e a espera depois dela
+	 */
+	public boolean isCelebratingSos() {
+		return this.sosCelebration != null;
 	}
 
 	/**
@@ -1017,7 +1050,8 @@ public class JnpcBrain {
 	 * @return {@code true} se há um comportamento em execução ou uma luta
 	 */
 	public boolean isActive() {
-		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking || this.greeting != null;
+		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking || this.greeting != null
+				|| this.sosCelebration != null;
 	}
 
 	/**
@@ -1059,6 +1093,19 @@ public class JnpcBrain {
 			if (this.greeting != null) {
 				this.greeting.cancel(this.jnpc);
 				this.greeting = null;
+			}
+			// Fase 6, evento 1: a comemoração do socorro só espera a luta acabar (até um limite).
+			if (this.sosCelebration != null) {
+				if (!this.sosCelebration.interrupted(this.jnpc, !this.sosCelebrationInterrupted)) {
+					this.sosCelebration = null;
+				}
+				this.sosCelebrationInterrupted = true;
+			}
+		} else if (this.sosCelebration != null) {
+			// Fase 6, evento 1: comemora e espera um pouco; a tarefa fica parada onde estava.
+			this.sosCelebrationInterrupted = false;
+			if (!this.sosCelebration.tick(this)) {
+				this.sosCelebration = null;
 			}
 		} else if (this.greeting != null) {
 			// Fase 6, evento 10: o gesto da Saudação ocupa o tick; o comportamento espera, parado onde estava.
@@ -1162,6 +1209,9 @@ public class JnpcBrain {
 	 */
 	public String describe() {
 		String task = this.behavior != null ? this.behavior.describe() : "parado";
+		if (this.sosCelebration != null) {
+			task = "comemorando o Pedido de Socorro vencido (" + task + ")";
+		}
 		if (this.greeting != null) {
 			task = this.greeting.describe(this.jnpc) + " (" + task + ")";
 		}

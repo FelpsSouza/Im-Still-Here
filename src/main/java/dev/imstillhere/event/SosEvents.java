@@ -45,6 +45,7 @@
 package dev.imstillhere.event;
 
 import dev.imstillhere.ImStillHere;
+import dev.imstillhere.ai.SosCelebration;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.data.DangerProfile;
 import dev.imstillhere.data.EventSavedData;
@@ -1206,14 +1207,14 @@ public final class SosEvents {
 
 	/**
 	 * O pedido acabou bem (todos os monstros morreram, ou o jogador do JNPC entrou com metade ou mais
-	 * derrotada): bônus para o JNPC, recompensas para os ajudantes e o agradecimento.
+	 * derrotada): bônus para o JNPC, recompensas para os ajudantes, a comemoração e o agradecimento.
 	 *
 	 * <p>BÔNUS (decisão do usuário, item 3): teto da dificuldade x (1 - vida perdida / vida máxima). Quanto
 	 * mais o JNPC apanhou, menor o bônus; pode chegar a zero. Vale nas lutas longe pelo resto da sessão.
 	 *
 	 * @param server o servidor
 	 * @param event  o pedido
-	 * @param jnpc   o JNPC, se ainda está no mundo (para o agradecimento)
+	 * @param jnpc   o JNPC, se ainda está no mundo (para a comemoração e o agradecimento)
 	 * @param detail detalhe para o diário
 	 */
 	private static void succeed(MinecraftServer server, SosEvent event, @Nullable JnpcPlayer jnpc, String detail) {
@@ -1222,7 +1223,13 @@ public final class SosEvents {
 		String name = jnpcName(server, event);
 		int rewarded = rewardHelpers(server, event, name);
 		if (jnpc != null && !event.helpers.isEmpty()) {
-			thank(server, event, jnpc);
+			// Com um ajudante perto, o JNPC comemora e agradece no fim da comemoração; sem ninguém perto (o
+			// ajudante morreu ou foi embora), agradece na hora e segue. Ver SosCelebration.
+			if (jnpc.brain() != null && SosCelebration.canCelebrate(jnpc, event.helpers)) {
+				jnpc.brain().celebrateSos(new SosCelebration(jnpc, event.helpers));
+			} else {
+				thank(jnpc, event.helpers);
+			}
 		}
 		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT, "Pedido de Socorro vencido: bônus de %.0f%% (%d ajudante(s))",
 				bonus * 100.0, rewarded));
@@ -1389,18 +1396,19 @@ public final class SosEvents {
 
 	/**
 	 * O JNPC agradece no chat aos ajudantes que estão online (só a eles, no formato de chat de jogador).
+	 * Chamado no fim da comemoração (SosCelebration) ou, sem ela, assim que a emboscada acaba.
 	 *
-	 * @param server o servidor
-	 * @param event  o pedido
-	 * @param jnpc   o JNPC
+	 * @param jnpc    o JNPC
+	 * @param helpers os ajudantes
 	 */
-	private static void thank(MinecraftServer server, SosEvent event, JnpcPlayer jnpc) {
+	public static void thank(JnpcPlayer jnpc, List<UUID> helpers) {
+		MinecraftServer server = jnpc.level().getServer();
 		String text = JnpcMessages.pick(JnpcMessages.SOS_THANKS, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (text == null) {
 			return;
 		}
 		Component line = Component.literal("<" + jnpc.getScoreboardName() + "> " + text);
-		for (UUID helper : event.helpers) {
+		for (UUID helper : helpers) {
 			ServerPlayer player = server.getPlayerList().getPlayer(helper);
 			if (player != null && !(player instanceof JnpcPlayer)) {
 				player.sendSystemMessage(line);
