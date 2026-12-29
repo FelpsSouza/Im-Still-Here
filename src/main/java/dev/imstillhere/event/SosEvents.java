@@ -91,6 +91,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -1124,7 +1125,7 @@ public final class SosEvents {
 
 	/**
 	 * Dano depois de calculado (LivingDamageEvent.Post): anota o dano que o JNPC tomou na emboscada (para
-	 * o bônus) e quem acertou um monstro da emboscada (os ajudantes).
+	 * o bônus, com a parte segurada pela absorção) e quem acertou um monstro da emboscada (os ajudantes).
 	 *
 	 * @param event evento do NeoForge
 	 */
@@ -1136,7 +1137,11 @@ public final class SosEvents {
 		EventSavedData data = EventSavedData.get(server);
 		if (event.getEntity() instanceof JnpcPlayer jnpc) {
 			data.sosOf(jnpc.getUUID()).filter(sos -> sos.phase == SosEvent.Phase.ACTIVE).ifPresent(sos -> {
-				sos.damageTaken += event.getNewDamage();
+				// getNewDamage() é só o que saiu da vida: a parte segurada pelos corações de absorção (maçã
+				// dourada, poção) já foi descontada antes deste evento (LivingEntity.actuallyHurt, 1.21.1) e vem
+				// separada em getReduction(ABSORPTION). As duas contam (decisão do usuário, 2026-12-28): senão a
+				// absorção "enganaria" o bônus. A cura não precisa de nada: a soma nunca diminui.
+				sos.damageTaken += event.getNewDamage() + event.getReduction(DamageContainer.Reduction.ABSORPTION);
 				data.setDirty();
 			});
 			return;
@@ -1221,7 +1226,8 @@ public final class SosEvents {
 		}
 		ActivityLog.add(event.jnpc, "sos", String.format(java.util.Locale.ROOT, "Pedido de Socorro vencido: bônus de %.0f%% (%d ajudante(s))",
 				bonus * 100.0, rewarded));
-		end(server, event, Outcome.SUCCESS, (detail.isEmpty() ? "" : detail + " ") + String.format(java.util.Locale.ROOT, "bonus=%.3f", bonus)
+		end(server, event, Outcome.SUCCESS, (detail.isEmpty() ? "" : detail + " ") + String.format(java.util.Locale.ROOT, "bonus=%.3f damage=%.1f/%.0f",
+				bonus, event.damageTaken, event.maxHealth)
 				+ helperNamesDetail(server, event));
 	}
 
