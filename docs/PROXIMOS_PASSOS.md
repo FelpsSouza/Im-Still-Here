@@ -4,6 +4,40 @@ Atualizado em 2026-12-13. **O mod foi levado da Minecraft 26.1.2 para a 1.21.1**
 
 ---
 
+## Revisão da fuga e do combate (2026-12-29, branch `neoforge-1.21.1`)
+
+Primeiro bloco da revisão antes da Fase 7 (os outros: decisões do Claude a confirmar, testes que faltam, questões em aberto).
+
+**Decisões do usuário:**
+
+- **Espera depois da fuga:** só corre depois que o perigo some de vista, com o teto de 60 s. De um jogador, espera longe até o medo passar (30 s).
+- **Encurralado:** só sem saída em volta, ou depois de tentar outras direções por 4 s. Vale para qualquer perigo. Antes, passar ao lado de uma beira bastava.
+- **Correr pulando:** fugindo de jogadores e com 3 corações ou menos.
+- **Pular da beira:** sem saída e perdendo a luta, se sobrar pelo menos 1 coração e meio e o chão embaixo for seguro.
+- **Empurrão:** o JNPC é empurrado pelos golpes de jogadores.
+- **Portal:** pode atravessar, mas não fica parado dentro de um por acidente.
+
+**Testes (world_1211):**
+
+| Teste | Resultado |
+|---|---|
+| Beira alta ao lado, com saída livre | ✅ fugiu sem parar para lutar |
+| Pilar 3x3, queda de 5, vida cheia | ✅ pulou, perdeu 1 coração e seguiu fugindo |
+| O mesmo com 2 corações | ✅ não pulou, defendeu-se |
+| Lava embaixo | ✅ não pulou, defendeu-se |
+| Água funda, queda de 22 | ✅ pulou, sem dano |
+| Vindicator, vida cheia e crítica | ✅ ~5,5 e ~7 blocos por segundo (pulando) |
+| Perigo colado | ✅ outra direção aos 2 s, defesa aos 6 s (com `cornered_distance` em 16 só no teste) |
+| Parado no portal, 4 vezes | ✅ saiu em ~2 s |
+| Seguir pelo portal do Nether (com o usuário) | ✅ atravessou atrás da Alice |
+| Jogador real bate e persegue (com o usuário) | ✅ pelo log: tentou outras direções 4 vezes, não parou encurralado. Falta a opinião visual |
+| Empurrão de um golpe real (com o usuário) | 🟡 falta a confirmação visual |
+
+**Em aberto (perguntar ao usuário):**
+
+- Numa beira sem saída, o perigo conta a até 16 blocos: num canto, o JNPC se declarou encurralado com o jogador a 13. Opção: esperar e observar enquanto o perigo não chega perto, menos com atiradores.
+- Contra monstros comuns, o JNPC não calcula a chance de vencer: luta até 30% da vida. Opção: usar a conta, somando o dano do grupo.
+
 ## Port para a 1.21.1: concluído (2026-12-13, branch `neoforge-1.21.1`)
 
 Plano, decisões e etapas em `PLANO_PORT_1.21.1.md`; os resultados de cada teste no `HISTORICO.md` (seções do port).
@@ -1093,7 +1127,7 @@ Nenhum texto do mod usa mais "dono": a fala de fome do datapack ("Volto quando o
 - **Copas densas** (socotra, kapok, ancient): troncos escondidos atrás de folhas ou no miolo; o JNPC monta várias torres pequenas sem acertar.
 - **Mudas recusadas pelo chão** (demonic, soul): conferir no mundo real, no solo da dimensão do mod.
 
-**Para os próximos releases (jogadores):** rever a espera depois da fuga quando o perigo é um jogador (parado olhando para quem acabou de bater parece "confuso"); a conta supõe luta corpo a corpo e o JNPC esperando 0,75 s a mais por golpe, o que pesa muito contra ele; a ideia de caçar jogadores.
+**Para os próximos releases (jogadores):** ~~rever a espera depois da fuga quando o perigo é um jogador~~ (feito em 2026-12-29, ver "Revisão da fuga e do combate"); a conta supõe luta corpo a corpo e o JNPC esperando 0,75 s a mais por golpe, o que pesa muito contra ele; a ideia de caçar jogadores.
 
 **Atualizações futuras pedidas nesta rodada (levar ao `DESIGN.md` no fechamento):**
 - **Kiting:** sempre tentar manter uma distância segura do monstro, com uma chance sorteada de o JNPC não fazer isso, para a luta continuar justa (o monstro precisa poder acertá-lo).
@@ -1172,7 +1206,7 @@ Decisões tomadas pelo Claude neste ajuste (**confirmadas pelo usuário em 2026-
 
 O `PRIORIDADES.md` é a ordem de decisão do JNPC no jogo (o usuário reorganiza). O trabalho de desenvolvimento pendente fica aqui:
 - Pontes agachado: **feitas e testadas** (ver a seção do modo pacífico e pontes). **Pontes temporárias gravadas (item B7, 2026-12-07):** no attachment `TEMP_BRIDGES` do .dat (o mesmo arquivo do inventário, como a dívida da torre), com a beira, os blocos e a origem de cada um; não na ficha (codec no limite e o inventário precisa seguir junto). Gravado a cada bloco posto, ao terminar e ao desmontar. Testado: `save-all` e servidor derrubado à força com a ponte de 5 tábuas de pé; ao religar, o JNPC leu "1 temporary bridge left from before", desmontou a ponte no fim do "coletar", as 64 tábuas voltaram ao inventário e a lista saiu do .dat. A ponte também segue com o jogador quando ele entra (o próximo JNPC a desmonta).
-- Oscilação depois da fuga (volta ao trabalho por 1 s e foge de novo) e queda de beira alta na fuga: propostas marcadas com 🆕 no `PRIORIDADES.md`.
+- Oscilação depois da fuga e queda de beira alta na fuga: **feitas em 2026-12-08** e revistas em 2026-12-29 (ver "Revisão da fuga e do combate").
 - Testes do fechamento da Fase 5 (baú infinito, todas as árvores e as vinhas da selva, mobs hostis e neutros, piglins e ouro, perigo longe).
 - Etapa 8 (compatibilidade ATM11): **concluída** (ver "Etapa 8 concluída"); a mochila Sophisticated aberta pelo jogador também foi testada (comeu da mochila ao vivo); lápide e aviso da mochila em "Lápide e aviso da mochila".
 - Fechamento da Fase 5: `DESIGN.md` e `CLAUDE.md` (perguntar antes).

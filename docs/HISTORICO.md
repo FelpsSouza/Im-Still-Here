@@ -846,6 +846,27 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Solução:** a expedição guarda o que já rendeu, e a conta seguinte desconta.
 - **Lição:** ao corrigir uma conta, procure quem guarda uma cópia do dado. O Pedido de Socorro guardava a anotação antiga e devolveria o lugar cheio por outro caminho.
 
+### O JNPC que ia e voltava diante do jogador (2026-12-29)
+
+- **Problema:** depois de fugir de um jogador, o JNPC esperava 5 s, voltava, via o jogador e fugia de novo: 5 idas e voltas em 30 s.
+- **Causa:** a espera era mais curta que o medo (30 s depois do último golpe).
+- **Solução:** com um jogador, ele espera longe até o medo passar e volta uma vez só.
+- **Lição:** quando dois relógios cuidam do mesmo comportamento, um precisa conhecer o outro.
+
+### O JNPC que não era empurrado (2026-12-29)
+
+- **Problema:** golpes de jogadores machucavam o JNPC sem empurrá-lo.
+- **Causa:** quando um jogador acerta outro, o servidor manda o empurrão para o computador da vítima e desfaz a velocidade do lado dele. O JNPC não tem computador do outro lado.
+- **Solução:** o JNPC não liga a marca que faz o jogo desfazer a velocidade (`JnpcPlayer.markHurt`).
+- **Lição:** com um jogador falso, desconfie de tudo que o servidor entrega para o cliente resolver (o dano de queda já tinha sido assim).
+
+### As viagens para casa sem motivo (2026-12-29)
+
+- **Problema:** patrulhando a base, o JNPC sumia por 8 s e "viajava para casa" de 36 blocos.
+- **Causa:** ele parava por acaso dentro do portal do Nether ao lado da base e atravessava. A primeira suspeita (uma caverna) estava errada: a distância registrada era a mesma das voltas do Nether.
+- **Solução:** a primeira correção proibia atravessar portais; o usuário preferiu manter a travessia e fazer o JNPC sair do portal quando para nele.
+- **Lição:** prefira corrigir o acidente a tirar a capacidade.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.
