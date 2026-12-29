@@ -352,17 +352,26 @@ public final class ExpeditionChest {
 		if (problem != null) {
 			return new Result("o Baú de Expedição não existe mais (" + problem + ")", 0, 0);
 		}
-		String access = accessProblem(player, level, pos);
-		if (access != null) {
-			return new Result(access, 0, 0);
-		}
-		Vec3 center = Vec3.atCenterOf(pos);
 		Direction face = Direction.UP; // longe não há "lado virado para ele": entra por cima, como num funil
-		BlockHitResult hit = new BlockHitResult(center.add(0.0, 0.5, 0.0), face, pos, false);
-		PlayerInteractEvent.RightClickBlock event = CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
-		// Cancelado (mod de claim) ou "não use o bloco" (TriState.FALSE): recusado.
-		if (event.isCanceled() || event.getUseBlock() == TriState.FALSE) {
-			return new Result("o clique no baú foi recusado (área protegida ou bloqueado)", 0, 0);
+		try {
+			String access = accessProblem(player, level, pos);
+			if (access != null) {
+				return new Result(access, 0, 0);
+			}
+			Vec3 center = Vec3.atCenterOf(pos);
+			BlockHitResult hit = new BlockHitResult(center.add(0.0, 0.5, 0.0), face, pos, false);
+			PlayerInteractEvent.RightClickBlock event = CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+			// Cancelado (mod de claim) ou "não use o bloco" (TriState.FALSE): recusado.
+			if (event.isCanceled() || event.getUseBlock() == TriState.FALSE) {
+				return new Result("o clique no baú foi recusado (área protegida ou bloqueado)", 0, 0);
+			}
+		} catch (RuntimeException e) {
+			// O JNPC que volta de longe ainda não tem conexão: um mod que mande um pacote direto para ele neste
+			// evento daria erro e derrubaria o servidor. Na dúvida, a permissão é recusada. SEGURO: nenhum item
+			// saiu da bolsa ainda (isso só acontece no moveBag, fora deste bloco).
+			ImStillHere.LOGGER.warn("Expedition chest permission check of {} at {} failed; treating it as refused",
+					player.getScoreboardName(), pos.toShortString(), e);
+			return new Result("não foi possível conferir a permissão do baú", 0, 0);
 		}
 		return moveBag(player, level, pos, face, keep, false);
 	}

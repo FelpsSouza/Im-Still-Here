@@ -23,6 +23,9 @@ import com.mojang.authlib.GameProfile;
 import dev.imstillhere.ai.HomePoint;
 import dev.imstillhere.ai.JnpcBrain;
 import dev.imstillhere.ai.JnpcNavigator;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -408,6 +411,39 @@ public class JnpcPlayer extends ServerPlayer {
 	@Override
 	public void resetStat(Stat<?> stat) {
 		// De propósito vazio (ver awardStat).
+	}
+
+	/**
+	 * Mensagem do jogo para o jogador (chat ou barra de ação). Sem conexão, não faz nada.
+	 *
+	 * <p>POR QUE (defeito achado no teste de 2026-12-29): ao voltar de longe, a conta do tempo longe roda
+	 * ANTES de o JNPC ganhar a conexão. Se o Baú de Expedição estava trancado, o jogo tentava dizer "o baú
+	 * está trancado" pela conexão que ainda não existia, e o servidor caía; e caía de novo a cada religada.
+	 *
+	 * @param component a mensagem
+	 * @param overlay   {@code true} para a barra de ação
+	 */
+	@Override
+	public void sendSystemMessage(Component component, boolean overlay) {
+		if (this.connection != null) {
+			super.sendSystemMessage(component, overlay);
+		}
+	}
+
+	/**
+	 * Som que só este jogador ouve (ex.: o do baú trancado). Sem conexão, não faz nada; o motivo é o mesmo
+	 * de {@link #sendSystemMessage(Component, boolean)}.
+	 *
+	 * @param sound  o som
+	 * @param source a categoria de volume
+	 * @param volume o volume
+	 * @param pitch  o tom
+	 */
+	@Override
+	public void playNotifySound(SoundEvent sound, SoundSource source, float volume, float pitch) {
+		if (this.connection != null) {
+			super.playNotifySound(sound, source, volume, pitch);
+		}
 	}
 
 	/**
