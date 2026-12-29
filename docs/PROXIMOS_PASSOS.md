@@ -434,6 +434,15 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Não testados:** luta durante a tempestade (nenhuma sorteada nas planícies; o trecho "com ataque" não foi visto); nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade (o mesmo caminho do `/weather clear`, que foi testado); cooldown e limite de cada tipo numa segunda sessão; se perder nas terras desconhecidas (× 3) e na volta para casa comum (trecho `_home`); tempestade e acampamento na mesma noite.
 
+#### Pendências do evento 5 (decisões do usuário, 2026-12-28; branch `neoforge-1.21.1`)
+
+- **Tempestade nas outras tarefas longe:** fica só na expedição. Na patrulha ela seria quase um presente (menos lutas e fome), na mineração o JNPC costuma estar embaixo da terra, e ela ocuparia uma vaga do teto de eventos.
+- **Limite compartilhado entre os dois tipos:** não. Cada tipo continua com o seu (1 por sessão e 4 h); os dois juntos numa expedição já são raros (cerca de 3%, ou 8% nas terras desconhecidas, com uma trovoada no trabalho).
+- **Trovoada que começa durante o acampamento:** a parte que sobra depois do fim do acampamento passa a valer, com a mesma chance de 30%. Menos de 1 minuto de sobra é ignorado. Os dois continuam sem acontecer juntos.
+- **Testes que faltavam no evento:** feitos nesta etapa.
+
+**Plano (um commit por etapa; confirmado em 2026-12-28):** 1. registro das decisões; 2. trovoada depois do acampamento; 3. testes; 4. fechamento.
+
 ### Evento 6: Achado de exploração (decisões do usuário, 2026-12-11)
 
 **Achado antes das decisões:** a "foto" de cada estrutura desbloqueada (`ExpeditionPlace.chests`, guardada no `ExpeditionCatalog`) já tem as loot tables reais dos baús fechados, inclusive as do Lootr. Por isso **não há tag** ligando estrutura e loot table (a proposta de 2026-12-09 previa uma): o achado sorteia a tabela gravada na foto. Estrutura sem baú na foto não gera achado.
