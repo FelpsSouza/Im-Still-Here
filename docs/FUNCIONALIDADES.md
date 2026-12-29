@@ -41,6 +41,7 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 
 ### Cena 4. Seguir um jogador (Fase 2)
 - ✅ `seguir <jogador> pacifico` (2026-12-29): só ataca quem machucar o jogador seguido ou o próprio JNPC; não ajuda nos ataques do jogador.
+- ✅ Golpes de jogadores enquanto segue (2026-12-29): perdoa quem ele segue, tolera companheiros (time ou tempo juntos), avisa estranhos antes de reagir e se afasta com 3 corações ou menos. 🟡 Falta o retorno de partidas com vários jogadores.
 - ✅ `seguir <jogador>`: acompanha o alvo e atravessa portais do Nether atrás dele. Não vai para o End: avisa e volta para casa. Indo até o portal ou dentro dele, o JNPC não vira dados por falta de jogador perto (o alvo já está do outro lado; corrigido em 2026-12-13).
 - ✅ Defende o alvo: ataca o monstro que machucou o alvo ou que o alvo está atacando.
 - ✅ Contra creeper, mantém distância e usa arco se tiver. **Sem arco** (2026-12-08): um golpe e recua correndo, repetindo até abater; testado, 4 golpes sem levar dano.

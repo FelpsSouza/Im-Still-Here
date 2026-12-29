@@ -418,6 +418,26 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue FOLLOW_KEEP_DISTANCE;
 	/** follow.sprint_distance (Fase 5, etapa 7): Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo. */
 	public static final ModConfigSpec.DoubleValue FOLLOW_SPRINT_DISTANCE;
+	/** follow.companion_by_team (regra de companheiros do "seguir", 2026-12-29): Agredido enquanto segue alguém, o JNPC trata como companheiro quem está no mesmo time (do jogo ou do FTB Teams) do jogador seguido ou do dono do JNPC. */
+	public static final ModConfigSpec.BooleanValue FOLLOW_COMPANION_BY_TEAM;
+	/** follow.companion_by_time (regra de companheiros do "seguir", 2026-12-29): Também trata como companheiro quem já passou tempo suficiente perto do jogador seguido (companion_minutes). */
+	public static final ModConfigSpec.BooleanValue FOLLOW_COMPANION_BY_TIME;
+	/** follow.companion_minutes (regra de companheiros do "seguir", 2026-12-29): Minutos somados que dois jogadores precisam passar perto um do outro para virarem companheiros. O tempo conta sempre, mesmo sem JNPC no mundo. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_MINUTES;
+	/** follow.companion_range (regra de companheiros do "seguir", 2026-12-29): Distância (blocos) que conta como "perto" para companion_minutes. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_RANGE;
+	/** follow.companion_expire_days (regra de companheiros do "seguir", 2026-12-29): Dias (do calendário) sem os dois se encontrarem até o tempo somado se perder. */
+	public static final ModConfigSpec.IntValue FOLLOW_COMPANION_EXPIRE_DAYS;
+	/** follow.companion_forgive_hits (regra de companheiros do "seguir", 2026-12-29): Quantos golpes de um companheiro o JNPC perdoa dentro de companion_forgive_seconds. No golpe seguinte, o laço pelo tempo se quebra e o JNPC fica atrás do jogador seguido, sem revidar. */
+	public static final ModConfigSpec.IntValue FOLLOW_COMPANION_FORGIVE_HITS;
+	/** follow.companion_forgive_seconds (regra de companheiros do "seguir", 2026-12-29): Janela (segundos) em que os golpes de um companheiro são somados. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_FORGIVE_SECONDS;
+	/** follow.stranger_warn_seconds (regra de companheiros do "seguir", 2026-12-29): O primeiro golpe de um estranho só rende um aviso. Outro golpe dentro deste tempo (segundos) conta como ataque: o JNPC luta ou foge (combat.player_min_win_chance). 0 = o estranho nunca passa do aviso. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_STRANGER_WARN_SECONDS;
+	/** follow.step_back_seconds (regra de companheiros do "seguir", 2026-12-29): Por quanto tempo (segundos) o JNPC fica atrás do jogador seguido depois de um golpe de estranho ou do limite de um companheiro. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_STEP_BACK_SECONDS;
+	/** follow.critical_hearts (regra de companheiros do "seguir", 2026-12-29): Seguindo alguém e com esta quantidade de corações ou menos, o JNPC se afasta de qualquer jogador que bata nele, até de quem segue, sem revidar. 0 = desliga. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_CRITICAL_HEARTS;
 	/** potions.throw_max_distance (Fase 5, etapa 7): Distância máxima (blocos) para o JNPC jogar uma poção no alvo. */
 	public static final ModConfigSpec.DoubleValue POTIONS_THROW_MAX_DISTANCE;
 	/** potions.low_air_fraction (Fase 5, etapa 7): Fração do ar abaixo da qual o alvo debaixo d'água recebe respiração aquática (0.5 = metade das bolhas). */
@@ -818,6 +838,38 @@ public final class ImStillHereConfig {
 		FOLLOW_SPRINT_DISTANCE = register(builder
 				.comment("Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo.")
 				.defineInRange("sprint_distance", 8.0, 2.0, 32.0));
+		// Golpes de jogadores durante o "seguir" (FollowTolerance). Valores iniciais, à espera do retorno dos
+		// testes em multiplayer (decisão do usuário, 2026-12-29).
+		FOLLOW_COMPANION_BY_TEAM = register(builder
+				.comment("Agredido enquanto segue alguém, o JNPC trata como companheiro quem está no mesmo time (do jogo ou do FTB Teams) do jogador seguido ou do dono do JNPC.")
+				.define("companion_by_team", true));
+		FOLLOW_COMPANION_BY_TIME = register(builder
+				.comment("Também trata como companheiro quem já passou tempo suficiente perto do jogador seguido (companion_minutes).")
+				.define("companion_by_time", true));
+		FOLLOW_COMPANION_MINUTES = register(builder
+				.comment("Minutos somados que dois jogadores precisam passar perto um do outro para virarem companheiros. O tempo conta sempre, mesmo sem JNPC no mundo.")
+				.defineInRange("companion_minutes", 10.0, 0.0, 1440.0));
+		FOLLOW_COMPANION_RANGE = register(builder
+				.comment("Distância (blocos) que conta como \"perto\" para companion_minutes.")
+				.defineInRange("companion_range", 16.0, 1.0, 128.0));
+		FOLLOW_COMPANION_EXPIRE_DAYS = register(builder
+				.comment("Dias (do calendário) sem os dois se encontrarem até o tempo somado se perder.")
+				.defineInRange("companion_expire_days", 7, 1, 365));
+		FOLLOW_COMPANION_FORGIVE_HITS = register(builder
+				.comment("Quantos golpes de um companheiro o JNPC perdoa dentro de companion_forgive_seconds. No golpe seguinte, o laço pelo tempo se quebra e o JNPC fica atrás do jogador seguido, sem revidar.")
+				.defineInRange("companion_forgive_hits", 3, 0, 100));
+		FOLLOW_COMPANION_FORGIVE_SECONDS = register(builder
+				.comment("Janela (segundos) em que os golpes de um companheiro são somados.")
+				.defineInRange("companion_forgive_seconds", 30.0, 1.0, 600.0));
+		FOLLOW_STRANGER_WARN_SECONDS = register(builder
+				.comment("O primeiro golpe de um estranho só rende um aviso. Outro golpe dentro deste tempo (segundos) conta como ataque: o JNPC luta ou foge (combat.player_min_win_chance). 0 = o estranho nunca passa do aviso.")
+				.defineInRange("stranger_warn_seconds", 10.0, 0.0, 600.0));
+		FOLLOW_STEP_BACK_SECONDS = register(builder
+				.comment("Por quanto tempo (segundos) o JNPC fica atrás do jogador seguido depois de um golpe de estranho ou do limite de um companheiro.")
+				.defineInRange("step_back_seconds", 5.0, 0.0, 120.0));
+		FOLLOW_CRITICAL_HEARTS = register(builder
+				.comment("Seguindo alguém e com esta quantidade de corações ou menos, o JNPC se afasta de qualquer jogador que bata nele, até de quem segue, sem revidar. 0 = desliga.")
+				.defineInRange("critical_hearts", 3.0, 0.0, 20.0));
 		builder.pop();
 
 		builder.comment("Apoio com poções de arremesso durante o \"seguir\". Só poções com efeitos benéficos.").push("potions");

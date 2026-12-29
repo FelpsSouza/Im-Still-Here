@@ -62,6 +62,8 @@ public final class JnpcMessages extends CodecJsonReloadListener<JnpcMessages.Mes
 	public static final String FOLLOW_GOING_HOME = "follow_going_home";
 	/** Motivo: o alvo foi para uma dimensão proibida (End, dimensões de mods). */
 	public static final String FOLLOW_CANNOT_GO = "follow_cannot_go";
+	/** Motivo: seguindo alguém, o JNPC leva o primeiro golpe de um jogador estranho (FollowTolerance). */
+	public static final String FOLLOW_WARNING = "follow_warning";
 	/**
 	 * Motivo (Fase 6, Pedido de Socorro): o sussurro no chat que guia o jogador escolhido. Não é uma fala
 	 * do JNPC: é o que o jogador "ouve". {direction} vira a direção (ver SOS_DIRECTIONS).
@@ -108,7 +110,7 @@ public final class JnpcMessages extends CodecJsonReloadListener<JnpcMessages.Mes
 	public static final String GREETING_REPLY = "greeting_reply";
 
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
-	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
+	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO, FOLLOW_WARNING,
 			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN,
 			TRIUMPHANT_RETURN_EXPEDITION, TRIUMPHANT_RETURN_STACKS, GREETING, GREETING_AGAIN, GREETING_REPLY);
 

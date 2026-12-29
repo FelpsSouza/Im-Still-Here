@@ -21,6 +21,10 @@
  * enfrenta quem machucou o jogador seguido (ou a ele mesmo) e não ajuda nos ataques do jogador. Aqui
  * o modo só é guardado; quem o respeita é o JnpcCombat (acquireFollowTarget).
  *
+ * PASSO ATRÁS (decisão do usuário, 2026-12-29): agredido por um terceiro, o JNPC pode só ficar do outro lado
+ * do jogador seguido por alguns segundos (stepBackFrom), em vez de fugir ou lutar. Quem decide é o
+ * FollowTolerance, pelo PlayerThreat.
+ *
  * A defesa do alvo fica em JnpcCombat e as poções em PotionSupport (rodam antes desta classe).
  * O prazo do "seguir" é a comida: quando ela acaba, o JnpcBrain troca esta tarefa pelo
  * StarvingBehavior (ver JnpcHunger).
@@ -36,8 +40,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.PortalProcessor;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Portal;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -53,6 +59,9 @@ public class FollowBehavior implements JnpcBehavior {
 	 * (4 s) para um jogador em sobrevivência; 300 (15 s) cobre portais de mods mais lentos.
 	 */
 	private static final int MAX_TICKS_IN_PORTAL = 300;
+
+	/** No passo atrás, quantos blocos atrás do jogador seguido o JNPC fica. */
+	private static final double STEP_BACK_DISTANCE = 3.0;
 
 	/** Em que parte do "seguir" o JNPC está. */
 	private enum State {
@@ -82,6 +91,12 @@ public class FollowBehavior implements JnpcBehavior {
 	/** Ticks desde a última troca de estado. */
 	private int stateTicks;
 
+	/** O jogador de quem o JNPC se protege atrás do seguido (ver {@link #stepBackFrom}), ou {@code null}. */
+	private @Nullable Player steppingBackFrom;
+
+	/** Até que tick do jogo o passo atrás vale. */
+	private long stepBackUntil;
+
 	/**
 	 * Cria o "seguir" (use {@link #tryStart}).
 	 *
@@ -96,6 +111,16 @@ public class FollowBehavior implements JnpcBehavior {
 	/** @return {@code true} se a linha do livro pediu o modo pacífico (lido pelo JnpcCombat) */
 	public boolean isPeaceful() {
 		return this.peaceful;
+	}
+
+	/**
+	 * Agredido por um terceiro: ficar do lado oposto do jogador seguido por follow.step_back_seconds.
+	 *
+	 * @param aggressor o jogador que bateu
+	 */
+	public void stepBackFrom(Player aggressor) {
+		this.steppingBackFrom = aggressor;
+		this.stepBackUntil = aggressor.level().getGameTime() + ImStillHereConfig.ticks(ImStillHereConfig.FOLLOW_STEP_BACK_SECONDS);
 	}
 
 	/**
@@ -184,6 +209,9 @@ public class FollowBehavior implements JnpcBehavior {
 			this.giveUp(brain, target, JnpcMessages.FOLLOW_GOING_HOME);
 			return;
 		}
+		if (this.tickStepBack(brain, target)) {
+			return;
+		}
 		if (distance <= ImStillHereConfig.FOLLOW_KEEP_DISTANCE.get()) {
 			navigator.stop();
 			navigator.lookAt(target);
@@ -194,6 +222,37 @@ public class FollowBehavior implements JnpcBehavior {
 			// Precisão 2: chegar a até 2 blocos do alvo já basta.
 			navigator.moveTo(target.blockPosition(), 2, distance > ImStillHereConfig.FOLLOW_SPRINT_DISTANCE.get());
 		}
+	}
+
+	/**
+	 * O passo atrás: anda até o outro lado do jogador seguido e fica ali, olhando para o agressor.
+	 *
+	 * @param brain  o cérebro
+	 * @param target o jogador seguido
+	 * @return {@code true} enquanto o passo atrás controla o JNPC
+	 */
+	private boolean tickStepBack(JnpcBrain brain, ServerPlayer target) {
+		Player aggressor = this.steppingBackFrom;
+		if (aggressor == null) {
+			return false;
+		}
+		if (target.level().getGameTime() > this.stepBackUntil || !aggressor.isAlive() || aggressor.isRemoved()
+				|| aggressor.level() != target.level()) {
+			this.steppingBackFrom = null;
+			return false;
+		}
+		Vec3 away = new Vec3(target.getX() - aggressor.getX(), 0.0, target.getZ() - aggressor.getZ());
+		// Os dois no mesmo ponto (raro): qualquer lado serve.
+		away = away.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : away.normalize();
+		Vec3 spot = target.position().add(away.scale(STEP_BACK_DISTANCE));
+		JnpcNavigator navigator = brain.navigator();
+		if (spot.distanceToSqr(brain.jnpc().position()) <= 2.0) {
+			navigator.stop();
+			navigator.lookAt(aggressor);
+		} else if (!navigator.isMoving() || this.stateTicks % REPATH_INTERVAL_TICKS == 0) {
+			navigator.moveTo(BlockPos.containing(spot), 1, true);
+		}
+		return true;
 	}
 
 	/**
@@ -345,7 +404,7 @@ public class FollowBehavior implements JnpcBehavior {
 	@Override
 	public String describe() {
 		return switch (this.state) {
-			case FOLLOWING -> "seguindo " + this.targetName;
+			case FOLLOWING -> (this.steppingBackFrom != null ? "se protegendo atrás de " : "seguindo ") + this.targetName;
 			case TO_PORTAL -> "indo ao portal atrás de " + this.targetName;
 			case IN_PORTAL -> "atravessando o portal atrás de " + this.targetName;
 		};

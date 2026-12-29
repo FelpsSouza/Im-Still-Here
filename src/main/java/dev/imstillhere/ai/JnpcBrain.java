@@ -141,6 +141,9 @@ public class JnpcBrain {
 	/** Fuga de pillagers e desvio de vilas com Mau Presságio: roda antes de tudo. */
 	private final RaiderAvoidance raiders;
 
+	/** Golpes de jogadores durante o "seguir": o que perdoar (ver FollowTolerance). */
+	private final FollowTolerance followTolerance = new FollowTolerance();
+
 	/** Tira o JNPC de dentro de um portal quando ele para ali sem querer (ver PortalStepOut). */
 	private final PortalStepOut portalStepOut = new PortalStepOut();
 
@@ -289,6 +292,15 @@ public class JnpcBrain {
 	 */
 	public RaiderAvoidance raiders() {
 		return this.raiders;
+	}
+
+	/**
+	 * A tolerância a golpes de jogadores durante o "seguir" (usada pelo PlayerThreat).
+	 *
+	 * @return a tolerância
+	 */
+	FollowTolerance followTolerance() {
+		return this.followTolerance;
 	}
 
 	/**

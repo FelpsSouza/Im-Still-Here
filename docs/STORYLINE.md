@@ -169,7 +169,7 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 - Ritmo do golpe (espera depois da barra cheia).
 - Creeper sem arco, neutros bravos e golem, homem do Fim (olhar e pernas), blaze/ghast/esqueleto wither com arco primeiro, bola de fogo rebatida.
 - Proteção do olhar (górgona), fuga correndo e pulando (ciclope), tiro em parábola até 59 blocos, visão longa de ghast e blaze, corrida até a cocatriz.
-- Jogador que ataca: luta com 55% ou mais de chance, senão foge.
+- Jogador que ataca: luta com 55% ou mais de chance, senão foge. Seguindo alguém, antes disso ele perdoa quem segue, tolera companheiros e avisa estranhos.
     >Anotações para depois (levada às "Atualizações futuras" do `DESIGN.md` como "Modo Desespero"): Desenvolver regra de desespero pela sobrevivencia, em poucos casos (1 a cada 3 lutas entre JNPCs e Jogadores reais), fazer o JNPC tomar uma poção suspeita (gerada para efeito estético) e entrar em "Modo Berserker ou Desespero pela sobrevivencia (nome a definir)", onde o JNPC reduz o tempo de espera entre os ataques após a barra de ataque estar cheia. Manter anotado e levar para atualizações futuras.
 - Espera depois da fuga; beira alta = encurralado.
     >Anotações para depois (levada às "Atualizações futuras" do `DESIGN.md` como "Aceitar dano para sobreviver"): Analisar risco de sobrevivencia, jogadores reais não ligam de levar certas porcentagens de dano, se isso fazer eles sobreviverem a um combate perigoso. Manter anotado e levar para atualizações futuras.

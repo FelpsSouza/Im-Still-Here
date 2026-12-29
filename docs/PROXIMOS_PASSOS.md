@@ -83,7 +83,13 @@ Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta
 
 **Defeito achado e corrigido:** um Baú de Expedição **trancado** derrubava o servidor quando o JNPC voltava de longe. O jogo tentava avisar "está trancado" a um JNPC ainda sem conexão. Agora as mensagens e os sons para um JNPC sem conexão são ignorados (`JnpcPlayer`), e qualquer erro na conferência da permissão vira recusa (`ExpeditionChest.depositByEvent`).
 
-**Faltam (com o usuário):** seguir pacífico visto no jogo; corrigir pelo jogo o livro de uma expedição; entrar e sair rápido com o JNPC ativo; âncora no Nether; piglins e ouro. **Antes do release:** o pacote ATM 10 inteiro.
+**Com o usuário (2026-12-29):** seguir pacífico ✅ (o zumbi que a Alice atacou foi ignorado; depois de machucá-la, foi atacado).
+
+**Regra nova: companheiros no seguir ✅** (pedido do usuário, depois de um golpe acidental pôr o Bob em fuga). Testada com três jogadores: 5 golpes de quem ele segue, perdoados; estranho, aviso no 1º e reação no 2º; companheiro pelo tempo, pelo time do jogo e pelo FTB Teams, 3 perdoados e passo atrás no 4º; vida crítica, afasta-se sem revidar. Os números (config `follow`) esperam o retorno de partidas de verdade.
+
+**Em discussão:** os modos do seguir (agressivo, padrão, defensivo), com a pesquisa de outros jogos.
+
+**Faltam (com o usuário):** corrigir pelo jogo o livro de uma expedição; entrar e sair rápido com o JNPC ativo; âncora no Nether; piglins e ouro. **Antes do release:** o pacote ATM 10 inteiro.
 
 **Em aberto (ideia para atualizações futuras):** cortar o mangue inteiro (tratar as raízes como blocos de acesso).
 

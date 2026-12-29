@@ -136,6 +136,9 @@ public class RaiderAvoidance {
 	/** Até que tick do jogo a fuga do {@link #playerThreat} vale (renovado a cada golpe dele). */
 	private long playerThreatUntil;
 
+	/** {@code true} se, encurralado pelo {@link #playerThreat}, o JNPC pode revidar (ver fleeFromPlayer). */
+	private boolean playerThreatMayFight = true;
+
 	/** Ticks que faltam do estado "encurralado". */
 	private int corneredTicks;
 
@@ -246,9 +249,12 @@ public class RaiderAvoidance {
 	 * Um jogador atacou e a chance de vencê-lo é baixa (PlayerThreat): fugir dele por
 	 * combat.player_flee_seconds depois deste golpe (renovado a cada golpe).
 	 *
-	 * @param player o jogador
+	 * @param player   o jogador
+	 * @param mayFight {@code false}: não revida nem encurralado (vida crítica durante o "seguir":
+	 *                 FollowTolerance; o agressor pode ser o próprio jogador seguido)
 	 */
-	public void fleeFromPlayer(Player player) {
+	public void fleeFromPlayer(Player player, boolean mayFight) {
+		this.playerThreatMayFight = mayFight;
 		this.playerThreat = player;
 		this.playerThreatUntil = this.brain.jnpc().level().getGameTime()
 				+ ImStillHereConfig.ticks(ImStillHereConfig.COMBAT_PLAYER_FLEE_SECONDS);
@@ -647,6 +653,12 @@ public class RaiderAvoidance {
 	 */
 	private void defendCornered(LivingEntity raider, String reason) {
 		this.closeTicks = 0;
+		if (raider == this.playerThreat && !this.playerThreatMayFight) {
+			// Não revida este jogador: só continua se afastando como der, sem parar para lutar.
+			this.brain.navigator().moveTo(BlockPos.containing(this.safeDestination(raider)), 2, true);
+			this.sprintJumpFrom(raider);
+			return;
+		}
 		this.corneredTicks = ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_SECONDS);
 		this.brain.navigator().stop();
 		ImStillHere.LOGGER.info("JNPC of {} is cornered by {} and will defend itself ({})", this.brain.jnpc().getScoreboardName(),

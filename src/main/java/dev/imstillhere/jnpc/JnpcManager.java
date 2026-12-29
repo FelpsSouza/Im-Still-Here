@@ -456,6 +456,8 @@ public final class JnpcManager {
 		if (!serverStopping && server.getTickCount() % ARRIVAL_CHECK_INTERVAL_TICKS == 0) {
 			processInactivityLeaves(server);
 			processQueue(server);
+			// Seguir: soma o tempo que os jogadores passam juntos (o laço dos companheiros).
+			dev.imstillhere.data.CompanionBonds.tick(server);
 			// Fase 6, evento 1: andamento dos Pedidos de Socorro (expiração, revelação, avisos, fim).
 			dev.imstillhere.event.SosEvents.tick(server);
 			// Fase 6, evento 5: o clima de verdade (trovoada) para a tempestade dos JNPCs longe na expedição.
