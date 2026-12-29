@@ -58,16 +58,18 @@ public final class ImStillHereConfig {
 
 	/**
 	 * Modo da patrulha: pacífica (só ataca para se defender) ou ativa (também ataca invasores; na
-	 * Fase 3, também colhe, replanta e caça).
+	 * Fase 3, também colhe, replanta e caça) ou agressiva (tudo o que a ativa faz, e ataca quase tudo).
 	 *
 	 * <p>No arquivo e no comando aparece em inglês ({@code PEACEFUL}, {@code ACTIVE}), como as outras
-	 * chaves. O comando também aceita as palavras do livro: {@code pacifico} e {@code ativo}.
+	 * chaves. O comando também aceita as palavras do livro: {@code pacifico}, {@code ativo} e {@code agressivo}.
 	 */
 	public enum PatrolMode {
 		/** Só realiza ações hostis para se defender. */
 		PEACEFUL,
 		/** Também ataca mobs hostis que entram no raio da patrulha. */
-		ACTIVE
+		ACTIVE,
+		/** Também ataca neutros, animais soltos, pillagers e jogadores desconhecidos (AggressiveMode). */
+		AGGRESSIVE
 	}
 
 	/** Dimensões padrão para onde o JNPC segue alguém pelo portal: mundo normal e Nether (DESIGN.md). */
@@ -298,6 +300,9 @@ public final class ImStillHereConfig {
 	 */
 	public static final ModConfigSpec.DoubleValue RISK_PACIFIC_ENCOUNTER_MULTIPLIER;
 
+	/** risk.aggressive_encounter_multiplier (2026-12-29): o mesmo, na patrulha agressiva, que procura brigas. */
+	public static final ModConfigSpec.DoubleValue RISK_AGGRESSIVE_ENCOUNTER_MULTIPLIER;
+
 	/**
 	 * risk.dragon_encounters_per_hour: lutas contra dragão por hora longe numa área TODA de dragão
 	 * (estruturas da tag jnpc_dragon_areas); a área real usa a fração dela (DangerProfile.dragonShare).
@@ -418,6 +423,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue FOLLOW_KEEP_DISTANCE;
 	/** follow.sprint_distance (Fase 5, etapa 7): Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo. */
 	public static final ModConfigSpec.DoubleValue FOLLOW_SPRINT_DISTANCE;
+	/** follow.aggressive_range (2026-12-29): no "seguir" agressivo, até que distância do jogador seguido (blocos) o JNPC ataca por iniciativa. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_AGGRESSIVE_RANGE;
 	/** follow.companion_by_team (regra de companheiros do "seguir", 2026-12-29): Agredido enquanto segue alguém, o JNPC trata como companheiro quem está no mesmo time (do jogo ou do FTB Teams) do jogador seguido ou do dono do JNPC. */
 	public static final ModConfigSpec.BooleanValue FOLLOW_COMPANION_BY_TEAM;
 	/** follow.companion_by_time (regra de companheiros do "seguir", 2026-12-29): Também trata como companheiro quem já passou tempo suficiente perto do jogador seguido (companion_minutes). */
@@ -503,6 +510,14 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue COMBAT_PLAYER_MIN_WIN_CHANCE;
 	/** combat.player_flee_seconds (Fase 5, pedido do usuário em 2026-12-08): Depois do último golpe de um jogador do qual fugiu, o JNPC continua fugindo dele por este tempo (segundos). */
 	public static final ModConfigSpec.DoubleValue COMBAT_PLAYER_FLEE_SECONDS;
+	/** combat.aggressive_attack_players (2026-12-29): no modo agressivo, atacar jogadores sem time nem laço. */
+	public static final ModConfigSpec.BooleanValue COMBAT_AGGRESSIVE_ATTACK_PLAYERS;
+	/** combat.aggressive_surprise_chance (2026-12-29): chance de atacar um jogador desconhecido sem avisar. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_SURPRISE_CHANCE;
+	/** combat.aggressive_warn_min_seconds (2026-12-29): menor tempo entre o aviso e o ataque. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_WARN_MIN_SECONDS;
+	/** combat.aggressive_warn_max_seconds (2026-12-29): maior tempo entre o aviso e o ataque. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_WARN_MAX_SECONDS;
 	/** combat.rush_distance (Fase 5, pedido do usuário em 2026-12-08): Mobs da tag jnpc_rush_targets que miram o JNPC até esta distância (blocos) são atacados de perto, correndo. */
 	public static final ModConfigSpec.DoubleValue COMBAT_RUSH_DISTANCE;
 	/** combat.long_sight_distance (Fase 5, pedido do usuário em 2026-12-08): Mobs da tag jnpc_long_sight_targets (ghast, blaze) são notados e atacados até esta distância (blocos). */
@@ -838,6 +853,9 @@ public final class ImStillHereConfig {
 		FOLLOW_SPRINT_DISTANCE = register(builder
 				.comment("Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo.")
 				.defineInRange("sprint_distance", 8.0, 2.0, 32.0));
+		FOLLOW_AGGRESSIVE_RANGE = register(builder
+				.comment("No \"seguir\" agressivo, o JNPC ataca por iniciativa o que estiver à vista a até esta distância (blocos) do jogador seguido.")
+				.defineInRange("aggressive_range", 12.0, 1.0, 64.0));
 		// Golpes de jogadores durante o "seguir" (FollowTolerance). Valores iniciais, à espera do retorno dos
 		// testes em multiplayer (decisão do usuário, 2026-12-29).
 		FOLLOW_COMPANION_BY_TEAM = register(builder
@@ -889,7 +907,7 @@ public final class ImStillHereConfig {
 
 		builder.comment("Tarefa \"patrulhar\" (patrol [raio] [peaceful|active]) e a volta para a base.").push("patrol");
 		PATROL_DEFAULT_MODE = register(builder
-				.comment("Modo da patrulha quando o livro não diz o modo. PEACEFUL: só se defende. ACTIVE: também ataca invasores.")
+				.comment("Modo da patrulha quando o livro não diz o modo. PEACEFUL: só se defende. ACTIVE: também ataca invasores. AGGRESSIVE: ataca tudo à vista, menos fazenda, times e amigos.")
 				.defineEnum("default_mode", PatrolMode.ACTIVE));
 		PATROL_MAX_RADIUS = register(builder
 				.comment("Maior raio de patrulha aceito no livro (blocos). Um número maior é reduzido a este, com aviso.")
@@ -1032,6 +1050,18 @@ public final class ImStillHereConfig {
 		COMBAT_PLAYER_FLEE_SECONDS = register(builder
 				.comment("Depois do último golpe de um jogador do qual fugiu, o JNPC continua fugindo dele (enquanto o jogador estiver a até raids.flee_distance) por este tempo (segundos).")
 				.defineInRange("player_flee_seconds", 30.0, 1.0, 600.0));
+		COMBAT_AGGRESSIVE_ATTACK_PLAYERS = register(builder
+				.comment("true: no modo agressivo (seguir e patrulha), o JNPC também ataca jogadores desconhecidos (sem time nem laço de amizade), se o PvP estiver ligado e a chance de vencer bastar (player_min_win_chance).")
+				.define("aggressive_attack_players", true));
+		COMBAT_AGGRESSIVE_SURPRISE_CHANCE = register(builder
+				.comment("Chance (0 a 1) de o JNPC agressivo atacar um jogador desconhecido sem avisar. Nas outras vezes ele avisa e espera.")
+				.defineInRange("aggressive_surprise_chance", 0.25, 0.0, 1.0));
+		COMBAT_AGGRESSIVE_WARN_MIN_SECONDS = register(builder
+				.comment("Menor tempo (segundos) entre o aviso e o ataque; o tempo é sorteado até aggressive_warn_max_seconds.")
+				.defineInRange("aggressive_warn_min_seconds", 3.0, 0.0, 600.0));
+		COMBAT_AGGRESSIVE_WARN_MAX_SECONDS = register(builder
+				.comment("Maior tempo (segundos) entre o aviso e o ataque.")
+				.defineInRange("aggressive_warn_max_seconds", 10.0, 0.0, 600.0));
 		COMBAT_RUSH_DISTANCE = register(builder
 				.comment("Mobs da tag jnpc_rush_targets (padrão: a cocatriz do Ice and Fire, cujo olhar fere de longe e para de perto) que têm o JNPC como alvo, a até esta distância (blocos) e à vista, viram alvo da autodefesa: o JNPC corre até eles e luta de espada, nunca de arco.")
 				.defineInRange("rush_distance", 48.0, 4.0, 128.0));
@@ -1203,6 +1233,9 @@ public final class ImStillHereConfig {
 				.comment("Na patrulha pacífica longe, as lutas esperadas são multiplicadas por isto: ele foge das brigas, mas um encontro",
 						"raro ainda acontece (0.25 = um quarto das lutas). 0 = nenhuma luta; 1 = como as outras tarefas.")
 				.defineInRange("pacific_encounter_multiplier", 0.25, 0.0, 1.0));
+		RISK_AGGRESSIVE_ENCOUNTER_MULTIPLIER = register(builder
+				.comment("Na patrulha agressiva longe, as lutas esperadas são multiplicadas por isto (ele procura briga). 1 = como a ativa.")
+				.defineInRange("aggressive_encounter_multiplier", 1.5, 0.0, 10.0));
 		RISK_DRAGON_ENCOUNTERS_PER_HOUR = register(builder
 				.comment("Lutas contra dragão por hora longe numa área toda de dragão (estruturas da tag im_still_here:jnpc_dragon_areas,",
 						"ex.: ninhos e cavernas do Ice and Fire). A área real usa a fração dela. 0 = nenhuma. A luta usa a mesma conta",

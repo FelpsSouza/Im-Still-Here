@@ -1,5 +1,5 @@
 /*
- * FollowBehavior.java: a tarefa "seguir <jogador> [pacifico]" (a parte de andar atrás do alvo e de portais).
+ * FollowBehavior.java: a tarefa "seguir <jogador> [defensivo|agressivo]" (a parte de andar atrás do alvo e de portais).
  *
  * Regras (DESIGN.md, "Regras de patrulha e seguir"):
  *  - só começa com o alvo online, na mesma dimensão e a até follow.start_distance blocos;
@@ -17,9 +17,9 @@
  * alvo entrou (Entity.portalProcess, público na 26.1.2): qualquer bloco que implemente a interface
  * Portal do jogo serve, desde que a dimensão de destino esteja na lista permitida.
  *
- * MODO PACÍFICO (decisão do usuário, 2026-12-29): o JNPC não ataca por iniciativa própria. Ele só
- * enfrenta quem machucou o jogador seguido (ou a ele mesmo) e não ajuda nos ataques do jogador. Aqui
- * o modo só é guardado; quem o respeita é o JnpcCombat (acquireFollowTarget).
+ * MODOS (decisões do usuário, 2026-12-29): defensivo (só enfrenta quem machucou o jogador seguido ou o próprio
+ * JNPC), padrão (também ajuda nos ataques do jogador) e agressivo (também ataca o que estiver perto). Aqui
+ * o modo só é guardado; quem o respeita é o JnpcCombat (acquireFollowTarget) e o AggressiveMode.
  *
  * PASSO ATRÁS (decisão do usuário, 2026-12-29): agredido por um terceiro, o JNPC pode só ficar do outro lado
  * do jogador seguido por alguns segundos (stepBackFrom), em vez de fugir ou lutar. Quem decide é o
@@ -36,6 +36,7 @@ package dev.imstillhere.ai;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.jnpc.JnpcMessages;
 import dev.imstillhere.jnpc.JnpcPlayer;
+import dev.imstillhere.task.JnpcTask;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,8 +77,8 @@ public class FollowBehavior implements JnpcBehavior {
 	/** A tarefa do livro (nome do alvo). */
 	private final String targetName;
 
-	/** Modo pacífico: só defende, sem ajudar nos ataques do jogador seguido. */
-	private final boolean peaceful;
+	/** Quem o JNPC ataca enquanto segue. */
+	private final JnpcTask.FollowMode mode;
 
 	/** Estado atual. */
 	private State state = State.FOLLOWING;
@@ -101,16 +102,16 @@ public class FollowBehavior implements JnpcBehavior {
 	 * Cria o "seguir" (use {@link #tryStart}).
 	 *
 	 * @param targetName nome do alvo
-	 * @param peaceful   {@code true} no modo pacífico
+	 * @param mode       quem o JNPC ataca
 	 */
-	private FollowBehavior(String targetName, boolean peaceful) {
+	private FollowBehavior(String targetName, JnpcTask.FollowMode mode) {
 		this.targetName = targetName;
-		this.peaceful = peaceful;
+		this.mode = mode;
 	}
 
-	/** @return {@code true} se a linha do livro pediu o modo pacífico (lido pelo JnpcCombat) */
-	public boolean isPeaceful() {
-		return this.peaceful;
+	/** @return o modo que a linha do livro pediu (lido pelo JnpcCombat e pelo AggressiveMode) */
+	public JnpcTask.FollowMode mode() {
+		return this.mode;
 	}
 
 	/**
@@ -128,10 +129,10 @@ public class FollowBehavior implements JnpcBehavior {
 	 *
 	 * @param brain      o cérebro
 	 * @param targetName nome do alvo
-	 * @param peaceful   {@code true} no modo pacífico
+	 * @param mode       quem o JNPC ataca
 	 * @return o comportamento, ou {@code null} se não pode começar agora
 	 */
-	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName, boolean peaceful) {
+	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName, JnpcTask.FollowMode mode) {
 		ServerPlayer target = findTarget(brain, targetName);
 		if (target == null || target.level() != brain.jnpc().level()) {
 			return null;
@@ -140,7 +141,7 @@ public class FollowBehavior implements JnpcBehavior {
 		if (target.distanceToSqr(brain.jnpc()) > maxDistance * maxDistance) {
 			return null;
 		}
-		return new FollowBehavior(targetName, peaceful);
+		return new FollowBehavior(targetName, mode);
 	}
 
 	/**

@@ -93,7 +93,7 @@ O livro To Do List, entregue ao jogador no início, define as tarefas que o JNPC
 | Formato (futuro) | Tela com botões | Possível porque o cliente é obrigatório |
 | Validação | Ao fechar o livro; erros avisados no chat | Decidido na Fase 2: linha com erro é avisada e ignorada, as outras valem; raio opcional (padrão 16), acima do máximo da config (padrão 64) é reduzido com aviso |
 | Item (Fase 2) | Livro e Pena comum, com nome próprio e marca escondida (UUID do jogador) | Sem textura própria; tela na Fase 7 |
-| Formato do texto (Fase 2) | Uma tarefa por linha, palavras em português ou inglês; a ordem das linhas é a prioridade | Ex.: "patrulhar 16", "patrulhar 16 ativo", "seguir Bob". Na patrulha, a palavra de modo (pacifico ou ativo; inglês: peaceful, active) é opcional; sem ela vale o modo padrão da config |
+| Formato do texto (Fase 2) | Uma tarefa por linha, palavras em português ou inglês; a ordem das linhas é a prioridade | Ex.: "patrulhar 16", "patrulhar 16 ativo", "seguir Bob". Na patrulha, a palavra de modo (pacifico, ativo ou agressivo; inglês: peaceful, active, aggressive) é opcional; sem ela vale o modo padrão da config |
 | Linha "caçar" depois de patrulha pacífica | Recusada (a ordem das linhas é a prioridade, e a patrulha pacífica não caça) | Decidido no fechamento da Fase 3 |
 
 Tarefas
@@ -101,9 +101,9 @@ Tarefas
 | Tarefa | Parâmetros | Status |
 | Minerar | Alvo por apelido ou tag (ex.: "minerar carvão 16"), raio em volta da base | Implementada (Fase 3) |
 | Coletar madeira | Alvo por apelido ou tag (ex.: "coletar madeira"), raio em volta da base | Implementada (Fase 3) |
-| Patrulhar | Raio ao redor da base ou cama; modo opcional (pacífico ou ativo; padrão: ativo) | Implementada (Fases 2 e 3 em NeoForge), com colheita, replantio, árvores e caça |
+| Patrulhar | Raio ao redor da base ou cama; modo opcional (pacífico, ativo ou agressivo; padrão: ativo) | Implementada (Fases 2 e 3 em NeoForge), com colheita, replantio, árvores e caça |
 | Caçar | Alvo opcional por apelido, tipo de animal ou tag (ex.: "caçar vaca 12"), raio em volta da base | Implementada (Fase 3 em NeoForge) |
-| Seguir como companion | Jogador alvo e modo pacífico opcional | Implementada (Fase 2 em NeoForge; modo pacífico em 2026-12-29), com defesa do alvo e apoio com poções |
+| Seguir como companion | Jogador alvo e modo opcional (defensivo ou agressivo) | Implementada (Fase 2 em NeoForge; modos em 2026-12-29), com defesa do alvo e apoio com poções |
 | Expedição | "expedição <bioma, estrutura ou desconhecida>": viaja pela conta até um lugar que o jogador já pisou, trabalha longe e volta | Implementada (Fase 5); ver "Expedição" |
 
 Regras de patrulha e seguir (decididas no início da Fase 2)
@@ -153,8 +153,9 @@ Seguir, patrulha e pillagers (decididas após a Fase 3)
 Estas regras ampliam as tarefas "seguir" e "patrulhar". Entram na refação das Fases 2 e 3 em NeoForge; a simulação com o JNPC longe fica para a Fase 4. Todos os números abaixo são valores iniciais e ajustáveis (ver "Configuração pelo usuário"). Mochilas de outros mods ficam de fora por enquanto.
 
 | Caso | Comportamento | Notas |
-| Seguir | "seguir <jogador> [pacifico]" (inglês: follow <player> [peaceful]). Normal: defende o alvo e ajuda nos ataques dele. Pacífico: não ataca por iniciativa própria, só quem machucar o alvo (ou o próprio JNPC) | Decidido (modo pacífico: 2026-12-29) |
-| Patrulhar | "patrulhar [raio] [pacifico ou ativo]" (inglês: patrol [radius] [peaceful ou active]) | Decidido; sem a palavra de modo, vale o modo padrão da config (patrol default_mode, valor inicial: ativo, decidido depois do teste da Fase 2 em NeoForge) |
+| Seguir | "seguir <jogador> [defensivo ou agressivo]" (inglês: follow <player> [defensive ou aggressive]). Sem modo (padrão): defende o alvo e ajuda nos ataques dele. Defensivo ("pacifico" nos livros antigos): só ataca quem machucar o alvo ou o próprio JNPC. Agressivo: também ataca por iniciativa o que estiver a até 12 blocos do alvo | Decidido (modos: 2026-12-29) |
+| Patrulhar | "patrulhar [raio] [pacifico, ativo ou agressivo]" (inglês: patrol [radius] [peaceful, active ou aggressive]) | Decidido; sem a palavra de modo, vale o modo padrão da config (patrol default_mode, valor inicial: ativo, decidido depois do teste da Fase 2 em NeoForge) |
+| Modo agressivo | No seguir e na patrulha (2026-12-29): ataca o que estiver à vista, se tiver 55% ou mais de chance de vencer: monstros, pillagers, neutros, animais soltos e jogadores desconhecidos. Nunca ataca aldeões, golens, pets, animais de cercado, gente do time ou com laço de amizade. Neutros e pillagers contam com o grupo em volta. Creeper, só com arma de longe e munição. Desconhecido: 25% de ataque sem aviso; senão, aviso e espera sorteada de 3 a 10 s; sair da área encerra a luta. Longe: 1,5 vez as lutas esperadas, sem jogadores | Decidido e implementado; os números esperam partidas de verdade |
 | Patrulha pacífica | Só realiza ações hostis (atacar) para se defender. Pode colher e replantar plantas e árvores, mas não caça | Decidido |
 | Patrulha ativa | Realiza todas as ações abaixo, por ordem de prioridade | Decidido |
 
@@ -327,7 +328,7 @@ Campos de cada tarefa
 
 | Campo | Descrição |
 | Tipo | Minerar, coletar, patrulhar ou seguir |
-| Modo | Só na patrulha: pacífico ou ativo (opcional; padrão da config) |
+| Modo | Patrulha: pacífico, ativo ou agressivo (opcional; padrão da config). Seguir: defensivo ou agressivo (opcional; sem ele, o padrão) |
 | Alvo | Tag de blocos ou itens |
 | Área | Centro e raio (base, cama ou coordenadas) |
 | Prioridade | Ordem entre tarefas |
@@ -716,7 +717,8 @@ Estas decisões ainda precisam de resposta antes ou durante o desenvolvimento.
 - [x] Reposição do livro To Do List se for perdido
 - [x] Seguir com defesa do alvo e apoio com poções; patrulha pacífica ou ativa; fuga de pillagers; configuração por área
 - [x] Mochilas de outros mods: a mochila é um item e o JNPC come de dentro dela (Fase 5)
-- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (feito em 2026-12-29)
+- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (feito em 2026-12-29; no mesmo dia passou a se chamar defensivo)
+- [x] Modo agressivo do seguir e da patrulha (feito em 2026-12-29)
 
 Ideias futuras
 

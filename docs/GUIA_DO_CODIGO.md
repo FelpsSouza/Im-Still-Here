@@ -230,6 +230,7 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `ai/EdgeJump.java` | O pulo de uma beira alta (2026-12-29): decide se compensa (chance de vencer, dano da queda, chão seguro) e conduz o JNPC até o chão. |
 | `ai/PortalStepOut.java` | Tira o JNPC de dentro de um portal quando ele para ali por 1 s (2026-12-29); quem segue um jogador pelo portal fica de fora. |
 | `ai/PlayerThreat.java` | Jogador atacando o JNPC (2026-12-08): a cada golpe, a chance de vencer (`FarCombat.winChanceAgainstPlayer`, arma e armadura reais dos dois); com `combat.player_min_win_chance` ou mais, luta (`JnpcCombat.defendAgainstPlayer`); abaixo, foge (`RaiderAvoidance.fleeFromPlayer`) por `combat.player_flee_seconds`. |
+| `ai/AggressiveMode.java` | **Modo agressivo** do seguir e da patrulha (2026-12-29): escolhe quem atacar por iniciativa, confere a chance de vencer, poupa fazenda, times e amigos e avisa jogadores desconhecidos. O `JnpcCombat` pede o alvo a ele e luta; o `RaiderAvoidance` pergunta se é para enfrentar pillagers. |
 | `ai/FollowTolerance.java` | **Golpes de jogadores durante o "seguir"** (2026-12-29): perdoa quem ele segue, tolera companheiros, avisa estranhos; vida crítica: afasta-se sem revidar. O `PlayerThreat` pergunta a ele antes da regra comum; o passo atrás fica no `FollowBehavior.stepBackFrom`. |
 | `ai/GazeGuard.java` | Para onde o JNPC **não** olha (2026-12-08): desvia o olhar do rosto da górgona (tag `jnpc_avoid_gaze`) e, com chance de vencer abaixo de `combat.enderman_min_win_chance`, olha para os pés do homem do Fim em vez de encará-lo. Roda no fim de cada tick do JNPC (`JnpcPlayer.tick`), depois da IA. `isStaringAt` diz se ele encara mesmo o mob (ângulo e linha de visão); o `CombatEvents.onEnderManAnger` também usa (2026-12-28). |
 
@@ -846,7 +847,10 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Mobs que o livro avisa que não podem ser caçados no momento | datapack: tag `entity_type/jnpc_hunt_unavailable.json` |
 | Raio de minerar/coletar/caçar, blocos de acesso, ferramenta mínima, espaços da bolsa | config `gather.default_radius`, `max_radius`, `access_blocks`, `min_tool_durability`, `bag_slots` |
 | Apelidos de minerar/coletar | datapack: `data/<namespace>/jnpc_targets/*.json` |
-| Seguir pacífico (o que ele não ataca) | `JnpcCombat.acquireFollowTarget`; a palavra do livro em `TaskParser.parseFollow` |
+| Modo agressivo (alcance, jogadores, aviso, chance mínima, lutas longe) | config `follow.aggressive_range`, `combat.aggressive_*`, `combat.player_min_win_chance`, `risk.aggressive_encounter_multiplier`; mobs poupados: tag `entity_type/jnpc_aggressive_ignored.json`; falas `aggressive_warning` |
+| Mobs em que flecha não funciona | datapack: tag `entity_type/jnpc_ranged_immune.json` |
+| Quando o golpe em área da espada é desligado | `CombatEvents.onSweepAttack` |
+| Seguir defensivo (o que ele não ataca) | `JnpcCombat.acquireFollowTarget`; a palavra do livro em `TaskParser.parseFollow` |
 | Companheiros do seguir (quantos golpes perdoar, tempo próximo, vida crítica) | config `follow`: `companion_*`, `stranger_warn_seconds`, `step_back_seconds`, `critical_hearts`; as falas do aviso em `jnpc_messages` (`follow_warning`) |
 | Vinhas cortadas com tesoura | datapack: tag `block/jnpc_shear_vines.json`; alcance em `GatherBehavior.VINE_SIDE_RANGE` |
 | O que pode ser bloco de acesso / o que a mão quebra | datapack: tags `block/jnpc_diggable.json` e `block/jnpc_hand_breakable.json` |

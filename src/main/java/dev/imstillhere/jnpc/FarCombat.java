@@ -818,7 +818,7 @@ public final class FarCombat {
 			return null;
 		}
 		boolean advanceTime = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
-		double rateFactor = isPacificPatrol(player, record) ? ImStillHereConfig.RISK_PACIFIC_ENCOUNTER_MULTIPLIER.get() : 1.0;
+		double rateFactor = patrolRateFactor(player, record);
 		if (rateFactor <= 0.0) {
 			return null; // o host desligou as lutas da patrulha pacífica longe
 		}
@@ -935,18 +935,25 @@ public final class FarCombat {
 	}
 
 	/**
-	 * Diz se a tarefa atual (a linha do livro na ficha) é uma patrulha PACÍFICA. Lê o livro do mesmo
-	 * jeito que o FarClock (sem escrever no log); o modo vazio vale o padrão da config (effectiveMode).
+	 * Quanto o modo da patrulha muda as lutas esperadas longe: a pacífica evita brigas, a agressiva as
+	 * procura. Lê o livro do mesmo jeito que o FarClock (sem escrever no log); o modo vazio vale o padrão da
+	 * config (effectiveMode). As outras tarefas não mudam nada (1).
 	 *
 	 * @param player o JNPC ou o jogador (mesmo livro)
 	 * @param record a ficha (linha atual)
-	 * @return {@code true} se é patrulha pacífica
+	 * @return o multiplicador das lutas
 	 */
-	private static boolean isPacificPatrol(ServerPlayer player, JnpcRecord record) {
+	private static double patrolRateFactor(ServerPlayer player, JnpcRecord record) {
 		List<JnpcTask> tasks = ToDoListBook.readTasksQuietly(player);
 		int index = record.taskIndex();
-		return index >= 0 && index < tasks.size() && tasks.get(index) instanceof JnpcTask.Patrol patrol
-				&& patrol.effectiveMode() == ImStillHereConfig.PatrolMode.PEACEFUL;
+		if (index < 0 || index >= tasks.size() || !(tasks.get(index) instanceof JnpcTask.Patrol patrol)) {
+			return 1.0;
+		}
+		return switch (patrol.effectiveMode()) {
+			case PEACEFUL -> ImStillHereConfig.RISK_PACIFIC_ENCOUNTER_MULTIPLIER.get();
+			case ACTIVE -> 1.0;
+			case AGGRESSIVE -> ImStillHereConfig.RISK_AGGRESSIVE_ENCOUNTER_MULTIPLIER.get();
+		};
 	}
 
 	/**
@@ -1152,6 +1159,9 @@ public final class FarCombat {
 		Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(entry.mob());
 		if (type.isEmpty() || (entry.day() <= 0.0F && entry.night() <= 0.0F)) {
 			return null;
+		}
+		if (type.get().is(JnpcCombat.RANGED_IMMUNE)) {
+			return null; // homem do Fim: desvia de toda flecha
 		}
 		LivingEntity mob = createMob(level, type.get(), player, nbt);
 		if (mob == null) {
@@ -1647,6 +1657,34 @@ public final class FarCombat {
 			return 0.0;
 		}
 		return chanceFromDamage(player.getHealth(), foe.damage());
+	}
+
+	/**
+	 * A chance (0 a 1) de vencer agora uma luta contra um grupo de mobs, um depois do outro, com a arma que
+	 * fizer o JNPC tomar menos dano em cada um: a melhor de perto, ou o arco ou a besta com munição. Usada pelo
+	 * modo agressivo antes de começar uma briga.
+	 *
+	 * <p>Simplificação: soma o dano das lutas. Um grupo que bate todo junto machuca mais que isso; por isso a
+	 * chance mínima e o recuo com vida baixa continuam necessários.
+	 *
+	 * @param player o JNPC
+	 * @param types  o ID do tipo de cada mob do grupo (repetido, se houver vários iguais)
+	 * @return a chance, de 0 a 1; 0 se algum deles não pode ser ferido
+	 */
+	public static double winChanceAgainstGroup(ServerPlayer player, List<ResourceLocation> types) {
+		int rangedSlot = CombatEquipment.rangedSlot(player);
+		java.util.Map<ResourceLocation, Float> damageByType = new java.util.HashMap<>(); // cada tipo é calculado uma vez só
+		float total = 0.0F;
+		for (ResourceLocation type : types) {
+			total += damageByType.computeIfAbsent(type, id -> {
+				Foe melee = meleeFoe(player, id);
+				Foe ranged = rangedSlot == CombatEquipment.NOT_FOUND ? null : rangedFoe(player, player.serverLevel(),
+						player.getInventory().getItem(rangedSlot), new DangerProfile.Entry(id, 1.0F, 1.0F, 1.0F), List.of());
+				float damage = melee == null ? Float.POSITIVE_INFINITY : melee.damage();
+				return ranged == null ? damage : Math.min(damage, ranged.damage());
+			});
+		}
+		return chanceFromDamage(player.getHealth(), total);
 	}
 
 	/**

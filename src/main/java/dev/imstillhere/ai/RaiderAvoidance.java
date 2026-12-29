@@ -185,6 +185,17 @@ public class RaiderAvoidance {
 	}
 
 	/**
+	 * Igual a {@link #isFleeFrom}, com a exceção do modo agressivo (decisão do usuário, 2026-12-29): nele o
+	 * JNPC enfrenta os pillagers que pode vencer.
+	 *
+	 * @param entity a entidade
+	 * @return {@code true} para fugir
+	 */
+	private boolean fleesFrom(LivingEntity entity) {
+		return isFleeFrom(entity) && !this.brain.combat().aggressive().takesOnRaiders(entity);
+	}
+
+	/**
 	 * Diz se o JNPC deve fugir desta entidade AGORA: pillagers sempre; na patrulha pacífica, também
 	 * monstros, menos o agressor que ele está enfrentando. O combate usa para não lutar com quem deve
 	 * ser evitado (salvo encurralado).
@@ -193,7 +204,7 @@ public class RaiderAvoidance {
 	 * @return {@code true} para fugir
 	 */
 	public boolean shouldFlee(LivingEntity entity) {
-		if (isFleeFrom(entity)) {
+		if (this.fleesFrom(entity)) {
 			return true;
 		}
 		return this.isPacificPatrol() && entity != this.revengeTarget && CombatTargets.isValidTarget(entity);
@@ -221,7 +232,7 @@ public class RaiderAvoidance {
 		if (!attacker.isAlive()) {
 			return;
 		}
-		if (isFleeFrom(attacker)) {
+		if (this.fleesFrom(attacker)) {
 			this.threat = attacker;
 			return;
 		}
@@ -517,9 +528,9 @@ public class RaiderAvoidance {
 		double pacificRange = range; // a patrulha pacífica continua olhando só até o alcance antigo
 		AABB area = jnpc.getBoundingBox().inflate(Math.max(range, chasedRange));
 		return jnpc.level().getEntitiesOfClass(LivingEntity.class, area, entity -> entity.isAlive()
-						&& ((isFleeFrom(entity) && entity instanceof Mob mob && mob.getTarget() == jnpc
+						&& ((this.fleesFrom(entity) && entity instanceof Mob mob && mob.getTarget() == jnpc
 								&& jnpc.distanceToSqr(entity) <= chasedRange * chasedRange)
-						|| (isFleeFrom(entity) && jnpc.distanceToSqr(entity) <= raidRange * raidRange && jnpc.hasLineOfSight(entity))
+						|| (this.fleesFrom(entity) && jnpc.distanceToSqr(entity) <= raidRange * raidRange && jnpc.hasLineOfSight(entity))
 						|| (pacific && jnpc.distanceToSqr(entity) <= pacificRange * pacificRange && this.isPacificThreat(entity))))
 				.stream()
 				.min(Comparator.comparingDouble(jnpc::distanceToSqr))

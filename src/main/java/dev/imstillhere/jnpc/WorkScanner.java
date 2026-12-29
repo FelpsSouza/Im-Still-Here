@@ -109,8 +109,8 @@ public final class WorkScanner {
 				return new WorkProfile(i, List.of(), scanAnimals(jnpc, hunt.filter(), hunt.radius()));
 			}
 			if (task instanceof JnpcTask.Patrol patrol) {
-				// Só a patrulha ATIVA caça (a pacífica só se defende).
-				boolean active = patrol.effectiveMode() == ImStillHereConfig.PatrolMode.ACTIVE;
+				// A patrulha ativa e a agressiva caçam (a pacífica só se defende).
+				boolean active = patrol.effectiveMode() != ImStillHereConfig.PatrolMode.PEACEFUL;
 				return new WorkProfile(i, List.of(), active ? scanAnimals(jnpc, HuntTarget.ANY, patrol.radius()) : List.of());
 			}
 		}

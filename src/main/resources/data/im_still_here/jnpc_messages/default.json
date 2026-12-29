@@ -29,6 +29,12 @@
     "follow_cannot_go": [
       "Não posso ir para lá."
     ],
+    "aggressive_warning": [
+      "Não conheço você. Saia daqui, é melhor.",
+      "Pare aí! Esta área está protegida.",
+      "Último aviso: dê meia-volta.",
+      "Você não é bem-vindo aqui. Vá embora."
+    ],
     "follow_warning": [
       "Ei! Cuidado com isso.",
       "Ai! Isso foi sem querer, né?",

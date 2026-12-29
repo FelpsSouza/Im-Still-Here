@@ -87,7 +87,22 @@ Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta
 
 **Regra nova: companheiros no seguir ✅** (pedido do usuário, depois de um golpe acidental pôr o Bob em fuga). Testada com três jogadores: 5 golpes de quem ele segue, perdoados; estranho, aviso no 1º e reação no 2º; companheiro pelo tempo, pelo time do jogo e pelo FTB Teams, 3 perdoados e passo atrás no 4º; vida crítica, afasta-se sem revidar. Os números (config `follow`) esperam o retorno de partidas de verdade.
 
-**Em discussão:** os modos do seguir (agressivo, padrão, defensivo), com a pesquisa de outros jogos.
+**Modos de combate ✅** (decisões do usuário em 2026-12-29): `seguir <jogador> [defensivo|agressivo]` e `patrulhar [raio] agressivo`; `pacifico` do seguir virou `defensivo` e a palavra antiga continua valendo. Regras no `DESIGN.md` ("Modo agressivo").
+
+| Teste do modo agressivo | Resultado |
+|---|---|
+| Aldeão, golem, lobo com dono, vaca com nome, vacas em cercado | ✅ poupados |
+| 4 vacas soltas (seguir) e 4 ovelhas (patrulha) | ✅ parou em 2 |
+| Piglin zumbi | ✅ sozinho, atacado; grupo de 10, evitado |
+| Enderman | ✅ evitado com diamante sem encantamento (menos de 55%); morto na espada com netherite encantada |
+| Creeper | ✅ sem arco, ignorado; com arco, morto, dando a volta quando a Alice estava na linha de tiro |
+| Pillagers | ✅ 1, enfrentado; 10, fuga |
+| Jogador desconhecido | ✅ aviso e ataque depois do tempo sorteado; ataque sem aviso; larga quem sai da área; opção desligada, time e laço: não ataca; muito mais forte: não ataca |
+| Longe | ✅ mesma hora simulada: 6 lutas com 1, 9 com 1,5, 22 com 3 |
+
+**Não testados:** `pvp=false` no servidor (a checagem usa a regra do próprio jogo) e grupos reais de jogadores.
+
+**Defeitos achados e corrigidos:** o golpe em área da espada feria quem estava ao lado do alvo (o aldeão do teste), em qualquer modo; o JNPC atirava sem parar quando as flechas batiam num obstáculo; usava arco contra o enderman, que desvia de toda flecha.
 
 **Faltam (com o usuário):** corrigir pelo jogo o livro de uma expedição; entrar e sair rápido com o JNPC ativo; âncora no Nether; piglins e ouro. **Antes do release:** o pacote ATM 10 inteiro.
 

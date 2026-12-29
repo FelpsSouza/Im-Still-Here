@@ -78,6 +78,8 @@ public class JnpcCombat {
 		ASSIST,
 		/** Invasor dentro do raio da patrulha ativa. */
 		INVADER,
+		/** Alvo escolhido pelo modo agressivo (AggressiveMode), por iniciativa. */
+		AGGRESSIVE,
 		/** Animal escolhido pelo HuntWork (caça). */
 		HUNT,
 		/** Um jogador o atacou e a chance de vencê-lo é boa (PlayerThreat, 2026-12-08). */
@@ -144,6 +146,22 @@ public class JnpcCombat {
 			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_long_sight_targets"));
 
 	/**
+	 * Mobs em que flecha não funciona (data/im_still_here/tags/entity_type/jnpc_ranged_immune.json): o homem do
+	 * Fim se teleporta de todo projétil. Contra eles o JNPC só luta de perto, ao vivo e na conta longe.
+	 */
+	public static final TagKey<EntityType<?>> RANGED_IMMUNE = TagKey.create(Registries.ENTITY_TYPE,
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_ranged_immune"));
+
+	/** Quantos tiros seguidos sem tirar vida do inimigo fazem o JNPC mudar de tática (a borda de um buraco, por exemplo). */
+	private static final int MAX_USELESS_SHOTS = 4;
+
+	/** Por quanto tempo (ticks; 200 = 10 s) ele não atira depois disso: chega perto, ou muda de lugar no creeper. */
+	private static final long USELESS_SHOTS_PAUSE_TICKS = 200L;
+
+	/** Quantos blocos para o lado o JNPC anda para abrir a linha de tiro contra um creeper. */
+	private static final double SIDE_STEP_DISTANCE = 4.0;
+
+	/**
 	 * Tag dos mobs que o JNPC ataca correndo até eles, sempre de perto (pedido do usuário em 2026-12-08,
 	 * opção 1 para a cocatriz do Ice and Fire): o olhar da cocatriz fere de longe, sem um "atacante" que
 	 * a autodefesa reconheça, e só funciona a mais de 5 blocos. Quando um mob da tag tem o JNPC como alvo
@@ -195,6 +213,9 @@ public class JnpcCombat {
 	/** O cérebro jogador deste combate. */
 	private final JnpcBrain brain;
 
+	/** O modo agressivo: escolhe quem atacar por iniciativa (só age se a tarefa pedir). */
+	private final AggressiveMode aggressive;
+
 	/** O inimigo atual, ou {@code null} se não está lutando. */
 	private @Nullable LivingEntity target;
 
@@ -228,6 +249,12 @@ public class JnpcCombat {
 	 * Marcado a cada flecha que sai, com combat.ranged_shot_cooldown_seconds.
 	 */
 	private long nextShotTick;
+	/** Tiros seguidos sem efeito contra o inimigo atual (ver {@link #noteShot}). */
+	private int uselessShots;
+	/** Vida do inimigo na hora do último tiro. */
+	private float healthAtLastShot;
+	/** Até este tick do jogo o JNPC não atira de novo no inimigo atual: os tiros não o acertam daqui. */
+	private long noShotsUntil;
 	/**
 	 * Bolas de fogo de ghast já sorteadas (pelo UUID): {@code true} = o JNPC vai rebatê-la. Cada bola é
 	 * sorteada uma vez só (combat.fireball_deflect_chance), para a chance valer por bola e não por tick.
@@ -274,6 +301,16 @@ public class JnpcCombat {
 	 */
 	public JnpcCombat(JnpcBrain brain) {
 		this.brain = brain;
+		this.aggressive = new AggressiveMode(brain);
+	}
+
+	/**
+	 * O modo agressivo deste JNPC (o RaiderAvoidance pergunta se é para enfrentar pillagers).
+	 *
+	 * @return o modo agressivo
+	 */
+	public AggressiveMode aggressive() {
+		return this.aggressive;
 	}
 
 	/**
@@ -480,6 +517,9 @@ public class JnpcCombat {
 		this.ticks = 0;
 		this.ticksWithoutHit = 0;
 		this.creeperRetreat = false;
+		this.uselessShots = 0;
+		this.healthAtLastShot = Float.MAX_VALUE; // o primeiro tiro nunca conta como inútil
+		this.noShotsUntil = 0L;
 		this.unreachableUntil = 0L;
 		this.lastChaseDistance = Double.MAX_VALUE;
 		this.rollLegAim();
@@ -506,9 +546,30 @@ public class JnpcCombat {
 		JnpcBehavior behavior = this.brain.behavior();
 		if (behavior instanceof FollowBehavior follow) {
 			this.acquireFollowTarget(follow);
+		}
+		if (this.aggressive.isOn()) {
+			this.acquireAggressiveTarget();
 		} else if (this.brain.currentPatrol() instanceof PatrolBehavior patrol && patrol.mode() == ImStillHereConfig.PatrolMode.ACTIVE
 				&& this.brain.jnpc().tickCount % INVADER_SCAN_INTERVAL_TICKS == 0) {
 			this.acquireInvader(patrol);
+		}
+	}
+
+	/**
+	 * Modo agressivo: procura um alvo por iniciativa, 1 vez por segundo, se ainda não há uma luta (defender
+	 * quem ele segue vem antes). Na patrulha, ghast e blaze de longe valem como na ativa.
+	 */
+	private void acquireAggressiveTarget() {
+		if (this.isFighting() || this.brain.jnpc().tickCount % INVADER_SCAN_INTERVAL_TICKS != 0) {
+			return;
+		}
+		LivingEntity found = this.aggressive.pickTarget(entity -> this.abandoned.contains(entity.getUUID()));
+		if (found instanceof net.minecraft.world.entity.player.Player) {
+			this.setTarget(found, Reason.PLAYER);
+		} else if (found != null) {
+			this.setTarget(found, Reason.AGGRESSIVE);
+		} else if (this.brain.currentPatrol() != null && this.findLongSightTarget() instanceof LivingEntity longSight) {
+			this.setTarget(longSight, Reason.INVADER);
 		}
 	}
 
@@ -608,8 +669,8 @@ public class JnpcCombat {
 			this.setTarget(attacker, Reason.DEFEND_TARGET);
 			return;
 		}
-		if (follow.isPeaceful()) {
-			return; // seguir pacífico: protege o jogador, mas não entra nas lutas que ele começa
+		if (follow.mode() == dev.imstillhere.task.JnpcTask.FollowMode.DEFENSIVE) {
+			return; // seguir defensivo: protege o jogador, mas não entra nas lutas que ele começa
 		}
 		LivingEntity victim = player.getLastHurtMob();
 		if (ImStillHereConfig.FOLLOW_ASSIST_ATTACK.get() && player.tickCount - player.getLastHurtMobTimestamp() <= REACT_WINDOW_TICKS
@@ -688,11 +749,19 @@ public class JnpcCombat {
 					|| (!player.isSpectator() && !player.getAbilities().invulnerable);
 			return enemy.isAlive() && !enemy.isRemoved() && enemy.level() == jnpc.level() && playing
 					&& this.ticksWithoutHit <= ImStillHereConfig.ticks(ImStillHereConfig.COMBAT_GIVE_UP_SECONDS)
+					&& !(enemy instanceof net.minecraft.world.entity.player.Player intruder && this.aggressive.hasLeft(intruder))
 					&& this.isWithinPursuit(enemy);
+		}
+		if (this.reason == Reason.AGGRESSIVE && enemy.isAlive() && this.ticksWithoutHit > ImStillHereConfig.ticks(ImStillHereConfig.COMBAT_GIVE_UP_SECONDS)) {
+			this.abandoned.add(enemy.getUUID()); // inalcançável: sem isto, a próxima procura o escolheria de novo
 		}
 		// Autodefesa aceita também neutros e golems que estão atrás do JNPC (isSelfDefenseTarget); quando
 		// o mob se acalma (larga o JNPC como alvo), a luta acaba.
-		boolean allowed = this.reason == Reason.SELF_DEFENSE ? CombatTargets.isSelfDefenseTarget(enemy, jnpc) : CombatTargets.isValidTarget(enemy);
+		boolean allowed = switch (this.reason) {
+			case SELF_DEFENSE -> CombatTargets.isSelfDefenseTarget(enemy, jnpc);
+			case AGGRESSIVE -> this.aggressive.mayKeepFighting(enemy); // aceita também neutros e animais soltos
+			default -> CombatTargets.isValidTarget(enemy);
+		};
 		// Cocatriz (tag RUSH_TARGETS): ela troca de alvo a toda hora (o alvo fica vazio e volta, visto no
 		// teste). Depois de começar a correr até ela, a luta continua mesmo sem ela mirá-lo agora, desde que
 		// não seja de ninguém (domesticada).
@@ -707,7 +776,7 @@ public class JnpcCombat {
 		}
 		return switch (this.reason) {
 			// Provocado (autodefesa) ou atacando um invasor: as faixas da perseguição (isWithinPursuit).
-			case SELF_DEFENSE -> this.isWithinPursuit(enemy);
+			case SELF_DEFENSE, AGGRESSIVE -> this.isWithinPursuit(enemy);
 			case DEFEND_TARGET, ASSIST -> {
 				// Só enquanto ainda está seguindo e não se afastou demais do alvo seguido.
 				ServerPlayer player = this.brain.behavior() instanceof FollowBehavior follow ? follow.target(this.brain) : null;
@@ -725,7 +794,7 @@ public class JnpcCombat {
 	 *
 	 * @return {@code true} com vida baixa
 	 */
-	private boolean isLowHealth() {
+	boolean isLowHealth() {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		return jnpc.getHealth() * 100.0F < jnpc.getMaxHealth() * ImStillHereConfig.FOLLOW_RETREAT_HEALTH.get();
 	}
@@ -764,7 +833,9 @@ public class JnpcCombat {
 		double distance = jnpc.distanceTo(enemy);
 
 		// Na caça o escudo fica abaixado: segurar o escudo deixa o JNPC lento, e o animal foge.
-		boolean shieldAllowed = this.reason != Reason.HUNT;
+		// Modo agressivo contra um animal que não revida: o mesmo.
+		boolean shieldAllowed = this.reason != Reason.HUNT
+				&& (this.reason != Reason.AGGRESSIVE || enemy instanceof net.minecraft.world.entity.monster.Enemy || enemy instanceof net.minecraft.world.entity.NeutralMob);
 		// isWithinEntityInteractionRange: o mesmo teste de alcance que o jogo faz com um jogador real.
 		if (!jnpc.canInteractWithEntity(enemy, 0.0)) {
 			boolean pathFound = true;
@@ -868,6 +939,9 @@ public class JnpcCombat {
 		return switch (this.reason) {
 			case INVADER -> !(this.brain.currentPatrol() instanceof PatrolBehavior patrol)
 					|| this.brain.home().horizontalDistanceTo(enemy) > patrol.radius() + INVADER_RADIUS_TOLERANCE;
+			case AGGRESSIVE -> this.brain.currentPatrol() instanceof PatrolBehavior patrol
+					? this.brain.home().horizontalDistanceTo(enemy) > patrol.radius() + INVADER_RADIUS_TOLERANCE
+					: this.brain.jnpc().distanceTo(enemy) > ImStillHereConfig.FOLLOW_CHASE_LIMIT.get();
 			case SELF_DEFENSE, PLAYER -> this.brain.jnpc().distanceTo(enemy) > (enemy.getType().is(RUSH_TARGETS)
 					? ImStillHereConfig.COMBAT_RUSH_DISTANCE.get() : ImStillHereConfig.COMBAT_SELF_DEFENSE_RANGE.get());
 			default -> false;
@@ -930,7 +1004,7 @@ public class JnpcCombat {
 	private boolean shouldLongShot(LivingEntity enemy) {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		double distance = jnpc.distanceTo(enemy);
-		return distance > ImStillHereConfig.COMBAT_RANGED_MAX_DISTANCE.get() && distance <= this.longShotRange(enemy)
+		return this.shotsWork(enemy) && distance > ImStillHereConfig.COMBAT_RANGED_MAX_DISTANCE.get() && distance <= this.longShotRange(enemy)
 				&& this.isOutOfReach(enemy)
 				&& CombatEquipment.rangedSlot(jnpc) != CombatEquipment.NOT_FOUND
 				&& jnpc.hasLineOfSight(enemy) && this.isClearShot(enemy);
@@ -989,7 +1063,7 @@ public class JnpcCombat {
 		double distance = jnpc.distanceTo(enemy);
 		// Além de ranged_max_distance quem decide é shouldLongShot (tiro em parábola).
 		double max = ImStillHereConfig.COMBAT_RANGED_MAX_DISTANCE.get();
-		return distance > ImStillHereConfig.COMBAT_RANGED_MIN_DISTANCE.get() && distance <= max
+		return this.shotsWork(enemy) && distance > ImStillHereConfig.COMBAT_RANGED_MIN_DISTANCE.get() && distance <= max
 				&& CombatEquipment.rangedSlot(jnpc) != CombatEquipment.NOT_FOUND
 				&& jnpc.hasLineOfSight(enemy) && this.isClearShot(enemy);
 	}
@@ -1004,7 +1078,7 @@ public class JnpcCombat {
 	 */
 	private boolean shouldKeepRange(LivingEntity enemy) {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		return enemy.getType().is(RANGED_PRIORITY)
+		return this.shotsWork(enemy) && enemy.getType().is(RANGED_PRIORITY)
 				&& jnpc.distanceTo(enemy) <= ImStillHereConfig.COMBAT_RANGED_MIN_DISTANCE.get()
 				&& CombatEquipment.rangedSlot(jnpc) != CombatEquipment.NOT_FOUND
 				&& jnpc.hasLineOfSight(enemy) && this.isClearShot(enemy);
@@ -1162,6 +1236,11 @@ public class JnpcCombat {
 				}
 				return;
 			}
+			if (!this.isClearShot(creeper) || !this.shotsWork(creeper)) {
+				this.releaseHands();
+				this.sideStep(creeper); // alguém na linha de tiro, ou flechas que não chegam: tenta de outro lugar
+				return;
+			}
 			navigator.stop();
 			this.aimArrowAt(creeper);
 			this.shoot();
@@ -1290,18 +1369,69 @@ public class JnpcCombat {
 			}
 			jnpc.gameMode.useItem(jnpc, jnpc.level(), weapon, InteractionHand.MAIN_HAND);
 			if (wasCharged) {
-				this.ticksWithoutHit = 0; // a besta carregada disparou agora
+				this.noteShot(); // a besta carregada disparou agora
 				this.nextShotTick = now + shotCooldownTicks();
 			}
 			return;
 		}
 		if (weapon.getItem() instanceof BowItem && jnpc.getTicksUsingItem() >= BOW_FULL_DRAW_TICKS) {
 			jnpc.releaseUsingItem();
-			this.ticksWithoutHit = 0;
+			this.noteShot();
 			this.nextShotTick = now + shotCooldownTicks();
 		} else if (weapon.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(weapon)) {
 			jnpc.releaseUsingItem();
 		}
+	}
+
+	/**
+	 * Anota um tiro que acabou de sair. Um tiro conta como "acerto" para o relógio da desistência
+	 * (combat.give_up_seconds), porque a flecha ainda está no ar. ARMADILHA: sem limite, um JNPC cujas flechas
+	 * batiam na borda de um buraco atirava até a última. Por isso, depois de {@link #MAX_USELESS_SHOTS} tiros sem
+	 * tirar vida, ele para de atirar por um tempo e o relógio volta a correr. O tiro em parábola fica de fora:
+	 * de muito longe, errar vários é normal.
+	 */
+	private void noteShot() {
+		LivingEntity enemy = this.target;
+		if (enemy == null) {
+			return;
+		}
+		boolean useless = enemy.getHealth() >= this.healthAtLastShot
+				&& this.brain.jnpc().distanceTo(enemy) <= ImStillHereConfig.COMBAT_RANGED_MAX_DISTANCE.get();
+		this.uselessShots = useless ? this.uselessShots + 1 : 0;
+		this.healthAtLastShot = enemy.getHealth();
+		if (this.uselessShots >= MAX_USELESS_SHOTS) {
+			this.uselessShots = 0;
+			this.noShotsUntil = this.brain.jnpc().level().getGameTime() + USELESS_SHOTS_PAUSE_TICKS;
+			return;
+		}
+		this.ticksWithoutHit = 0;
+	}
+
+	/**
+	 * Diz se vale a pena atirar no inimigo: flechas funcionam nele e os últimos tiros não foram todos inúteis.
+	 *
+	 * @param enemy o inimigo
+	 * @return {@code true} se vale
+	 */
+	private boolean shotsWork(LivingEntity enemy) {
+		return !enemy.getType().is(RANGED_IMMUNE) && this.brain.jnpc().level().getGameTime() >= this.noShotsUntil;
+	}
+
+	/**
+	 * Anda para o lado, em volta do inimigo, para tirar alguém (ou um bloco) da linha de tiro.
+	 *
+	 * @param enemy o inimigo
+	 */
+	private void sideStep(LivingEntity enemy) {
+		JnpcPlayer jnpc = this.brain.jnpc();
+		JnpcNavigator navigator = this.brain.navigator();
+		if (navigator.isMoving() && this.ticks % REPATH_INTERVAL_TICKS != 0) {
+			return;
+		}
+		Vec3 toEnemy = horizontalDirection(jnpc.position(), enemy.position());
+		// O vetor (-z, x) aponta 90 graus para o lado de (x, z). Troca de lado a cada 5 s, se um deles for parede.
+		double side = this.ticks / 100 % 2 == 0 ? SIDE_STEP_DISTANCE : -SIDE_STEP_DISTANCE;
+		navigator.moveTo(BlockPos.containing(jnpc.position().add(-toEnemy.z * side, 0.0, toEnemy.x * side)), 1, false);
 	}
 
 	/**

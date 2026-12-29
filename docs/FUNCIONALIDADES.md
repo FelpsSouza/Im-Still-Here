@@ -40,7 +40,10 @@ Legenda: ✅ feito e testado · 🟡 feito, mas com teste pendente · ⬜ planej
 - ✅ **Patrulha pacífica:** evita a luta. Foge de monstros que o veem ou o têm como alvo; luta só com quem o ataca primeiro (e foge com a vida baixa). Atirador que ataca primeiro: revida se tiver arco ou besta; sem eles, foge. Creeper: sempre foge, nunca para ao lado dele. Vale também durante o corte de árvore e o replantio. Colhe, replanta e corta árvores, mas não caça.
 
 ### Cena 4. Seguir um jogador (Fase 2)
-- ✅ `seguir <jogador> pacifico` (2026-12-29): só ataca quem machucar o jogador seguido ou o próprio JNPC; não ajuda nos ataques do jogador.
+- ✅ `seguir <jogador> defensivo` (2026-12-29; `pacifico` nos livros antigos): só ataca quem machucar o jogador seguido ou o próprio JNPC; não ajuda nos ataques do jogador.
+- ✅ `seguir <jogador> agressivo` e `patrulhar [raio] agressivo` (2026-12-29): ataca o que estiver à vista, se tiver 55% ou mais de chance de vencer: monstros, pillagers, neutros, animais soltos e jogadores desconhecidos. Nunca ataca aldeões, golens, pets, animais de cercado, gente do time ou com laço de amizade. Jogador desconhecido: aviso e espera de 3 a 10 s, ou ataque sem aviso (25%). 🟡 Falta o retorno de partidas com vários jogadores.
+- ✅ O golpe em área da espada sai só no alvo quando pegaria alguém que o JNPC não deve ferir (2026-12-29).
+- ✅ Tiros que não acertam (4 seguidos) fazem o JNPC mudar de tática; contra o enderman, só espada (2026-12-29).
 - ✅ Golpes de jogadores enquanto segue (2026-12-29): perdoa quem ele segue, tolera companheiros (time ou tempo juntos), avisa estranhos antes de reagir e se afasta com 3 corações ou menos. 🟡 Falta o retorno de partidas com vários jogadores.
 - ✅ `seguir <jogador>`: acompanha o alvo e atravessa portais do Nether atrás dele. Não vai para o End: avisa e volta para casa. Indo até o portal ou dentro dele, o JNPC não vira dados por falta de jogador perto (o alvo já está do outro lado; corrigido em 2026-12-13).
 - ✅ Defende o alvo: ataca o monstro que machucou o alvo ou que o alvo está atacando.

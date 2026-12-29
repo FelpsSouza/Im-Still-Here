@@ -150,4 +150,23 @@ public final class CombatEvents {
 	private static String logName(net.minecraft.world.entity.Entity entity) {
 		return entity instanceof net.minecraft.world.entity.player.Player ? "um jogador" : entity.getName().getString();
 	}
+
+	/**
+	 * Golpe em área da espada (o "sweep" do jogo, que fere também quem está ao lado do alvo): o JNPC só o usa se
+	 * todos em volta forem inimigos. Com alguém que ele não deve ferir no caminho (o jogador seguido, um aldeão,
+	 * um pet, um animal, um neutro calmo...), o golpe sai normal, só no alvo.
+	 *
+	 * @param event o ataque; mudar "sweeping" liga ou desliga o golpe em área
+	 */
+	public static void onSweepAttack(net.neoforged.neoforge.event.entity.player.SweepAttackEvent event) {
+		if (!event.isSweeping() || !(event.getEntity() instanceof JnpcPlayer jnpc)) {
+			return;
+		}
+		net.minecraft.world.phys.AABB area = jnpc.getWeaponItem().getSweepHitBox(jnpc, event.getTarget());
+		boolean bystander = !jnpc.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
+				other -> other != jnpc && other != event.getTarget() && !CombatTargets.isInvader(other, jnpc)).isEmpty();
+		if (bystander) {
+			event.setSweeping(false);
+		}
+	}
 }

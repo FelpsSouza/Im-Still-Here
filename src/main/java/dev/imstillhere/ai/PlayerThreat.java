@@ -51,7 +51,8 @@ public final class PlayerThreat {
 			return; // outro JNPC (golpe perdido) ou alguém que não está no jogo de verdade
 		}
 		// Seguindo alguém: um golpe pode ser acidente. Só um ataque de verdade continua para a regra comum.
-		if (brain.behavior() instanceof FollowBehavior follow && follow.target(brain) instanceof ServerPlayer followed
+		// Já lutando com ele (modo agressivo, ou uma briga em andamento) não há o que perdoar.
+		if (brain.combat().target() != attacker && brain.behavior() instanceof FollowBehavior follow && follow.target(brain) instanceof ServerPlayer followed
 				&& handledWhileFollowing(brain, follow, attacker, followed)) {
 			return;
 		}

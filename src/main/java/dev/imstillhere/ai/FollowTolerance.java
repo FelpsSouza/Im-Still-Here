@@ -33,6 +33,7 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.Team;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Conta os golpes de jogadores durante o "seguir" e escolhe a reação.
@@ -107,22 +108,44 @@ public class FollowTolerance {
 	}
 
 	/**
+	 * Diz se um jogador é amigo: a pessoa seguida, alguém do time ou com laço de amizade com o dono do JNPC ou
+	 * com quem ele segue. O modo agressivo nunca ataca um amigo.
+	 *
+	 * @param jnpc     o JNPC
+	 * @param player   o jogador
+	 * @param followed quem o JNPC segue, ou {@code null} na patrulha
+	 * @return {@code true} se é amigo
+	 */
+	public static boolean isFriend(JnpcPlayer jnpc, Player player, @Nullable ServerPlayer followed) {
+		if (player == followed || isTeammate(jnpc, player, followed)) {
+			return true;
+		}
+		if (!ImStillHereConfig.FOLLOW_COMPANION_BY_TIME.get()) {
+			return false;
+		}
+		CompanionBonds bonds = CompanionBonds.get(jnpc.server);
+		return bonds.areCompanions(player.getUUID(), jnpc.getUUID())
+				|| followed != null && bonds.areCompanions(player.getUUID(), followed.getUUID());
+	}
+
+	/**
 	 * Diz se o agressor é do mesmo time de quem o JNPC segue ou do dono do JNPC (que tem o mesmo nome e o
 	 * mesmo UUID do JNPC, então o time dele é o do próprio JNPC).
 	 *
 	 * @param jnpc     o JNPC
 	 * @param attacker quem bateu
-	 * @param followed quem o JNPC segue
+	 * @param followed quem o JNPC segue, ou {@code null} se não segue ninguém
 	 * @return {@code true} se é do time
 	 */
-	private static boolean isTeammate(JnpcPlayer jnpc, Player attacker, ServerPlayer followed) {
+	private static boolean isTeammate(JnpcPlayer jnpc, Player attacker, @Nullable ServerPlayer followed) {
 		if (!ImStillHereConfig.FOLLOW_COMPANION_BY_TEAM.get()) {
 			return false;
 		}
 		Team team = attacker.getTeam(); // time do próprio jogo (comando /team)
-		if (team != null && (team == followed.getTeam() || team == jnpc.getTeam())) {
+		if (team != null && (team == jnpc.getTeam() || followed != null && team == followed.getTeam())) {
 			return true;
 		}
-		return FtbTeams.sameTeam(attacker.getUUID(), followed.getUUID()) || FtbTeams.sameTeam(attacker.getUUID(), jnpc.getUUID());
+		return FtbTeams.sameTeam(attacker.getUUID(), jnpc.getUUID())
+				|| followed != null && FtbTeams.sameTeam(attacker.getUUID(), followed.getUUID());
 	}
 }

@@ -115,6 +115,8 @@ public final class ImStillHere {
 		// Dano no JNPC: o golpe que mataria vira viagem para casa; quem bate vira alvo da autodefesa.
 		NeoForge.EVENT_BUS.addListener(CombatEvents::onLivingDamagePre);
 		NeoForge.EVENT_BUS.addListener(CombatEvents::onLivingDamagePost);
+		// Golpe em área da espada: desligado quando pegaria alguém que o JNPC não deve ferir.
+		NeoForge.EVENT_BUS.addListener(CombatEvents::onSweepAttack);
 		// Sem raid com o jogador offline: o JNPC recusa o Presságio de Raid.
 		NeoForge.EVENT_BUS.addListener(CombatEvents::onEffectApplicable);
 		// Homem do Fim: com pouca chance de vencer, o JNPC olha para os pés dele em vez de provocá-lo.

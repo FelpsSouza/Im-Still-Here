@@ -874,6 +874,13 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 **Solução:** `JnpcPlayer` ignora mensagens e sons enquanto não tem conexão, e um erro na conferência da permissão (por exemplo, de um mod de claim) vira recusa, antes de qualquer item sair da bolsa.
 **Lição:** código que roda antes de o jogador falso estar completo não pode supor que ele tem conexão.
 
+### O golpe de espada que acertava o aldeão (2026-12-29)
+
+- **Problema:** o modo agressivo nunca escolhe um aldeão como alvo, mas o aldeão perdia vida.
+- **Causa:** o golpe em área da espada, regra do próprio jogo, fere quem está ao lado do alvo.
+- **Solução:** o evento `SweepAttackEvent` do NeoForge desliga o golpe em área quando alguém que não é inimigo está perto.
+- **Lição:** não basta escolher bem o alvo; confira também quem mais o ataque alcança.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.

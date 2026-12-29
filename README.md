@@ -38,8 +38,8 @@ patrulhar 16 ativo
 
 | Tarefa | Inglês | O que faz |
 |---|---|---|
-| `patrulhar [raio] [pacifico ou ativo]` | `patrol [radius] [peaceful or active]` | Anda em volta da base, dentro do raio (padrão 16 blocos), colhendo, replantando e cortando árvores. **Pacífico** evita a luta: foge de monstros e só enfrenta quem o atacou primeiro; **ativo** também caça e ataca monstros dentro do raio. Sem o modo, vale o padrão do servidor (ativo). |
-| `seguir <jogador> [pacifico]` | `follow <player> [peaceful]` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. **Pacífico**: só ataca quem machucar o jogador (ou o próprio JNPC), sem ajudar nas lutas que o jogador começa. |
+| `patrulhar [raio] [pacifico, ativo ou agressivo]` | `patrol [radius] [peaceful, active or aggressive]` | Anda em volta da base, dentro do raio (padrão 16 blocos), colhendo, replantando e cortando árvores. **Pacífico** evita a luta: foge de monstros e só enfrenta quem o atacou primeiro; **ativo** também caça e ataca monstros dentro do raio; **agressivo** ataca quase tudo dentro do raio (ver "Modo agressivo"). Sem o modo, vale o padrão do servidor (ativo). |
+| `seguir <jogador> [defensivo ou agressivo]` | `follow <player> [defensive or aggressive]` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. Sem o modo, defende o jogador e ajuda nas lutas dele. **Defensivo** (o antigo `pacifico`, que continua valendo): só ataca quem machucar o jogador ou o próprio JNPC. **Agressivo**: ataca quase tudo a até 12 blocos do jogador. |
 | `minerar <alvo> [raio]` | `mine <target> [radius]` | Quebra os blocos do alvo em volta da base: `carvão`, `ferro`, `minérios`, `pedra`... ou uma tag com `#` (`#c:ores/iron`). Funciona com blocos de outros mods. |
 | `coletar <alvo> [raio]` | `collect <target> [radius]` | O mesmo que minerar, com nomes de "coleta": `madeira`, `carvalho`, `areia`... Só árvores naturais (casas de madeira ficam). |
 | `caçar [alvo] [raio]` | `hunt [target] [radius]` | Caça animais em volta da base: sem alvo, qualquer animal caçável; ou `vaca`, `porco`, `galinha`, `ovelha`, `coelho`, `coguvaca`, ou uma tag com `#`. |
@@ -72,6 +72,12 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 - Só blocos à mostra, sem cavar túneis. A exceção: até 2 "blocos de acesso" para alcançar um bloco escondido de um veio já começado, ou um tronco atrás de folhas.
 - Escolhe a ferramenta mais rápida e nunca usa uma ferramenta quase quebrada. Fortuna e Toque Suave valem.
 - Não quebra bloco encostado em lava nem o bloco em que está pisando, e nunca cava um buraco para baixo de si.
+
+### Modo agressivo
+
+- O JNPC ataca o que estiver à vista, se tiver 55% ou mais de chance de vencer: monstros, pillagers, neutros, animais soltos e jogadores desconhecidos. Nunca ataca aldeões, golens, pets, animais de cercado, gente do time ou com laço de amizade.
+- Com um jogador desconhecido, às vezes ataca sem aviso; nas outras, avisa no chat e espera de 3 a 10 segundos para a pessoa ir embora. Só com o PvP ligado, e o host pode desligar (`combat.aggressive_attack_players`).
+- Creepers, só com arco ou besta e munição.
 
 ### Regras do "seguir"
 
@@ -114,7 +120,7 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 
 ### Pillagers e Mau Presságio
 
-- Ele **foge de pillagers** e companhia (tag `jnpc_flee_from`) e evita a área por alguns minutos. Só luta com eles se ficar encurralado.
+- Ele **foge de pillagers** e companhia (tag `jnpc_flee_from`) e evita a área por alguns minutos. Só luta com eles se ficar encurralado, ou no modo agressivo, se puder vencer o grupo.
 - Se você saiu com **Mau Presságio**, o efeito continua correndo no JNPC, mas ele não entra em vilas: nada de raid enquanto você está fora.
 
 ### Equilíbrio (anti-farm)
@@ -244,6 +250,7 @@ Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em 
 | `tags/block/jnpc_expedition_blocks`, `tags/worldgen/biome/jnpc_expedition_ignored`, `tags/worldgen/structure/jnpc_expedition_ignored` | Blocos que a expedição recolhe (padrão: troncos e minérios) e biomas ou estruturas que nunca viram lugar de expedição. |
 | `tags/item/jnpc_inedible`, `jnpc_pillar_blocks`, `jnpc_no_square_replant` | Comidas que ele nunca come, blocos da torre e das pontes, e mudas que nunca são plantadas em 2x2. |
 
+| `tags/entity_type/jnpc_aggressive_ignored`, `jnpc_ranged_immune` | Mobs que o modo agressivo nunca ataca (abelha, allay) e mobs em que flecha não funciona (enderman). |
 | `tags/entity_type/jnpc_flee_from`, `jnpc_huntable` | Mobs dos quais ele foge (pillagers e, do Ice and Fire, a górgona e o ciclope) e animais que ele pode caçar. |
 | `tags/entity_type/jnpc_ranged_priority` | Mobs contra os quais ele prefere arco ou besta e recua para atirar (padrão: blaze, esqueleto wither, ghast). |
 | `tags/entity_type/jnpc_long_sight_targets` | Mobs que ele nota de longe (até `combat.long_sight_distance`) e ataca primeiro, sem esperar ser provocado (padrão: ghast e blaze). |

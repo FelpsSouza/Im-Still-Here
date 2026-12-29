@@ -74,7 +74,7 @@ Legenda: ✅ feito e testado · 🟡 feito, com teste pendente · ⬜ planejado 
 
 **O que funciona hoje** (Cenas 2, 3, 4 e 5):
 - ✅ Uma tarefa por linha, em português ou inglês; linha errada é avisada e ignorada.
-- ✅ `patrulhar [raio] [pacifico|ativo]` e `seguir <jogador>` (atravessa o Nether; não vai ao End).
+- ✅ `patrulhar [raio] [pacifico|ativo|agressivo]` e `seguir <jogador> [defensivo|agressivo]` (atravessa o Nether; não vai ao End).
 - ✅ Poções benéficas, nunca com monstro no respingo.
 - ✅ Foge de pillagers e evita a área por 5 min; com Mau Presságio, evita vilas.
 
