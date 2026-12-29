@@ -644,6 +644,30 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 **Plano (confirmado em 2026-12-28):** 1. registro das decisões; 2. correção da volta interrompida; 3. testes; 4. fechamento.
 
+**Feito (2026-12-28):**
+- volta a pé interrompida (`FarSimulation.travelsTheRestHome`). Exceção: num Pedido de Socorro, vale o comportamento de antes (não testado). Nenhuma viagem para casa de até `patrol.home_walk_distance` blocos (64) sorteia "se perder";
+- JNPC parado encarando o chão, achado pelo usuário: ele virava para os pés de homens do Fim a até 64 blocos, mesmo sem vê-los (`CombatEvents.onEnderManAnger` agora usa `GazeGuard.isStaringAt`). A regra dos 55% não mudou.
+
+| Teste (`world_1211`) | Resultado | |
+|---|---|---|
+| Volta interrompida, prazo de 1 s | antes: virou dados no caminho, sem fim previsto; depois: viajou o resto e seguiu para a patrulha | ✅ |
+| Expedição boa só por outro evento (mínimo de itens em 100000) | comemorou por causa do Achado | ✅ |
+| Terras desconhecidas | comemorou com 31 itens | ✅ |
+| Chegada direta, testemunha a uns 50 blocos | comemorou | ✅ |
+| Testemunha a uns 67 blocos | recusado | ✅ |
+| Volta do Nether, chegada direta | comemorou | ✅ |
+| Servidor reiniciado no meio da volta | a viagem continuou e ele comemorou | ✅ |
+| Zumbi no meio da comemoração (2 vezes) | lutou e terminou sem repetir nada | ✅ |
+| Visual com o usuário: saltos, chifre, 6 foguetes, 5 aldeões ou mercadores | aprovado | ✅ |
+| Olhar do JNPC parado, homem do Fim numa câmara embaixo | antes: até 88°; depois: 0° (base e Nether) | ✅ |
+| Homem do Fim à vista, chance de 40% | desviou para os pés; o mob não ficou bravo | ✅ |
+
+**Saiu da lista:** "trabalho ao vivo longe da base" não existe: minerar, coletar e patrulhar são sempre em volta da base.
+
+**Defeitos achados na expedição, com um jogador perto do lugar (já existiam; a corrigir):**
+1. **Recomeça sem parar:** lugar gravado numa caverna e JNPC nascido na superfície. Com mais de 48 blocos de diferença de altura (`expedition.scan_radius` × 2), `ExpeditionPlaces.atDestination` diz que ele não chegou, e a viagem recomeça a cada 2 s, zerando o trabalho.
+2. **Atravessa o portal:** o JNPC nasceu num lugar do Nether e foi parar no mundo normal segundos depois. Causa provável, a confirmar: o lugar foi gravado em cima do portal.
+
 ### Evento 10: Saudação (decisões do usuário, 2026-12-11)
 
 **A ideia:** ao vivo, um jogador real passa perto do JNPC: ele para, olha, agacha e acena como um jogador, diz uma fala e volta ao que fazia. O jogador também pode cumprimentar primeiro (agachando), e o JNPC responde.

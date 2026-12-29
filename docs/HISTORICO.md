@@ -818,6 +818,20 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 
 ---
 
+### A caminhada que parava no meio (pendências do evento 9, 2026-12-28)
+
+- **Problema:** com o lugar do trabalho a poucos blocos da base e ninguém perto, o JNPC às vezes virava dados no meio da caminhada para casa. A expedição não era encerrada e o livro parava até alguém chegar perto.
+- **Causa:** uma corrida entre a caminhada e o prazo de 5 s sem jogador perto (`far.vanish_delay`). Quem chegava antes não mostrava o defeito.
+- **Solução:** se o prazo vence no meio da caminhada, o resto do caminho vira uma viagem comum.
+- **Lição:** para repetir um defeito que só aparece às vezes, vale encurtar o prazo da corrida (aqui, 1 s).
+
+### O JNPC que encarava o chão (2026-12-28)
+
+- **Problema:** parado, o JNPC olhava para o chão; andando, olhava para a frente. Achado pelo usuário, com fotos.
+- **Causa:** o NeoForge dispara o `EnderManAngerEvent` antes de o jogo conferir o olhar, para todo homem do Fim a até 64 blocos. O mod entendia o evento como "ele está me encarando" e virava a cabeça para os pés do mob, em geral numa caverna embaixo. Andando, o navegador endireitava a cabeça a cada tick.
+- **Solução:** o mod confere se o JNPC aponta para a cabeça do mob e o enxerga antes de desviar (`GazeGuard.isStaringAt`).
+- **Lição:** o nome de um evento não diz quando ele dispara; é preciso ler no código do jogo o ponto exato. Uma correção parecida de 2026-12-13 cobriu só o outro caminho.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.
