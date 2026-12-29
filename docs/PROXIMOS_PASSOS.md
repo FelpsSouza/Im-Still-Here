@@ -138,6 +138,18 @@ Pré-requisitos já feitos: ~~questionário das decisões "confirmar" das Fases 
 
 Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fogos e sem nenhum dos dois (sussurro com a direção); revelação a 48 blocos com distância de simulação baixa; ninguém chega (expira, nada muda); abandono no meio (salvo por dados, bônus menor); jogador do JNPC entra com 50% ou mais e com menos de 50% dos monstros mortos; reinício no meio (monstros limpos); dois ajudantes; ajudante offline na entrega; ajudante em cooldown; morte do JNPC na luta ao vivo; dia com capacetes; volta aos dados de antes na B.
 
+#### Pendências do evento 1 (decisões do usuário, 2026-12-28; branch `neoforge-1.21.1`)
+
+- **Cura:** a regra fica como está. O bônus olha o **dano somado** na emboscada (teto da dificuldade × (1 − dano ÷ vida máxima)), não a vida no fim: curar não apaga o dano nem aumenta o bônus.
+- **Absorção:** o dano que os corações de absorção seguram (maçã dourada, poção) passa a contar. A armadura e os encantamentos de proteção continuam sem contar (são o equipamento do JNPC, que já conta nas lutas longe).
+- **Comemoração depois do sucesso:** 4 s (saltos agachando, chifre, **1 a 3 foguetes sorteados**, ou os que ele tiver, e o agradecimento no fim) e mais 3 s parado, antes de voltar à tarefa (situação A) ou virar dados (situação B). Só com um ajudante a até 64 blocos. Faz parte do evento 1: sem vaga no teto e sem cooldown próprio. Sem aldeões.
+- **Intervalo entre foguetes:** 0,25 s nas comemorações do JNPC (também no Retorno triunfal, antes 0,15 s), para imitar o atraso de um jogador humano.
+- **De dia:** metade da chance de emboscada, nas duas situações e em qualquer lugar, pelo relógio do mundo.
+- **Apotheosis:** sem mudar a regra. Conferido no jar 8.7.0: os "invasores" (chefes) só nascem de forma natural ou na geração do mundo, então nunca vêm na emboscada (que usa `MobSpawnType.EVENT`); os elites podem vir, com 0,5% a 2% de chance por monstro compatível.
+- **Antes da Fase 7** (pedido do usuário): eliminar todas as dúvidas e deixar o mod o mais funcional possível. Depois das pendências dos eventos 5, 9 e 10, uma revisão em blocos da lista "Acompanhamento das fases", das decisões "confirmar" das Fases 4 e 5 e das notas do `PRIORIDADES.md`.
+
+**Plano (um commit por etapa; confirmado em 2026-12-28):** 1. registro das decisões; 2. absorção no bônus e o dano no log; 3. intervalo e registro dos foguetes; 4. comemoração do socorro; 5. emboscada mais rara de dia e o log de cada monstro; 6. testes e fechamento.
+
 ### Evento 2: Diário de Expedição (2026-12-09)
 
 - Livro com o relato da sessão, entregue ao jogador quando ele entra. **Só o JNPC escreve nele**; o jogador só lê (pedido do usuário: "como o livro e pena, mas que só o JNPC possa editar").
