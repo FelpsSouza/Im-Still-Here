@@ -674,7 +674,7 @@ Dois tipos, cada um com o seu id, o seu limite e o seu cooldown (opção B do us
 
 Testado com o Watcher: floresta florida gravada numa caverna, com uma visita no meio (nenhuma viagem repetida; faltavam 59 min, depois 29; terminou em casa); Nether gravado no portal (nasceu ao lado e ficou 12 s; antes atravessava).
 
-**Observação para o equilíbrio (a decidir):** cada visita de um jogador ao lugar encerra uma conta longe, e a conta seguinte usa de novo todos os blocos da foto. No teste, os mesmos 98 minérios renderam duas vezes (186 e depois 173 itens) numa expedição de 1 h.
+**Observação para o equilíbrio (decidida em 2026-12-29, ver as pendências do evento 10: descontar):** cada visita de um jogador ao lugar encerra uma conta longe, e a conta seguinte usa de novo todos os blocos da foto. No teste, os mesmos 98 minérios renderam duas vezes (186 e depois 173 itens) numa expedição de 1 h.
 
 ### Evento 10: Saudação (decisões do usuário, 2026-12-11)
 
@@ -721,6 +721,15 @@ Testado com o Watcher: floresta florida gravada numa caverna, com uma visita no 
 **Testado no jogo (2026-12-12, mundo plano, cliente Dev e JNPC do Bob com `patrulhar 8 pacifico` e escudo):** encarada no jogador agachado (5 s, de novo só depois de 1 min); resposta aos 3 agachos (a encarada virando resposta); saudação por iniciativa com a fala "de novo" (`greeting_again`); o visual (agachos, 2 acenos, escudo, fala no chat), confirmado pelo usuário; o zumbi no meio do aceno (o JNPC largou o gesto e fugiu, pela regra de preservar a vida, e voltou à patrulha); a bandeira levantando depois de uma resposta, segurando as tentativas seguintes ("flag raised") e abaixando depois de o JNPC virar dados e voltar; o Diário no login do Bob, em forma de relato ("O Dev me viu e me cumprimentou agachando..." e "Depois disso, ainda topei com o Dev outras 12 vezes...", os 12 da primeira rodada, antes da bandeira e com os cooldowns zerados).
 
 **Não testados (para a fase de testes):** o seguir (o JNPC não cumprimenta quem segue e cumprimenta outro jogador: precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador (cooldown de 1 min e a resposta só do que ele olha); o limite de 10 por sessão; a chance de 40% e o cooldown de 20 min com os valores padrão; um reinício do servidor no meio do gesto; o escudo na mão principal; o primeiro encontro por iniciativa do JNPC (fala `greeting` e trecho `event.greeting.greeting`; no teste, o primeiro contato foi uma resposta).
+
+#### Pendências do evento 10 (decisões do usuário, 2026-12-29; branch `neoforge-1.21.1`)
+
+- **Quem atacou o JNPC:** os 3 agachos dele ficam sem resposta até o fim da sessão. A encarada continua igual.
+- **JNPC comendo ou fora do chão** (torre, escada, ponte, pulo): guarda o cumprimento e responde quando terminar, em até 10 s (`events.greeting_reply_wait_seconds`), se o jogador estiver a até 8 blocos e à vista. A bandeira só levanta quando a resposta acontece.
+- **Lutando, em perigo, com vida baixa, comemorando ou saindo para longe:** continua ignorando; um cumprimento guardado é descartado.
+- **A bandeira** continua como está.
+- **Jogador que o JNPC está seguindo:** continua recebendo resposta, sem iniciativa do JNPC; segue "em observação".
+- **Rendimento nas visitas (Expedição):** dentro da mesma expedição, os blocos e os animais que já renderam são descontados nas contas seguintes. Uma expedição nova começa com o lugar cheio.
 
 ### Fechamento da Fase 6 (concluído em 2026-12-12)
 
