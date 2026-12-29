@@ -839,6 +839,13 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 - **Solução:** chegada medida só na horizontal; portal não é chão seguro.
 - **Lição:** a primeira correção do portal passou no teste, mas pôs o JNPC em cima da moldura. Confira o lugar exato, não só se o defeito sumiu.
 
+### Os minérios que rendiam duas vezes (2026-12-29)
+
+- **Problema:** cada visita de um jogador ao lugar da expedição fazia os mesmos minérios renderem de novo.
+- **Causa:** longe, nada é quebrado no mundo, e cada conta usava a foto inteira do lugar.
+- **Solução:** a expedição guarda o que já rendeu, e a conta seguinte desconta.
+- **Lição:** ao corrigir uma conta, procure quem guarda uma cópia do dado. O Pedido de Socorro guardava a anotação antiga e devolveria o lugar cheio por outro caminho.
+
 ## Lições gerais
 
 1. **Não invente API.** Toda classe e método foi conferido nos fontes da 26.1.2 (`build/moddev/artifacts/minecraft-patched-*-sources.jar`) e na lista de eventos do jar do NeoForge.

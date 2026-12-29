@@ -731,6 +731,25 @@ Testado com o Watcher: floresta florida gravada numa caverna, com uma visita no 
 - **Jogador que o JNPC está seguindo:** continua recebendo resposta, sem iniciativa do JNPC; segue "em observação".
 - **Rendimento nas visitas (Expedição):** dentro da mesma expedição, os blocos e os animais que já renderam são descontados nas contas seguintes. Uma expedição nova começa com o lugar cheio.
 
+**Feito (2026-12-29):** `ExpeditionState.withHarvested` e `ExpeditionPlaces.workProfile` (desconto); `Greeting.onPlayerGreets` (quem atacou) e `Greeting.answerPending` (resposta atrasada); config `events.greeting_reply_wait_seconds`. Junto: depois de um Pedido de Socorro sorteado, a anotação da expedição é refeita na volta para longe (antes, a guardada devolvia o lugar cheio).
+
+| Teste (`world_1211`) | Resultado | |
+|---|---|---|
+| Expedição com visitas no meio, blocos | 98 minérios, depois 64, depois 0 | ✅ |
+| Expedição com visitas no meio, animais | 9 vacas, depois 1, depois 0 | ✅ |
+| Pedido de Socorro sorteado no meio da expedição | 35 minérios antes e 63 depois: 98 | ✅ |
+| Limite de 10 por sessão (cooldowns zerados, chance 100%) | parou em 10; nenhuma nas 3 aparições seguintes | ✅ |
+| Jogador invisível (saudação forçada) | recusado; visível de novo, cumprimentado | ✅ |
+| Servidor desligado no meio do gesto | o JNPC voltou como dados, sem erro | ✅ |
+| Dois JNPCs perto da Alice (usuário) | cada um respondeu na sua vez | ✅ |
+| Jogador que atacou (usuário) | recusado sempre, também depois de o JNPC virar dados e voltar | ✅ |
+| Cumprimento com o JNPC no ar (levitação, usuário) | guardou e respondeu 2 s depois, já no chão | ✅ |
+| Visual do gesto (usuário) | aprovado | ✅ |
+
+**Para saber:** o JNPC come num instante, então na prática a resposta atrasada só aparece quando ele está fora do chão. A lista de quem o atacou fica na memória: um reinício do servidor a apaga.
+
+**Não testados:** o escudo na mão principal; a chance de 40% e os cooldowns com os valores padrão; dois jogadores cumprimentando o mesmo JNPC ao mesmo tempo (durante um gesto, o segundo cumprimento é ignorado).
+
 ### Fechamento da Fase 6 (concluído em 2026-12-12)
 
 **Testes do grupo A (mundo natural, 2026-12-12).** Passaram:
