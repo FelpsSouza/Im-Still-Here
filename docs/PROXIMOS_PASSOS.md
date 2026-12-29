@@ -110,7 +110,7 @@ Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta
 | Âncora no Nether | ✅ patrulha em volta dela, volta de longe, e o jogador entra perto dela depois da morte do JNPC |
 | Entrar e sair rápido | ✅ itens e XP iguais em cada entrada, sem duplicar |
 | Conexão caindo no meio do login | ✅ depois da correção: o JNPC volta em cerca de 2 s |
-| Corrigir o livro da expedição | 🟡 a primeira correção funcionou; a segunda seguida não chegava ao cliente (corrigido, a retestar) |
+| Corrigir o livro da expedição | ✅ lugar bloqueado ou inexistente vira `expedicao desconhecida`, com aviso, e lugar desbloqueado fica. A segunda correção seguida não chegava ao cliente: corrigido e retestado |
 
 **Defeito achado e corrigido:** o JNPC saía do mundo quando o dono começava a entrar, e a ficha era apagada. Se o jogo caísse no carregamento, não havia mais JNPC até a próxima saída (os itens estavam salvos). Agora a ficha espera o login terminar (`JnpcManager.processInterruptedLogins`).
 
