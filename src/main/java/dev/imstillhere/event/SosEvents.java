@@ -265,11 +265,10 @@ public final class SosEvents {
 		long now = server.overworld().getGameTime();
 		if (level.getDifficulty() == Difficulty.PEACEFUL
 				|| !EventRules.canStart(server, record, EVENT_ID, ImStillHereConfig.EVENTS_SOS_ENABLED.get(), 1, now)
-				|| level.getRandom().nextDouble() >= ImStillHereConfig.EVENTS_SOS_MEET_CHANCE.get()) {
+				|| level.getRandom().nextDouble() >= ImStillHereConfig.EVENTS_SOS_MEET_CHANCE.get() * dayFactor(level)) {
 			return;
 		}
-		// Sem monstro possível ali agora (ex.: de dia a céu aberto), não há emboscada (decisão 12: de dia
-		// os pedidos são mais raros). O encontro segue normal e o pedido não é gasto.
+		// Sem monstro possível ali agora, nem com os pesos da noite, não há emboscada. O encontro segue normal e o pedido não é gasto.
 		if (ambushCandidates(level, jnpc.blockPosition()).isEmpty()) {
 			ImStillHere.LOGGER.info("SOS (meet) for the JNPC of {} skipped: no ambush mob can appear here now", record.name());
 			return;
@@ -438,6 +437,19 @@ public final class SosEvents {
 	// Situação B: o sorteio longe
 	// ---------------------------------------------------------------------------------------------
 
+	/**
+	 * Quanto a chance de emboscada muda pelo horário: de dia, events.sos_day_chance_multiplier (0.5 = metade);
+	 * de noite, 1. Vale nas duas situações e em QUALQUER lugar, também em cavernas (decisão do usuário,
+	 * 2026-12-28): na situação B o ponto do pedido nem existe na hora do sorteio, e uma regra só pelo relógio é
+	 * fácil de prever. O Nether e o Fim usam o relógio do mundo principal, como no resto do mod.
+	 *
+	 * @param level a dimensão do JNPC, ou {@code null} se ela não existe mais (vale 1; o pedido é recusado depois)
+	 * @return o multiplicador da chance
+	 */
+	private static double dayFactor(@Nullable ServerLevel level) {
+		return level == null || FarCombat.isNightClock(level.getDayTime()) ? 1.0 : ImStillHereConfig.EVENTS_SOS_DAY_CHANCE_MULTIPLIER.get();
+	}
+
 	/** Próximo sorteio da situação B de cada JNPC longe (relógio do mundo), só na memória. */
 	private static final java.util.Map<UUID, Long> NEXT_FAR_CHECK = new java.util.HashMap<>();
 
@@ -462,7 +474,8 @@ public final class SosEvents {
 				continue;
 			}
 			NEXT_FAR_CHECK.put(record.uuid(), now + interval);
-			if (server.overworld().getRandom().nextDouble() < ImStillHereConfig.EVENTS_SOS_FAR_CHANCE.get()) {
+			ServerLevel level = record.farPos().map(pos -> server.getLevel(pos.dimension())).orElse(null);
+			if (server.overworld().getRandom().nextDouble() < ImStillHereConfig.EVENTS_SOS_FAR_CHANCE.get() * dayFactor(level)) {
 				String why = startFar(server, record, null, false);
 				if (why != null) {
 					ImStillHere.LOGGER.debug("SOS (far) roll for the JNPC of {} won but no event: {}", record.name(), why);
@@ -800,6 +813,7 @@ public final class SosEvents {
 			// addFreshEntity devolve false se o mundo recusar (ex.: um mod cancelou o spawn no FinalizeSpawnEvent).
 			if (level.addFreshEntity(mob)) {
 				event.mobs.add(mob.getUUID());
+				logAmbushMob(mob);
 			}
 		}
 		event.mobsTotal = event.mobs.size();
@@ -810,6 +824,28 @@ public final class SosEvents {
 		}
 		ImStillHere.LOGGER.info("SOS ambush started around the JNPC of {}: {} mobs ({} difficulty, bonus cap {})", jnpc.getScoreboardName(),
 				event.mobsTotal, difficulty.getSerializedName(), event.bonusCap);
+	}
+
+	/**
+	 * Anota no log como um monstro da emboscada nasceu: vida, nome próprio e equipamento. Serve para ver o que
+	 * os outros mods fizeram com ele (ex.: um elite do Apotheosis vem com nome, mais vida e itens melhores).
+	 *
+	 * <p>ORDEM: chamado DEPOIS de o monstro entrar no mundo, porque o Apotheosis só o transforma em elite no
+	 * EntityJoinLevelEvent (conferido no jar 8.7.0).
+	 *
+	 * @param mob o monstro (já no mundo)
+	 */
+	private static void logAmbushMob(Mob mob) {
+		StringBuilder gear = new StringBuilder();
+		for (EquipmentSlot slot : EquipmentSlot.values()) {
+			ItemStack stack = mob.getItemBySlot(slot);
+			if (!stack.isEmpty()) {
+				gear.append(gear.isEmpty() ? "" : ", ").append(BuiltInRegistries.ITEM.getKey(stack.getItem())).append(stack.isEnchanted() ? "*" : "");
+			}
+		}
+		// "*" = item encantado.
+		ImStillHere.LOGGER.info("SOS ambush mob {}: health {}, name {}, gear [{}]", mob.getType().toShortString(), mob.getMaxHealth(),
+				mob.hasCustomName() ? "\"" + mob.getCustomName().getString() + "\"" : "none", gear);
 	}
 
 	/**

@@ -740,6 +740,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_SOS_REWARD_LEVELS;
 	/** events.sos_success_kill_fraction: jogador do JNPC entrando no meio: fração de monstros mortos que conta como sucesso. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SUCCESS_KILL_FRACTION;
+	/** events.sos_day_chance_multiplier: de dia, as chances das situações A e B são multiplicadas por isto. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_DAY_CHANCE_MULTIPLIER;
 	/** events.sos_celebrate_seconds: quanto dura a comemoração depois de um Pedido de Socorro vencido; 0 = sem ela. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CELEBRATE_SECONDS;
 	/** events.sos_celebrate_wait_seconds: quanto o JNPC espera parado depois da comemoração, antes de seguir. */
@@ -1352,6 +1354,9 @@ public final class ImStillHereConfig {
 		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
 				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
 				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
+		EVENTS_SOS_DAY_CHANCE_MULTIPLIER = register(builder
+				.comment("De dia (relógio do mundo), as chances das situações A e B são multiplicadas por este valor, em qualquer lugar. 0.5 = metade da noite; 1 = igual à noite; 0 = nunca de dia.")
+				.defineInRange("sos_day_chance_multiplier", 0.5, 0.0, 1.0));
 		EVENTS_SOS_CELEBRATE_SECONDS = register(builder
 				.comment("Pedido de Socorro vencido com um ajudante a até 64 blocos: quanto dura a comemoração do JNPC, em segundos (saltos, chifre, foguetes e o agradecimento). 0 = sem comemoração.")
 				.defineInRange("sos_celebrate_seconds", 4.0, 0.0, 30.0));
