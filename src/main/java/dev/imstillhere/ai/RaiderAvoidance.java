@@ -370,8 +370,10 @@ public class RaiderAvoidance {
 		LivingEntity seen = this.lastThreat;
 		double watch = ImStillHereConfig.RAIDS_CHASED_FLEE_DISTANCE.get();
 		if (seen != null && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
-				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen) && this.calmBudgetTicks > 0) {
-			this.calmTicks = Math.max(this.calmTicks, 1);
+				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen)) {
+			// Volta a contar a espera inteira: ela só corre a partir do momento em que o perigo some de vista
+			// (atrás de uma parede, por exemplo). O min com o que resta do teto faz a espera acabar nele.
+			this.calmTicks = Math.max(0, Math.min(ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_AFTER_FLEE_WAIT_SECONDS), this.calmBudgetTicks));
 			this.lastThreatPosition = seen.position();
 		}
 		this.brain.navigator().stop();
