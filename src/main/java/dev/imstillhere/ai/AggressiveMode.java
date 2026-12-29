@@ -51,6 +51,7 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
 import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
@@ -398,14 +399,15 @@ public class AggressiveMode {
 	}
 
 	/**
-	 * Quem entraria na briga junto: para um pillager, os outros em volta; para um neutro, os da mesma espécie.
+	 * Quem entraria na briga junto: para um pillager, os outros em volta; para um neutro ou um piglin, os da mesma espécie
+	 * (o piglin não é um "neutro" para o jogo, mas chama os outros quando apanha).
 	 * Um monstro comum conta sozinho (os outros já atacariam de qualquer jeito).
 	 *
 	 * @param enemy o alvo
 	 * @return o grupo, com o alvo
 	 */
 	private List<LivingEntity> groupOf(LivingEntity enemy) {
-		if (!(enemy instanceof Raider) && !(enemy instanceof NeutralMob)) {
+		if (!(enemy instanceof Raider) && !(enemy instanceof NeutralMob) && !(enemy instanceof AbstractPiglin)) {
 			return List.of(enemy);
 		}
 		return enemy.level().getEntitiesOfClass(LivingEntity.class, enemy.getBoundingBox().inflate(GROUP_RANGE), other -> other.isAlive()

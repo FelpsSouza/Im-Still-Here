@@ -106,6 +106,16 @@ public final class JnpcManager {
 	private static final Map<UUID, Boolean> RECENTLY_REMOVED = new LinkedHashMap<>();
 
 	/**
+	 * Fichas de quem está no meio do login: o JNPC já saiu, mas o jogador ainda não entrou. Se o login não
+	 * terminar (o jogo ou a conexão caiu no carregamento), o JNPC volta com esta ficha. Ver
+	 * {@link #processInterruptedLogins}.
+	 */
+	private static final Map<UUID, JnpcRecord> LOGINS_IN_PROGRESS = new LinkedHashMap<>();
+
+	/** Dos logins acima, os que na última conferência já não tinham conexão (a volta só vem na segunda seguida). */
+	private static final Set<UUID> LOGINS_LOST = new HashSet<>();
+
+	/**
 	 * Duração mínima (milissegundos) de uma viagem para casa, mesmo curtíssima. 1000 = 1 s. Evita que o
 	 * JNPC some e reapareça no mesmo instante.
 	 */
@@ -169,11 +179,12 @@ public final class JnpcManager {
 	/**
 	 * Um pedido de criação de JNPC.
 	 *
-	 * @param leavingPlayer o objeto do jogador real que está saindo (para saber quando ele sumiu da lista)
+	 * @param leavingPlayer o objeto do jogador real que está saindo (para saber quando ele sumiu da lista);
+	 *                      {@code null} = o JNPC volta de um login interrompido
 	 * @param record        a ficha do futuro JNPC
 	 * @param ticksWaited   quantos ticks já esperamos (array de 1 posição para poder mudar dentro do record)
 	 */
-	private record PendingSpawn(ServerPlayer leavingPlayer, JnpcRecord record, int[] ticksWaited) {
+	private record PendingSpawn(@Nullable ServerPlayer leavingPlayer, JnpcRecord record, int[] ticksWaited) {
 	}
 
 	// ------------------------------------------------------------------
@@ -191,6 +202,8 @@ public final class JnpcManager {
 		serverStopping = false;
 		PENDING.clear();
 		RECENTLY_REMOVED.clear();
+		LOGINS_IN_PROGRESS.clear();
+		LOGINS_LOST.clear();
 		TRAVEL_REQUESTS.clear();
 		DEPOSIT_TRIP_MILLIS.clear();
 		EXPEDITION_TRIPS.clear();
@@ -243,6 +256,13 @@ public final class JnpcManager {
 	 */
 	public static void onServerStopping(ServerStoppingEvent event) {
 		serverStopping = true;
+		// Servidor fechando com um login pela metade: a ficha volta para a lista, e o JNPC renasce no próximo início.
+		LOGINS_IN_PROGRESS.forEach((uuid, record) -> {
+			if (event.getServer().getPlayerList().getPlayer(uuid) == null) {
+				JnpcSavedData.get(event.getServer()).put(record);
+			}
+		});
+		LOGINS_IN_PROGRESS.clear();
 		saveLiveJnpcsAsFar(event.getServer());
 		PENDING.clear();
 		TRAVEL_REQUESTS.clear();
@@ -344,6 +364,7 @@ public final class JnpcManager {
 		if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof JnpcPlayer) {
 			return; // O próprio JNPC também "entra" pelo placeNewPlayer; ignorado.
 		}
+		LOGINS_IN_PROGRESS.remove(player.getUUID()); // o login terminou: o JNPC não volta
 		// A árvore que o JNPC cortava (TreeCut, Fase 5) fica para o jogador: a anotação some do .dat.
 		// ORDEM: antes de apagar, o Diário de Expedição (Fase 6) anota a árvore que ficou pela metade.
 		dev.imstillhere.journal.JournalRecorder.onTreeCutLeft(player, player.getData(ModAttachments.TREE_CUT.get()));
@@ -454,6 +475,7 @@ public final class JnpcManager {
 		}
 		// Fase 5, etapa 5: uma vez por segundo, a inatividade dos JNPCs no mundo e a fila.
 		if (!serverStopping && server.getTickCount() % ARRIVAL_CHECK_INTERVAL_TICKS == 0) {
+			processInterruptedLogins(server);
 			processInactivityLeaves(server);
 			processQueue(server);
 			// Seguir: soma o tempo que os jogadores passam juntos (o laço dos companheiros).
@@ -473,7 +495,8 @@ public final class JnpcManager {
 			UUID uuid = pending.record().uuid();
 			ServerPlayer online = playerList.getPlayer(uuid);
 
-			if (online == pending.leavingPlayer()) {
+			// leavingPlayer null = JNPC que volta de um login interrompido: não há ninguém saindo para esperar.
+			if (pending.leavingPlayer() != null && online == pending.leavingPlayer()) {
 				if (++pending.ticksWaited()[0] > MAX_WAIT_TICKS_FOR_LOGOUT) {
 					iterator.remove();
 					ImStillHere.LOGGER.warn("Gave up creating JNPC for {}: player was not removed in time", pending.record().name());
@@ -488,6 +511,7 @@ public final class JnpcManager {
 			}
 			if (isLoggingIn(server, uuid)) {
 				ImStillHere.LOGGER.info("{} is logging in again; skipping JNPC creation", pending.record().name());
+				LOGINS_IN_PROGRESS.put(uuid, pending.record()); // se este login não terminar, o JNPC nasce depois
 				continue;
 			}
 			JnpcSavedData data = JnpcSavedData.get(server);
@@ -506,6 +530,39 @@ public final class JnpcManager {
 				data.remove(uuid);
 			}
 			saveNow(server);
+		}
+	}
+
+	/**
+	 * Confere, uma vez por segundo, os logins que tiraram um JNPC do mundo. Terminou: esquece a ficha. A conexão
+	 * sumiu sem o jogador entrar: o JNPC volta pelo mesmo caminho de um logout. Sem isto, uma queda no
+	 * carregamento deixava o jogador sem JNPC até a próxima saída (teste de 2026-12-29); os itens não se perdiam,
+	 * porque o .dat é gravado quando o JNPC sai.
+	 *
+	 * <p>Só age na segunda conferência seguida sem conexão: na troca de fase do login ela pode não aparecer.
+	 *
+	 * @param server servidor
+	 */
+	private static void processInterruptedLogins(MinecraftServer server) {
+		Iterator<Map.Entry<UUID, JnpcRecord>> iterator = LOGINS_IN_PROGRESS.entrySet().iterator();
+		while (iterator.hasNext()) {
+			Map.Entry<UUID, JnpcRecord> entry = iterator.next();
+			UUID uuid = entry.getKey();
+			boolean entered = server.getPlayerList().getPlayer(uuid) != null;
+			if (!entered && isLoggingIn(server, uuid)) {
+				LOGINS_LOST.remove(uuid);
+				continue;
+			}
+			if (!entered && LOGINS_LOST.add(uuid)) {
+				continue; // primeira conferência sem conexão: espera mais uma
+			}
+			LOGINS_LOST.remove(uuid);
+			iterator.remove();
+			if (!entered) {
+				ImStillHere.LOGGER.info("{} dropped before finishing the login: their JNPC is coming back", entry.getValue().name());
+				RECENTLY_REMOVED.remove(uuid);
+				PENDING.put(uuid, new PendingSpawn(null, entry.getValue(), new int[]{0}));
+			}
 		}
 	}
 
@@ -1419,7 +1476,11 @@ public final class JnpcManager {
 			ImStillHere.LOGGER.info("JNPC of {} saved for server shutdown; it will be restored on next start", jnpc.getScoreboardName());
 			return;
 		}
-		JnpcSavedData.get(server).remove(jnpc.getUUID());
+		Optional<JnpcRecord> removed = JnpcSavedData.get(server).remove(jnpc.getUUID());
+		if (reason.equals(net.minecraft.server.players.PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE)) {
+			// O jogador está entrando: a ficha espera o login terminar (processInterruptedLogins).
+			removed.ifPresent(record -> LOGINS_IN_PROGRESS.put(jnpc.getUUID(), record));
+		}
 		saveNow(server);
 		RECENTLY_REMOVED.put(jnpc.getUUID(), Boolean.TRUE);
 		ImStillHere.LOGGER.info("JNPC of {} removed ({}); its state was saved to the player's data file",
