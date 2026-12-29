@@ -1321,6 +1321,7 @@ public class JnpcCombat {
 		if (!navigator.isMoving() || this.ticks % REPATH_INTERVAL_TICKS == 0) {
 			Vec3 away = horizontalDirection(threat.position(), player.position());
 			navigator.moveTo(BlockPos.containing(player.position().add(away.scale(RETREAT_BEHIND_DISTANCE))), 1, true);
+			this.brain.raiders().sprintJumpFrom(threat); // vida crítica: recua correndo e pulando
 		}
 	}
 
@@ -1337,6 +1338,7 @@ public class JnpcCombat {
 		}
 		Vec3 away = horizontalDirection(threat.position(), jnpc.position());
 		navigator.moveTo(BlockPos.containing(jnpc.position().add(away.scale(FLEE_STEP))), 2, true);
+		this.brain.raiders().sprintJumpFrom(threat); // de um jogador, ou com vida crítica: correndo e pulando
 	}
 
 	/**

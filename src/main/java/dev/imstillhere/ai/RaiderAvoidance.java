@@ -663,12 +663,17 @@ public class RaiderAvoidance {
 	}
 
 	/**
-	 * Liga o "correr + pular" no caminho atual, se o perigo pede. Chamar logo depois de começar um caminho.
+	 * Liga o "correr + pular" no caminho atual, para ganhar o máximo de velocidade, quando (pedido do usuário,
+	 * 2026-12-29) o perigo é um jogador, a vida está crítica (raids.sprint_jump_hearts) ou o mob é dos que
+	 * alcançam quem só corre (tag jnpc_sprint_jump_from). Chamar logo depois de começar um caminho: cada
+	 * caminho novo desliga o pulo. Usado também pelo recuo do JnpcCombat.
 	 *
 	 * @param danger o perigo
 	 */
-	private void sprintJumpFrom(LivingEntity danger) {
-		if (danger.getType().is(SPRINT_JUMP_FROM)) {
+	void sprintJumpFrom(LivingEntity danger) {
+		// 2 pontos de vida = 1 coração.
+		boolean critical = this.brain.jnpc().getHealth() <= ImStillHereConfig.RAIDS_SPRINT_JUMP_HEARTS.get() * 2.0;
+		if (critical || danger instanceof Player || danger.getType().is(SPRINT_JUMP_FROM)) {
 			this.brain.navigator().enableSprintJump();
 		}
 	}

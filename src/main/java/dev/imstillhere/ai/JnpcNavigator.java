@@ -79,6 +79,12 @@ public class JnpcNavigator {
 	/** Quanto o JNPC precisa andar (em blocos) a cada STUCK_TICKS para não estar "preso". */
 	private static final double STUCK_MIN_PROGRESS = 0.5;
 
+	/** Quantos blocos à frente conferir antes de um pulo com corrida (ele avança uns 4 blocos no ar). */
+	private static final int HOP_LANDING_BLOCKS = 4;
+
+	/** Até quantos blocos abaixo o chão ainda serve para o pouso de um pulo (3 = queda sem dano). */
+	private static final int HOP_MAX_DROP = 3;
+
 	/** O JNPC conduzido por este navegador. */
 	private final JnpcPlayer jnpc;
 
@@ -93,8 +99,8 @@ public class JnpcNavigator {
 
 	/**
 	 * Se deve pular sem parar enquanto corre (o "correr + pular" dos jogadores, que ganha velocidade:
-	 * o pulo com sprint dá um impulso para a frente). Ligado só pela fuga de mobs da tag
-	 * {@code jnpc_sprint_jump_from} (RaiderAvoidance); cada {@link #moveTo} novo desliga.
+	 * o pulo com sprint dá um impulso para a frente). Ligado pela fuga e pelo recuo
+	 * ({@code RaiderAvoidance.sprintJumpFrom}); cada {@link #moveTo} novo desliga.
 	 */
 	private boolean sprintJump;
 
@@ -269,8 +275,44 @@ public class JnpcNavigator {
 		// Correr + pular: no chão e correndo, pula de novo. Não pula no último nó (chegando ao destino),
 		// para não passar do ponto.
 		boolean hop = this.sprintJump && this.sprinting && this.jnpc.onGround()
-				&& this.path.getNextNodeIndex() < this.path.getNodeCount() - 1;
+				&& this.path.getNextNodeIndex() < this.path.getNodeCount() - 1 && this.canHopTowards(dx, dz);
 		this.jnpc.setJumping(climb || blocked || hop || this.jnpc.isInLiquid());
+	}
+
+	/**
+	 * Diz se dá para pular correndo nesta direção sem cair num buraco, num barranco ou na lava: olha o chão
+	 * dos próximos HOP_LANDING_BLOCKS blocos em linha reta. No ar o JNPC quase não consegue mudar de direção,
+	 * por isso a conferência vem antes do pulo. Sem chão, ele só corre pelo caminho (que faz a curva).
+	 *
+	 * @param dx direção em X
+	 * @param dz direção em Z
+	 * @return {@code true} se há chão até onde o pulo alcança, ou uma parede antes disso
+	 */
+	private boolean canHopTowards(double dx, double dz) {
+		double length = Math.sqrt(dx * dx + dz * dz);
+		if (length < 1.0E-4) {
+			return false;
+		}
+		net.minecraft.world.level.Level level = this.jnpc.level();
+		for (int step = 1; step <= HOP_LANDING_BLOCKS; step++) {
+			BlockPos feet = BlockPos.containing(this.jnpc.getX() + dx / length * step, this.jnpc.getY() + 0.01,
+					this.jnpc.getZ() + dz / length * step);
+			if (!level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+				return true; // parede: ela segura o pulo antes do que vier depois
+			}
+			boolean ground = false;
+			for (int down = 0; down <= HOP_MAX_DROP + 1 && !ground; down++) {
+				BlockPos pos = feet.below(down);
+				if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) {
+					return false;
+				}
+				ground = !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() || !level.getFluidState(pos).isEmpty();
+			}
+			if (!ground) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

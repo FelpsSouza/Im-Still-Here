@@ -451,6 +451,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue RAIDS_EDGE_DROP_BLOCKS;
 	/** raids.edge_threat_distance: a que distância (blocos) o perigo precisa estar para a beira contar. */
 	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
+	/** raids.sprint_jump_hearts (2026-12-29): com esta vida ou menos (corações), o JNPC foge correndo e pulando. */
+	public static final ModConfigSpec.DoubleValue RAIDS_SPRINT_JUMP_HEARTS;
 	/** raids.cornered_detour_seconds (2026-12-29): por quanto tempo tentar outras direções antes de se considerar encurralado. */
 	public static final ModConfigSpec.DoubleValue RAIDS_CORNERED_DETOUR_SECONDS;
 	/** combat.self_defense_range (Fase 5, etapa 7): Autodefesa: o JNPC revida um mob que o atacou só até esta distância (blocos). */
@@ -907,6 +909,9 @@ public final class ImStillHereConfig {
 		RAIDS_CORNERED_AFTER_SECONDS = register(builder
 				.comment("Segundos seguidos com um pillager perto, fugindo, para o JNPC se considerar encurralado e se defender.")
 				.defineInRange("cornered_after_seconds", 2.0, 0.0, 30.0));
+		RAIDS_SPRINT_JUMP_HEARTS = register(builder
+				.comment("Com esta vida ou menos (em corações), o JNPC foge e recua correndo e pulando, para ganhar velocidade. Fugindo de um jogador ele sempre corre pulando. 0 = só fugindo de jogadores (e dos mobs da tag jnpc_sprint_jump_from).")
+				.defineInRange("sprint_jump_hearts", 3.0, 0.0, 100.0));
 		RAIDS_CORNERED_DETOUR_SECONDS = register(builder
 				.comment("Passado o cornered_after_seconds com o perigo ainda perto, o JNPC tenta fugir em outras direções por mais estes segundos antes de se considerar encurralado. Sem nenhuma saída, ele não espera este tempo. 0 = não tenta.")
 				.defineInRange("cornered_detour_seconds", 4.0, 0.0, 60.0));
