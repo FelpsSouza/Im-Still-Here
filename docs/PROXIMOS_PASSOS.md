@@ -34,10 +34,24 @@ Primeiro bloco da revisão antes da Fase 7 (os outros: decisões do Claude a con
 | Jogador real bate e persegue (com o usuário) | ✅ pelo log: tentou outras direções 4 vezes, não parou encurralado. Na repetição, 3 paradas "sem saída"; o usuário viu o JNPC sempre procurar um caminho |
 | Empurrão de um golpe real (com o usuário) | ✅ confirmado |
 
-**Em aberto (perguntar ao usuário):**
+**Cenários de luta ou fuga (adiados para atualizações futuras; decisão do usuário, 2026-12-29).** As soluções são propostas do Claude, ainda não aprovadas uma a uma:
 
-- Numa beira sem saída, o perigo conta a até 16 blocos: num canto, o JNPC se declarou encurralado com o jogador a 13. Opção: esperar e observar enquanto o perigo não chega perto, menos com atiradores.
-- Contra monstros comuns, o JNPC não calcula a chance de vencer: luta até 30% da vida. Opção: usar a conta, somando o dano do grupo.
+| # | Cenário | Hoje | Solução proposta |
+|---|---|---|---|
+| 1 | Um monstro comum, JNPC bem equipado | Luta | Manter |
+| 2 | Três ou mais monstros juntos | Luta até 30% da vida | Somar o dano do grupo; fugir abaixo de 55% |
+| 3 | Dois jogadores atacando | Avalia um por vez | Somar os dois |
+| 4 | Jogador bate de mão vazia e depois pega a espada | Só refaz a conta no golpe seguinte (visto no teste: 84% e depois 0%) | Usar a melhor arma que ele mostrou nos últimos 30 s, sem olhar o inventário |
+| 5 | Jogador atira de arco | A conta trata o arco como arma fraca de perto | Calcular o dano da flecha |
+| 6 | O jogador que o persegue fica com pouca vida | Continua fugindo | Refazer a conta a cada segundo; virar para lutar com 65% ou mais |
+| 7 | JNPC com menos de 30% da vida, inimigo quase morto | Recua | Dar o último golpe, se um só bastar |
+| 8 | Inimigo mais rápido | Foge e apanha pelas costas | Se fugir não abre distância, lutar com o escudo enquanto tem vida |
+| 9 | Esqueleto de longe, JNPC sem arco | Vai até ele | Perdendo, fugir para trás de uma parede |
+| 10 | A fuga leva a outros monstros | Só considera o perigo atual | Recusar caminhos perto de outros inimigos |
+| 11 | Sem saída numa beira, perigo a mais de 6 blocos | Já se defende (visto a 13 blocos) | Esperar e observar; contra atiradores, agir logo |
+| 12 | Seguindo alguém, e um grupo ataca | Defende até 30% da vida | Manter |
+
+Regra geral proposta: trocar a fuga por luta só com 65% ou mais e largar a luta só abaixo de 45%, para não ficar indeciso.
 
 ## Port para a 1.21.1: concluído (2026-12-13, branch `neoforge-1.21.1`)
 
