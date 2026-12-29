@@ -453,8 +453,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
 	/** raids.edge_jump_min_hearts (2026-12-29): vida mínima (corações) que precisa sobrar para o JNPC pular de uma beira alta. */
 	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_JUMP_MIN_HEARTS;
-	/** raids.sprint_jump_hearts (2026-12-29): com esta vida ou menos (corações), o JNPC foge correndo e pulando. */
-	public static final ModConfigSpec.DoubleValue RAIDS_SPRINT_JUMP_HEARTS;
+	/** raids.sprint_jump_health (2026-12-29): com esta vida ou menos (% da máxima), o JNPC foge correndo e pulando. */
+	public static final ModConfigSpec.IntValue RAIDS_SPRINT_JUMP_HEALTH;
 	/** raids.cornered_detour_seconds (2026-12-29): por quanto tempo tentar outras direções antes de se considerar encurralado. */
 	public static final ModConfigSpec.DoubleValue RAIDS_CORNERED_DETOUR_SECONDS;
 	/** combat.self_defense_range (Fase 5, etapa 7): Autodefesa: o JNPC revida um mob que o atacou só até esta distância (blocos). */
@@ -914,9 +914,9 @@ public final class ImStillHereConfig {
 		RAIDS_EDGE_JUMP_MIN_HEARTS = register(builder
 				.comment("Encurralado numa beira alta, sem outra saída e com poucas chances de vencer (abaixo de combat.player_min_win_chance), o JNPC pula se o dano da queda deixar pelo menos esta vida (em corações) e o chão embaixo for seguro. Um valor maior que a vida dele desliga o pulo.")
 				.defineInRange("edge_jump_min_hearts", 1.5, 0.5, 1024.0));
-		RAIDS_SPRINT_JUMP_HEARTS = register(builder
-				.comment("Com esta vida ou menos (em corações), o JNPC foge e recua correndo e pulando, para ganhar velocidade. Fugindo de um jogador ele sempre corre pulando. 0 = só fugindo de jogadores (e dos mobs da tag jnpc_sprint_jump_from).")
-				.defineInRange("sprint_jump_hearts", 3.0, 0.0, 100.0));
+		RAIDS_SPRINT_JUMP_HEALTH = register(builder
+				.comment("Com esta vida ou menos (% da vida máxima), o JNPC foge e recua correndo e pulando, para ganhar velocidade; acima disso, só corre. Vale para qualquer perigo, jogadores inclusive. Dos mobs da tag jnpc_sprint_jump_from ele sempre foge pulando. 0 = só desses mobs.")
+				.defineInRange("sprint_jump_health", 60, 0, 100));
 		RAIDS_CORNERED_DETOUR_SECONDS = register(builder
 				.comment("Passado o cornered_after_seconds com o perigo ainda perto, o JNPC tenta fugir em outras direções por mais estes segundos antes de se considerar encurralado. Sem nenhuma saída, ele não espera este tempo. 0 = não tenta.")
 				.defineInRange("cornered_detour_seconds", 4.0, 0.0, 60.0));

@@ -12,7 +12,7 @@ Primeiro bloco da revisão antes da Fase 7 (os outros: decisões do Claude a con
 
 - **Espera depois da fuga:** só corre depois que o perigo some de vista, com o teto de 60 s. De um jogador, espera longe até o medo passar (30 s).
 - **Encurralado:** só sem saída em volta, ou depois de tentar outras direções por 4 s. Vale para qualquer perigo. Antes, passar ao lado de uma beira bastava.
-- **Correr pulando:** fugindo de jogadores e com 3 corações ou menos.
+- **Correr pulando:** com 60% da vida ou menos, de qualquer perigo; acima disso, só corre (mudado depois do teste com o usuário; a primeira versão pulava sempre de jogadores e com 3 corações ou menos).
 - **Pular da beira:** sem saída e perdendo a luta, se sobrar pelo menos 1 coração e meio e o chão embaixo for seguro.
 - **Empurrão:** o JNPC é empurrado pelos golpes de jogadores.
 - **Portal:** pode atravessar, mas não fica parado dentro de um por acidente.
@@ -27,11 +27,12 @@ Primeiro bloco da revisão antes da Fase 7 (os outros: decisões do Claude a con
 | Lava embaixo | ✅ não pulou, defendeu-se |
 | Água funda, queda de 22 | ✅ pulou, sem dano |
 | Vindicator, vida cheia e crítica | ✅ ~5,5 e ~7 blocos por segundo (pulando) |
+| Correr pulando só com 60% da vida ou menos | ✅ 100% e 83%: só correu; 25%: correu pulando |
 | Perigo colado | ✅ outra direção aos 2 s, defesa aos 6 s (com `cornered_distance` em 16 só no teste) |
 | Parado no portal, 4 vezes | ✅ saiu em ~2 s |
 | Seguir pelo portal do Nether (com o usuário) | ✅ atravessou atrás da Alice |
-| Jogador real bate e persegue (com o usuário) | ✅ pelo log: tentou outras direções 4 vezes, não parou encurralado. Falta a opinião visual |
-| Empurrão de um golpe real (com o usuário) | 🟡 falta a confirmação visual |
+| Jogador real bate e persegue (com o usuário) | ✅ pelo log: tentou outras direções 4 vezes, não parou encurralado. Na repetição, 3 paradas "sem saída"; o usuário viu o JNPC sempre procurar um caminho |
+| Empurrão de um golpe real (com o usuário) | ✅ confirmado |
 
 **Em aberto (perguntar ao usuário):**
 
