@@ -18,6 +18,8 @@
  *     greeting_reply_window_seconds (2 s). O JNPC que ele está olhando (o mais alinhado com o olhar, a até 8
  *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. Os freios são
  *     A BANDEIRA (abaixo) e ter atacado este JNPC na sessão (decisão do usuário, 2026-12-29).
+ *     RESPOSTA ATRASADA: comendo ou fora do chão, o JNPC guarda o cumprimento e responde quando terminar, em
+ *     até greeting_reply_wait_seconds (10 s), se o jogador ainda estiver perto e à vista (answerPending).
  *
  * A BANDEIRA (pedido do usuário no teste, 2026-12-12: "senão vira spam e atrapalha o JNPC"): cada JNPC tem,
  * por jogador, uma "bandeira de cumprimento". Quando ele entra no mundo, todas estão ABAIXADAS: ele pode
@@ -67,6 +69,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,6 +101,12 @@ public final class Greeting {
 	 * visão inteiro da tela é bem maior (70° ou mais); 60° quer dizer "olhando mais ou menos para o JNPC".
 	 */
 	private static final double VIEW_CONE_COS = Math.cos(Math.toRadians(30.0));
+
+	/** Motivo de ocupado: comendo ou dormindo (ver {@link #canWaitFor}). */
+	private static final String BUSY_EATING = "eating or sleeping";
+
+	/** Motivo de ocupado: no ar, ou em cima da torre, da escada caracol ou da ponte (ver {@link #canWaitFor}). */
+	private static final String BUSY_OFF_GROUND = "not on the ground";
 
 	/** Começo da chave do cooldown por jogador na ficha de eventos do JNPC (ver {@link #pairKey}). */
 	private static final String PAIR_KEY_PREFIX = EVENT_ID + "@";
@@ -149,6 +159,13 @@ public final class Greeting {
 
 		/** Quando o JNPC pode encarar cada jogador agachado de novo (relógio do mundo). */
 		private final Map<UUID, Long> stareReadyAt = new HashMap<>();
+
+		/**
+		 * Os cumprimentos guardados: quem cumprimentou o JNPC ocupado e até que tick do servidor ele ainda
+		 * pode responder. LinkedHashMap guarda a ordem de chegada: o primeiro que cumprimentou é respondido
+		 * primeiro.
+		 */
+		private final Map<UUID, Long> pendingReplies = new LinkedHashMap<>();
 	}
 
 	/**
@@ -186,6 +203,7 @@ public final class Greeting {
 	public static void tick(MinecraftServer server) {
 		long tick = server.getTickCount();
 		trackCrouches(server, tick);
+		answerPending(server, tick);
 		if (tick % CHECK_INTERVAL_TICKS != 0) {
 			return;
 		}
@@ -399,9 +417,82 @@ public final class Greeting {
 		}
 		String busy = busyReason(server, best, brain);
 		if (busy != null) {
-			result(best, "reply skipped (" + busy + ")");
+			long wait = Math.round(ImStillHereConfig.EVENTS_GREETING_REPLY_WAIT_SECONDS.get() * 20.0);
+			if (wait > 0L && canWaitFor(busy)) {
+				// Guarda sem levantar a bandeira: ela só levanta quando a resposta acontece.
+				brain.greetingMemory().pendingReplies.put(player.getUUID(), server.getTickCount() + wait);
+				result(best, "reply to " + player.getScoreboardName() + " waiting (" + busy + ")");
+			} else {
+				result(best, "reply skipped (" + busy + ")");
+			}
 			return;
 		}
+		reply(server, best, brain, player);
+	}
+
+	/**
+	 * Diz se o motivo de o JNPC estar ocupado é curto e inofensivo: comendo ou fora do chão. Nos outros
+	 * (luta, perigo, vida baixa, comemoração, saindo para longe) o cumprimento é ignorado.
+	 *
+	 * @param busy o motivo devolvido por {@link #busyReason}
+	 * @return {@code true} se o cumprimento pode ser guardado
+	 */
+	private static boolean canWaitFor(String busy) {
+		return busy.equals(BUSY_EATING) || busy.equals(BUSY_OFF_GROUND);
+	}
+
+	/**
+	 * Responde aos cumprimentos guardados de cada JNPC que ficou livre (chamado a cada tick; quase sempre a
+	 * lista está vazia e nada acontece). Um pedido é descartado quando: o tempo acabou, o jogador saiu do
+	 * servidor, a bandeira levantou, o jogador atacou o JNPC, ou começou algo que não pode esperar (uma luta).
+	 * Longe demais ou sem ser visto, o pedido continua guardado até o tempo acabar.
+	 *
+	 * @param server o servidor
+	 * @param tick   o contador de ticks do servidor
+	 */
+	private static void answerPending(MinecraftServer server, long tick) {
+		double limit = ImStillHereConfig.EVENTS_GREETING_DISTANCE.get();
+		for (ServerPlayer other : List.copyOf(server.getPlayerList().getPlayers())) {
+			if (!(other instanceof JnpcPlayer jnpc) || jnpc.brain() == null || jnpc.brain().greetingMemory().pendingReplies.isEmpty()) {
+				continue;
+			}
+			JnpcBrain brain = jnpc.brain();
+			Memory memory = brain.greetingMemory();
+			String busy = busyReason(server, jnpc, brain);
+			if (!jnpc.isAlive() || !ImStillHereConfig.EVENTS_GREETING_ENABLED.get() || (busy != null && !canWaitFor(busy))) {
+				memory.pendingReplies.clear();
+				result(jnpc, "waiting reply dropped (" + (busy == null ? "off" : busy) + ")");
+				continue;
+			}
+			// Iterator: o jeito seguro de tirar itens de uma lista enquanto se anda por ela.
+			Iterator<Map.Entry<UUID, Long>> pending = memory.pendingReplies.entrySet().iterator();
+			while (pending.hasNext()) {
+				Map.Entry<UUID, Long> entry = pending.next();
+				ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+				if (player == null || tick > entry.getValue() || memory.greeted.contains(entry.getKey()) || isHostile(jnpc, entry.getKey())) {
+					pending.remove();
+					result(jnpc, "waiting reply dropped (too late, already greeted, gone or attacked this jnpc)");
+					continue;
+				}
+				if (busy == null && (!brain.isGreeting() || brain.isStaring()) && !player.isSpectator() && player.level() == jnpc.level()
+						&& player.distanceToSqr(jnpc) <= limit * limit && jnpc.hasLineOfSight(player)) {
+					pending.remove();
+					reply(server, jnpc, brain, player);
+					break; // um gesto de cada vez: o próximo espera este acabar
+				}
+			}
+		}
+	}
+
+	/**
+	 * Começa a resposta ao cumprimento de um jogador: levanta a bandeira, marca os cooldowns e faz o gesto.
+	 *
+	 * @param server o servidor
+	 * @param best   o JNPC que responde
+	 * @param brain  o cérebro dele
+	 * @param player o jogador que cumprimentou
+	 */
+	private static void reply(MinecraftServer server, JnpcPlayer best, JnpcBrain brain, ServerPlayer player) {
 		Optional<JnpcRecord> record = JnpcSavedData.get(server).get(best.getUUID());
 		if (record.isEmpty()) {
 			return;
@@ -573,10 +664,10 @@ public final class Greeting {
 			return "leaving for far";
 		}
 		if (jnpc.isUsingItem() || jnpc.isSleeping()) {
-			return "eating or sleeping";
+			return BUSY_EATING;
 		}
 		if (!jnpc.onGround() || brain.pillar().isActive() || brain.spiral().isActive() || brain.bridge().isActive()) {
-			return "not on the ground";
+			return BUSY_OFF_GROUND;
 		}
 		return null;
 	}

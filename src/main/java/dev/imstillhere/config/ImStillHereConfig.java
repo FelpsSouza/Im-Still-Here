@@ -688,6 +688,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_GREETING_REPLY_CROUCHES;
 	/** events.greeting_reply_window_seconds: tempo (segundos) para o jogador fazer esses agachos. */
 	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_REPLY_WINDOW_SECONDS;
+	/** events.greeting_reply_wait_seconds: por quanto tempo (segundos) o JNPC ocupado guarda o cumprimento. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_REPLY_WAIT_SECONDS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -1556,6 +1558,9 @@ public final class ImStillHereConfig {
 		EVENTS_GREETING_REPLY_WINDOW_SECONDS = register(builder
 				.comment("Saudação: em quantos segundos os agachos do jogador precisam acontecer para contar como cumprimento.")
 				.defineInRange("greeting_reply_window_seconds", 2.0, 0.5, 10.0));
+		EVENTS_GREETING_REPLY_WAIT_SECONDS = register(builder
+				.comment("Saudação: se o JNPC está comendo ou fora do chão quando o jogador o cumprimenta, por quantos segundos ele guarda o cumprimento para responder quando terminar (0 = não guarda).")
+				.defineInRange("greeting_reply_wait_seconds", 10.0, 0.0, 60.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/im_still_here/radar/radar.json.").push("radar");
