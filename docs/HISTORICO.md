@@ -798,6 +798,18 @@ Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port 
 **Solução:** o comando muda junto a chave das permissões.
 **Lição:** uma ferramenta de teste que mexe numa chave precisa mexer em tudo que usa essa chave. Senão o teste mostra um defeito que o jogo não tem, ou esconde um que tem.
 
+### O login que cancelava a emboscada (pendências do evento 1, 2026-12-28)
+**Problema:** o jogador do JNPC entrou no meio da emboscada e o pedido acabou como "cancelado, o JNPC saiu", sem olhar quantos monstros tinham morrido. Com quase todos mortos, o ajudante perderia a recompensa.
+**Causa:** no login, o JNPC sai do mundo antes de o jogador real entrar, com até cerca de 1 s entre as duas coisas. A checagem do pedido roda 1 vez por segundo: quando caía nesse intervalo, não achava o JNPC e cancelava. A regra dos 50% fica no evento de login, que chegava tarde.
+**Solução:** com um login desse jogador em andamento (`JnpcManager.isLoggingIn`), a checagem espera, e o evento de login decide.
+**Lição:** a troca do JNPC pelo jogador não é instantânea. Todo código que roda por tempo e procura o JNPC precisa saber distinguir "sumiu" de "está sendo trocado". E um erro que depende do instante pode passar em vários testes antes de aparecer.
+
+### O dano que a absorção escondia (pendências do evento 1, 2026-12-28)
+**Problema:** com corações de absorção (maçã dourada, poção), o JNPC apanhava e o bônus do Pedido de Socorro continuava quase cheio.
+**Causa:** o evento de dano do NeoForge informa o dano que chegou à vida, já sem a parte que a absorção segurou.
+**Solução:** o mod soma também a parte absorvida (`getReduction(ABSORPTION)`). No teste, 12,8 de dano contado com 12 pontos de absorção: bônus de 5,4%, em vez de uns 14%.
+**Lição:** "dano" tem vários números no caminho do golpe. Antes de usar um, veja em que ponto da conta ele é medido.
+
 ---
 
 ## Lições gerais

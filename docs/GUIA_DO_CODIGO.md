@@ -197,7 +197,9 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `ai/TreeReplantBehavior.java` | Depois de cortar uma árvore na patrulha: quebra as folhas soltas que alcança (enxada ou mão; pela torre se estiverem altas) para ganhar mudas e replanta com a muda da espécie de folha mais quebrada no lugar do tronco. Sem muda, não replanta; árvore 2x2 com menos de 4 mudas vira uma reserva (`PendingReplant`). Depois volta à patrulha. |
 | `ai/ReturnHomeBehavior.java` | Volta para casa: a pé se a base está perto; senão some longe dos jogadores e pede a viagem ao gerente. No fim de uma viagem encontrada no caminho (Fase 4), vai a pé até a base enquanto alguém o vê. |
 | `ai/GreetBehavior.java` | **O gesto da Saudação** (evento 10): ~3 s parado olhando para o jogador, de 2 a 6 agachos sorteados, 2 acenos, o escudo (qualquer item com `BLOCKS_ATTACKS`, em qualquer mão) levantando e abaixando em momentos sorteados e a fala no fim; no modo "encarar", só olha por 5 s. **Não é um JnpcBehavior:** roda por cima do comportamento atual, como o combate (`JnpcBrain.tick`), para o JNPC voltar à mesma tarefa de onde parou. Uma luta interrompe (`cancel`: levanta e abaixa o escudo, sem fala) |
-| `ai/CelebrateBehavior.java` | **A comemoração do Retorno triunfal** (evento 9): ~4 s parado olhando para quem viu, 3 saltos agachando no ar, chifre, até 6 foguetes em sequência rápida e a fala; os aldeões da tag `jnpc_celebrating_villagers` a até 16 blocos saltam, fazem o som e as partículas de comemoração e podem soltar um foguete cosmético (como na raid vencida). No fim devolve o comportamento escolhido na chegada (`JnpcBrain.endCelebration`) |
+| `ai/CelebrateBehavior.java` | **A comemoração do Retorno triunfal** (evento 9): ~4 s parado olhando para quem viu, 3 saltos agachando no ar, chifre, até 6 foguetes em sequência (gestos do `CelebrationMoves`) e a fala; os aldeões da tag `jnpc_celebrating_villagers` a até 16 blocos saltam, fazem o som e as partículas de comemoração e podem soltar um foguete cosmético (como na raid vencida). No fim devolve o comportamento escolhido na chegada (`JnpcBrain.endCelebration`) |
+| `ai/CelebrationMoves.java` | **Os gestos das comemorações** (eventos 1 e 9): saltos agachando, chifre e foguetes com o intervalo de `events.rocket_interval_seconds`. Usado pelo `CelebrateBehavior` e pelo `SosCelebration` |
+| `ai/SosCelebration.java` | **A comemoração do Pedido de Socorro vencido** (evento 1): 4 s de festa, o agradecimento e 3 s parado. Roda por cima da tarefa, como o `GreetBehavior`; enquanto dura, o `JnpcManager` segura a viagem. Uma luta no meio a pausa por até 10 s |
 | `ai/ExpeditionBehavior.java` | A linha "expedição": escolhe o lugar (o mais perto da base, ou o sorteado das terras desconhecidas), pede a viagem ao gerente, volta para casa quando o trabalho acaba e encerra a expedição na chegada (com o depósito da bolsa). |
 | `ai/FarCatchUp.java` | A colheita e as árvores que a patrulha teria feito longe, aplicadas **de verdade** quando o JNPC volta ao mundo, em ritmo acelerado e sem o JNPC andar: plantas a `far.blocks_per_tick` por tick, árvores de `far.trees_per_tick` em `far.trees_per_tick` (cada bloco vai para a bolsa como se o jogador o quebrasse), e árvores com mais de `far.big_tree_blocks` blocos somem aos poucos (`far.big_tree_blocks_per_tick`), contra lag. |
 | `ai/HomePoint.java` | A base: ponto de respawn (cama, âncora) ou spawn do mundo. |
@@ -607,11 +609,14 @@ SosEvents.tick (1 vez por segundo, pelo JnpcManager)
         → startAmbush: monstros do perigo do lugar (tag jnpc_ambush_mobs), fase ACTIVE
   ↓ a luta (JnpcCombat.tickAmbush: o JNPC luta até o fim; JnpcManager segura a viagem)
 fins:
-  ├─ todos os monstros mortos → succeed: bônus (teto × (1 − vida perdida ÷ vida máxima)),
-  │     recompensa e cooldown de 360 min de cada ajudante, agradecimento
+  ├─ todos os monstros mortos → succeed: bônus (teto × (1 − dano somado ÷ vida máxima)),
+  │     recompensa e cooldown de 360 min de cada ajudante
+  │     → SosCelebration (ajudante a até 64 blocos): festa, agradecimento, espera; senão só agradece
   ├─ ninguém perto (goFar) → onJnpcLeaving: abandono, monstros pela conta, "salvo por dados"
   ├─ JNPC morre → onJnpcDeath (JnpcManager.processDeaths): sem recompensa
   └─ jogador do JNPC entra → metade ou mais morta = sucesso; menos = cancelado
+        ARMADILHA: o JNPC sai do mundo até ~1 s antes do PlayerLoggedInEvent; tickActive espera
+        enquanto JnpcManager.isLoggingIn, senão cancelaria antes de a regra ser olhada
 depois (B): ao sair do mundo, o JNPC volta a ser dados no lugar de antes (EventSavedData "returning")
 ```
 
@@ -875,6 +880,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Ferramenta das folhas não pedidas (hoje: enxada sem Toque Suave, senão a mão) | `BlockBreaker.isFoliageTool` |
 | Tempo só patrulhando com a bolsa cheia sem baú (padrão 15 min) | config `patrol.full_bag_patrol_time` |
 | Pedido de Socorro: chances, distâncias, quantidade de monstros, bônus, cooldowns, ritmo dos avisos, XP da recompensa | config, área `events` (`/ish events <chave> [valor]`; lista no `PROXIMOS_PASSOS.md`, evento 1) |
+| Comemoração do socorro, foguetes e chance de dia | config, área `events`: `sos_celebrate_seconds`, `sos_celebrate_wait_seconds`, `sos_celebrate_min_rockets`, `sos_celebrate_max_rockets`, `rocket_interval_seconds` (também no Retorno triunfal), `sos_day_chance_multiplier` |
 | Monstros da emboscada e capacetes de dia | datapack: tags `entity_type/jnpc_ambush_mobs.json` e `item/jnpc_ambush_helmets.json` |
 | Recompensa do ajudante | datapack: loot table `loot_table/events/sos_reward.json` |
 | Acampamento: chance por noite, cooldown, ligar/desligar | config `events.camp_chance` (0.2), `events.camp_cooldown_hours` (6), `events.camp_enabled` |

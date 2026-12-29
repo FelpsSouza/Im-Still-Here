@@ -150,6 +150,20 @@ Casos a testar (lista original): A com e sem emboscada; B com chifre, só com fo
 
 **Plano (um commit por etapa; confirmado em 2026-12-28):** 1. registro das decisões; 2. absorção no bônus e o dano no log; 3. intervalo e registro dos foguetes; 4. comemoração do socorro; 5. emboscada mais rara de dia e o log de cada monstro; 6. testes e fechamento.
 
+**Fechamento (2026-12-28): ✅ as 6 etapas feitas.** Testes no `world_1211`, com os mods do ATM 10, o usuário jogando a Alice e o Bob como JNPC:
+
+| Luta | O que se viu | Resultado |
+|---|---|---|
+| 1. Encontro (situação A) | 12 pontos de absorção, 12,8 de dano contado, bônus de 5,4% (teto de 15%); chifre, 1 foguete, agradecimento, 140 ticks (4 s + 3 s) e volta à patrulha | ✅ |
+| 2. Longe (situação B) | 13,6 de dano contado com a vida se recuperando no meio, bônus de 4,8%; 3 foguetes; voltou aos dados no lugar de antes depois da comemoração | ✅ |
+| 3. Login do jogador do JNPC, 1ª vez | Cancelado como `jnpc_left`: **erro achado e corrigido** (ver o `HISTORICO.md`) | corrigido |
+| 3. Login, com a correção | 3 de 6 monstros mortos (50%): sucesso, os 3 que sobraram sumiram | ✅ |
+| 4. Login com menos da metade | 1 de 6 mortos: cancelado (`owner_login`), sem recompensa, os 5 que sobraram sumiram | ✅ |
+
+- **Monstros:** 30 nascidos nas 5 emboscadas, nenhum elite do Apotheosis. Um zumbi veio com picareta de netherite e matou a Alice de armadura de diamante. **A confirmar com o usuário:** deixar os monstros da emboscada com o equipamento que os mods derem (recomendação: sim).
+- **A confirmar com o usuário:** o visual e os tempos da comemoração.
+- **Não testados no jogo:** a chance menor de dia (`events.sos_day_chance_multiplier`; o pedido foi forçado por comando); a comemoração interrompida por um monstro; o JNPC sem chifre nem foguetes; a poção de cura do ajudante com a vida do JNPC medida no log (a regra foi vista com a regeneração, luta 2).
+
 ### Evento 2: Diário de Expedição (2026-12-09)
 
 - Livro com o relato da sessão, entregue ao jogador quando ele entra. **Só o JNPC escreve nele**; o jogador só lê (pedido do usuário: "como o livro e pena, mas que só o JNPC possa editar").
