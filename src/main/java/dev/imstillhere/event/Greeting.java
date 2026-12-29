@@ -16,8 +16,8 @@
  *     Não gasta cooldown, limite nem vai ao Diário; no máximo 1 a cada greeting_stare_cooldown_minutes.
  *  3. O JOGADOR CUMPRIMENTA PRIMEIRO: agacha e levanta events.greeting_reply_crouches vezes (3) em até
  *     greeting_reply_window_seconds (2 s). O JNPC que ele está olhando (o mais alinhado com o olhar, a até 8
- *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. O único freio é
- *     A BANDEIRA (abaixo).
+ *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. Os freios são
+ *     A BANDEIRA (abaixo) e ter atacado este JNPC na sessão (decisão do usuário, 2026-12-29).
  *
  * A BANDEIRA (pedido do usuário no teste, 2026-12-12: "senão vira spam e atrapalha o JNPC"): cada JNPC tem,
  * por jogador, uma "bandeira de cumprimento". Quando ele entra no mundo, todas estão ABAIXADAS: ele pode
@@ -383,6 +383,11 @@ public final class Greeting {
 		if (best == null) {
 			return; // agachou sem olhar para nenhum JNPC: não era com ele
 		}
+		// Quem o atacou não ganha resposta (decisão do usuário, 2026-12-29).
+		if (isHostile(best, player.getUUID())) {
+			result(best, "reply refused to " + player.getScoreboardName() + " (attacked this jnpc in this session)");
+			return;
+		}
 		JnpcBrain brain = best.brain();
 		if (brain.greetingMemory().greeted.contains(player.getUUID())) {
 			result(best, "reply refused to " + player.getScoreboardName() + " (flag raised: already greeted in this appearance)");
@@ -643,7 +648,7 @@ public final class Greeting {
 
 	/**
 	 * Anota que um jogador atacou este JNPC (chamado pelo PlayerThreat a cada golpe de jogador): o JNPC não
-	 * cumprimenta mais esse jogador nesta sessão.
+	 * cumprimenta mais esse jogador nem responde a ele nesta sessão.
 	 *
 	 * @param jnpc     o JNPC
 	 * @param attacker o UUID do jogador
