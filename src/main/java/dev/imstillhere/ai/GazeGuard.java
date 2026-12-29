@@ -122,17 +122,13 @@ public final class GazeGuard {
 		List<EnderMan> endermen = jnpc.level().getEntitiesOfClass(EnderMan.class, jnpc.getBoundingBox().inflate(ENDERMAN_RANGE),
 				EnderMan::isAlive);
 		for (EnderMan enderman : endermen) {
-			double distance = eyes.distanceTo(enderman.getEyePosition());
-			if (distance <= 0.0 || dot(view, eyes, enderman.getEyePosition()) <= 1.0 - ENDERMAN_TOLERANCE / distance) {
-				continue; // não está olhando para a cabeça dele
-			}
 			// As mesmas duas condições do jogo (EnderMan.isLookingAtMe): o homem do Fim só se irrita se o JNPC
 			// o enxerga de verdade (linha de visão, sem blocos no meio) e se nada na cabeça o protege (abóbora
 			// esculpida, ou o equivalente de outro mod, pelo evento do NeoForge). Sem isto, um homem do Fim
 			// numa caverna, dezenas de blocos abaixo, prendia o olhar do JNPC no chão (achado no teste da
 			// 1.21.1, em 2026-12-13): olhando para os pés dele, tão longe, o ângulo até a cabeça é quase o
 			// mesmo, e o JNPC continuava "olhando para ele".
-			if (!jnpc.hasLineOfSight(enderman) || net.neoforged.neoforge.common.CommonHooks.shouldSuppressEnderManAnger(enderman, jnpc,
+			if (!isStaringAt(jnpc, enderman) || net.neoforged.neoforge.common.CommonHooks.shouldSuppressEnderManAnger(enderman, jnpc,
 					jnpc.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD))) {
 				continue;
 			}
@@ -141,6 +137,24 @@ public final class GazeGuard {
 				return;
 			}
 		}
+	}
+
+	/**
+	 * O JNPC está mesmo encarando este homem do Fim? Vale quando o olhar aponta para a cabeça dele (com a
+	 * folga de {@link #ENDERMAN_TOLERANCE}) E não há blocos no meio. Usado aqui e pelo
+	 * CombatEvents.onEnderManAnger: os dois só desviam um olhar que existe de verdade.
+	 *
+	 * @param jnpc     o JNPC
+	 * @param enderman o homem do Fim
+	 * @return {@code true} se o encara
+	 */
+	public static boolean isStaringAt(JnpcPlayer jnpc, EnderMan enderman) {
+		Vec3 eyes = jnpc.getEyePosition();
+		double distance = eyes.distanceTo(enderman.getEyePosition());
+		// ORDEM: o ângulo primeiro (uma conta rápida); a linha de visão percorre os blocos e só roda se preciso.
+		return distance > 0.0
+				&& dot(jnpc.getViewVector(1.0F).normalize(), eyes, enderman.getEyePosition()) > 1.0 - ENDERMAN_TOLERANCE / distance
+				&& jnpc.hasLineOfSight(enderman);
 	}
 
 	/**

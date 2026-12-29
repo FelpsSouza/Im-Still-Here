@@ -114,8 +114,8 @@ public final class CombatEvents {
 	}
 
 	/**
-	 * Quando um homem do Fim percebe que um JNPC o encara (Fase 5, pedido do usuário em 2026-12-08): se
-	 * a chance de vencê-lo é baixa, o JNPC desvia o olhar para os pés do mob na hora.
+	 * Quando um homem do Fim confere se um JNPC o encara (Fase 5, pedido do usuário em 2026-12-08): se o
+	 * JNPC o encara mesmo e a chance de vencê-lo é baixa, desvia o olhar para os pés do mob na hora.
 	 *
 	 * <p>COMO O JOGO FAZ: o homem do Fim fica bravo com o jogador que olha direto para a cabeça dele. A
 	 * cada checagem, o NeoForge dispara o {@code EnderManAngerEvent}. O evento NÃO é cancelado (correção
@@ -123,14 +123,19 @@ public final class CombatEvents {
 	 * olhar continuar por alguns ticks, e o JNPC já terá desviado. Na maior parte das vezes o GazeGuard
 	 * desvia o olhar antes de o evento chegar a disparar; este é o reforço.
 	 *
-	 * @param event evento do NeoForge, com o homem do Fim e o jogador que o encara
+	 * <p>ARMADILHA (correção de 2026-12-28): o evento dispara ANTES de o jogo conferir o olhar, para todo homem
+	 * do Fim a até 64 blocos, mesmo atrás de paredes ou numa caverna. Por isso a conferência é nossa
+	 * (GazeGuard.isStaringAt). Sem ela, o JNPC parado ficava virado para os pés de um mob que ele nem via, em
+	 * geral encarando o chão (andando, o navegador endireitava a cabeça a cada tick).
+	 *
+	 * @param event evento do NeoForge, com o homem do Fim e o jogador conferido
 	 */
 	public static void onEnderManAnger(EnderManAngerEvent event) {
 		if (!(event.getPlayer() instanceof JnpcPlayer jnpc)) {
 			return;
 		}
 		double minimum = ImStillHereConfig.COMBAT_ENDERMAN_MIN_WIN_CHANCE.get();
-		if (minimum > 0.0 && GazeGuard.endermanWinChance(jnpc, event.getEntity()) < minimum) {
+		if (minimum > 0.0 && GazeGuard.isStaringAt(jnpc, event.getEntity()) && GazeGuard.endermanWinChance(jnpc, event.getEntity()) < minimum) {
 			GazeGuard.lookAtFeet(jnpc, event.getEntity());
 		}
 	}
