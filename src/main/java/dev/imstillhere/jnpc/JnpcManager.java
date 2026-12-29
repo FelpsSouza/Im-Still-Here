@@ -1215,7 +1215,11 @@ public final class JnpcManager {
 			double distance = travelDistance(jnpc, home);
 			double speed = ImStillHereConfig.PATROL_TRAVEL_SPEED.get(); // blocos por segundo
 			long millis = Math.max(MIN_TRAVEL_MILLIS, (long) (distance / speed * 1000.0));
-			startTrip(server, data, jnpc, record.get(), home, millis, true, dev.imstillhere.event.MishapEvents.Trip.HOME);
+			// Pertinho de casa (a distância que ele faria a pé) não há sorteio de "se perder" (decisão do usuário,
+			// 2026-12-28): é o fim de uma caminhada interrompida, e perder-se ao lado da base seria estranho.
+			boolean nearHome = home.level() == jnpc.level() && distance <= ImStillHereConfig.PATROL_HOME_WALK_DISTANCE.get();
+			startTrip(server, data, jnpc, record.get(), home, millis, true,
+					nearHome ? null : dev.imstillhere.event.MishapEvents.Trip.HOME);
 		}
 	}
 
@@ -1232,7 +1236,7 @@ public final class JnpcManager {
 	 * @param meetable  {@code true} = guarda o ponto de partida, e o JNPC pode ser encontrado no
 	 *                  caminho (etapa 7b); {@code false} na viagem de depósito
 	 * @param mishapTrip o tipo de viagem para o "se perder" dos Contratempos (Fase 6, evento 5), ou
-	 *                   {@code null} se esta viagem não pode ter o contratempo (a viagem de depósito)
+	 *                   {@code null} se esta viagem não pode ter o contratempo (a viagem de depósito e o fim de uma caminhada, já perto da base)
 	 */
 	private static void startTrip(MinecraftServer server, JnpcSavedData data, JnpcPlayer jnpc, JnpcRecord record, HomePoint home,
 			long millis, boolean meetable, dev.imstillhere.event.MishapEvents.@Nullable Trip mishapTrip) {

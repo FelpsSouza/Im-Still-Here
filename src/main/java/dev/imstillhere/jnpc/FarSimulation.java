@@ -126,6 +126,9 @@ public final class FarSimulation {
 			int alone = SECONDS_ALONE.merge(jnpc.getUUID(), 1, Integer::sum);
 			if (alone >= vanishDelay) {
 				SECONDS_ALONE.remove(jnpc.getUUID());
+				if (travelsTheRestHome(server, jnpc)) {
+					continue;
+				}
 				goFar(server, data, jnpc, record);
 			}
 		}
@@ -168,6 +171,37 @@ public final class FarSimulation {
 				meetOnTheWay(server, data, record, level, point, nearby);
 			}
 		}
+	}
+
+	/**
+	 * O JNPC que ficou sozinho estava andando para casa? Então o resto do caminho vira uma viagem comum
+	 * (correção de 2026-12-28, com as pendências do evento 9).
+	 *
+	 * <p>POR QUÊ: antes ele virava dados no meio da caminhada. Ali ninguém mais o levava até a base: a
+	 * expedição ficava "voltando" para sempre, a conta longe saía sem fim previsto, e as linhas seguintes do
+	 * livro só continuavam quando um jogador chegava perto. A viagem já resolve tudo isso (a hora da chegada
+	 * fica na ficha) e, se alguém aparecer no caminho, ele volta ao mundo e termina a pé (meetOnTheWay).
+	 *
+	 * <p>EXCEÇÃO: com um Pedido de Socorro (emboscada em curso, ou a situação B, em que ele volta ao lugar de
+	 * antes), quem decide é o goFar. O pedido de viagem ficaria na fila até a emboscada acabar, com o JNPC
+	 * parado e sem ninguém por perto.
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o JNPC que ficou sozinho
+	 * @return {@code true} se a viagem foi pedida (o JnpcManager o tira do mundo); {@code false} = vira dados
+	 *         ali mesmo, como sempre
+	 */
+	private static boolean travelsTheRestHome(MinecraftServer server, JnpcPlayer jnpc) {
+		if (jnpc.brain() == null || !(jnpc.brain().behavior() instanceof dev.imstillhere.ai.ReturnHomeBehavior walking)) {
+			return false;
+		}
+		if (dev.imstillhere.event.SosEvents.hasActiveAmbush(server, jnpc.getUUID())
+				|| dev.imstillhere.event.SosEvents.restoreFor(server, jnpc.getUUID()).isPresent()) {
+			return false;
+		}
+		ImStillHere.LOGGER.info("JNPC of {} was left alone while walking home: it travels the rest of the way", jnpc.getScoreboardName());
+		jnpc.brain().travelHome(walking.resumeIndex());
+		return true;
 	}
 
 	/**

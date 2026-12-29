@@ -16,6 +16,9 @@
  * RETORNO TRIUNFAL (Fase 6, evento 9): a chegada a pé no fim de uma viagem encontrada no caminho avisa o
  * cérebro (markArrivedHome), que confere se o JNPC comemora.
  *
+ * SOZINHO NO CAMINHO (2026-12-28): se ninguém fica perto por far.vanish_delay segundos no meio da caminhada
+ * até uma base próxima, a FarSimulation troca o resto do caminho por uma viagem (travelsTheRestHome).
+ *
  * CONEXÕES: criado pelo JnpcBrain.goHome; usa o JnpcNavigator.
  */
 package dev.imstillhere.ai;
@@ -72,6 +75,16 @@ public class ReturnHomeBehavior implements JnpcBehavior {
 	public ReturnHomeBehavior(int resumeIndex, boolean onFoot) {
 		this.resumeIndex = resumeIndex;
 		this.onFoot = onFoot;
+	}
+
+	/**
+	 * A linha do livro a retomar na base. Usada pela FarSimulation quando o JNPC fica sozinho no caminho: a
+	 * caminhada vira uma viagem, que precisa continuar o livro na mesma linha.
+	 *
+	 * @return o número da linha
+	 */
+	public int resumeIndex() {
+		return this.resumeIndex;
 	}
 
 	/**
