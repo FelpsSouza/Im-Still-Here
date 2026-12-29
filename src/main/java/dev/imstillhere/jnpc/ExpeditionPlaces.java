@@ -890,15 +890,23 @@ public final class ExpeditionPlaces {
 	}
 
 	/**
-	 * Diz se o JNPC está no lugar da expedição (mesma dimensão, a menos de expedition.scan_radius blocos).
+	 * Diz se o JNPC está no lugar da expedição: mesma dimensão e, na horizontal, a menos de 2 x
+	 * expedition.scan_radius blocos.
+	 *
+	 * <p>POR QUE SÓ NA HORIZONTAL (correção de 2026-12-28): o lugar pode ter sido gravado dentro de uma caverna,
+	 * e o JNPC nasce no chão da superfície (FarSimulation.groundForExpedition), às vezes dezenas de blocos acima.
+	 * Contando a altura, ele "não tinha chegado": partia de novo para o mesmo lugar a cada 2 s, enquanto houvesse
+	 * um jogador perto, e cada partida zerava o trabalho feito.
 	 *
 	 * @param player      o JNPC
 	 * @param destination o destino
 	 * @return {@code true} se está lá
 	 */
 	public static boolean atDestination(ServerPlayer player, GlobalPos destination) {
-		return player.level().dimension().equals(destination.dimension())
-				&& player.blockPosition().closerThan(destination.pos(), ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get() * 2.0);
+		double dx = player.getBlockX() - destination.pos().getX();
+		double dz = player.getBlockZ() - destination.pos().getZ();
+		double limit = ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get() * 2.0;
+		return player.level().dimension().equals(destination.dimension()) && dx * dx + dz * dz < limit * limit;
 	}
 
 	/**
