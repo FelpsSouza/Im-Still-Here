@@ -740,6 +740,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_SOS_REWARD_LEVELS;
 	/** events.sos_success_kill_fraction: jogador do JNPC entrando no meio: fração de monstros mortos que conta como sucesso. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SUCCESS_KILL_FRACTION;
+	/** events.rocket_interval_seconds: segundos entre dois foguetes nas comemorações do JNPC (eventos 1 e 9). */
+	public static final ModConfigSpec.DoubleValue EVENTS_ROCKET_INTERVAL_SECONDS;
 	/** events.sos_same_place_weight: situação B, peso de quem está num bioma ou estrutura igual ao do JNPC. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SAME_PLACE_WEIGHT;
 
@@ -1342,6 +1344,9 @@ public final class ImStillHereConfig {
 		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
 				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
 				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
+		EVENTS_ROCKET_INTERVAL_SECONDS = register(builder
+				.comment("Comemorações do JNPC (Retorno triunfal e Pedido de Socorro): segundos entre um foguete e o seguinte. 0.25 imita o atraso de um jogador humano. O jogo anda em passos de 0.05 s.")
+				.defineInRange("rocket_interval_seconds", 0.25, 0.05, 5.0));
 		// Mapa do tesouro (evento 3): valores decididos pelo usuário em 2026-12-10 (PROXIMOS_PASSOS.md, evento 3).
 		// O raio da busca do tesouro fica na loot table im_still_here:events/treasure_map (search_radius), não aqui.
 		EVENTS_TREASURE_MAP_ENABLED = register(builder

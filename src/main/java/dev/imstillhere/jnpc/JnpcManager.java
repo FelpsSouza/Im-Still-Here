@@ -733,8 +733,9 @@ public final class JnpcManager {
 				brain.resumeAt(record.taskIndex());
 			}
 
-			ImStillHere.LOGGER.info("JNPC created for {} at {} in {}",
-					record.name(), jnpc.blockPosition().toShortString(), level.dimension().location());
+			ImStillHere.LOGGER.info("JNPC created for {} at {} in {} ({})",
+					record.name(), jnpc.blockPosition().toShortString(), level.dimension().location(),
+					dev.imstillhere.event.EventSignals.summary(jnpc));
 			if (farKiller != null) {
 				requestDeath(jnpc, farKiller);
 			}
@@ -1394,12 +1395,14 @@ public final class JnpcManager {
 		FarSimulation.forget(jnpc.getUUID());
 		if (jnpc.isTravelingHome()) {
 			// Saiu para viajar: a ficha fica (com a hora da chegada) e o JNPC volta em checkArrivals.
-			ImStillHere.LOGGER.info("JNPC of {} left the world to travel", jnpc.getScoreboardName());
+			ImStillHere.LOGGER.info("JNPC of {} left the world to travel ({})", jnpc.getScoreboardName(),
+					dev.imstillhere.event.EventSignals.summary(jnpc));
 			return;
 		}
 		if (jnpc.isLeavingForFar()) {
 			// Virou "só dados" (Fase 4): a ficha fica (com o lugar) e o JNPC volta pela FarSimulation.
-			ImStillHere.LOGGER.info("JNPC of {} left the world: it is now data only", jnpc.getScoreboardName());
+			ImStillHere.LOGGER.info("JNPC of {} left the world: it is now data only ({})", jnpc.getScoreboardName(),
+					dev.imstillhere.event.EventSignals.summary(jnpc));
 			ActivityLog.add(jnpc.getUUID(), "far-start", "saiu do mundo: nenhum jogador perto, agora é só dados (simulação longe)");
 			return;
 		}

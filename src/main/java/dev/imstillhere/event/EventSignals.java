@@ -15,10 +15,12 @@
  * ITENS: o chifre nunca se gasta; o foguete se gasta (quem chama tira 1 do inventário do JNPC com
  * split(1) e passa a pilha de 1 para fireRocket). O mod não cria chifre nem foguete para o JNPC.
  *
- * CONEXÕES: usado pelo SosAlerts (evento 1) e pelo CelebrateBehavior (evento 9).
+ * CONEXÕES: usado pelo SosAlerts (evento 1) e pelo CelebrationMoves (as comemorações dos eventos 1 e 9); o
+ * JnpcManager anota o summary no log quando o JNPC entra e sai do mundo.
  */
 package dev.imstillhere.event;
 
+import dev.imstillhere.ImStillHere;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -139,17 +141,47 @@ public final class EventSignals {
 	}
 
 	/**
-	 * Tira 1 foguete do inventário do JNPC (o foguete se gasta).
+	 * Tira 1 foguete do inventário do JNPC (o foguete se gasta) e anota no log quem gastou e quantos sobram.
 	 *
-	 * @param jnpc o JNPC
+	 * <p>O log existe por causa de um achado do evento 9 (2026-12-11): 4 foguetes sumiram uma vez entre o
+	 * logout e a chegada, sem causa conhecida. Com cada gasto anotado aqui e a contagem anotada quando o JNPC
+	 * entra e sai do mundo (JnpcManager, {@link #summary}), o log mostra em que trecho um foguete faltou.
+	 *
+	 * @param jnpc   o JNPC
+	 * @param reason para que o foguete foi gasto (texto do log, em inglês)
 	 * @return a pilha de 1 foguete tirada, ou {@code null} se ele não tem foguetes
 	 */
-	public static @Nullable ItemStack takeRocket(JnpcPlayer jnpc) {
+	public static @Nullable ItemStack takeRocket(JnpcPlayer jnpc, String reason) {
 		int slot = rocketSlot(jnpc);
 		if (slot < 0) {
 			return null;
 		}
 		// split(1): tira 1 foguete da pilha do inventário (a pilha diminui; nada é criado).
-		return jnpc.getInventory().getItem(slot).split(1);
+		ItemStack rocket = jnpc.getInventory().getItem(slot).split(1);
+		logRocketsSpent(jnpc, 1, reason);
+		return rocket;
+	}
+
+	/**
+	 * Anota no log que o JNPC gastou foguetes. Chamado depois de eles saírem do inventário.
+	 *
+	 * @param jnpc   o JNPC
+	 * @param count  quantos
+	 * @param reason para quê
+	 */
+	static void logRocketsSpent(JnpcPlayer jnpc, int count, String reason) {
+		ImStillHere.LOGGER.info("JNPC of {} spent {} firework rocket(s) ({}); {} left", jnpc.getScoreboardName(), count, reason,
+				SosEvent.Kit.of(jnpc).rockets());
+	}
+
+	/**
+	 * O chifre e os foguetes que o JNPC tem agora, num texto curto para o log (ex.: "horn=yes rockets=4").
+	 *
+	 * @param jnpc o JNPC
+	 * @return o texto
+	 */
+	public static String summary(ServerPlayer jnpc) {
+		SosEvent.Kit kit = SosEvent.Kit.of(jnpc);
+		return "horn=" + (kit.horn().isPresent() ? "yes" : "no") + " rockets=" + kit.rockets();
 	}
 }
