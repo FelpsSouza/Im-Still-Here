@@ -25,6 +25,7 @@ package dev.imstillhere.event;
 
 import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
+import dev.imstillhere.data.CampGate;
 import dev.imstillhere.data.EventSavedData;
 import dev.imstillhere.data.ExpeditionPlace;
 import dev.imstillhere.data.ExpeditionState;
@@ -103,6 +104,12 @@ public final class MishapEvents {
 
 	/** Ticks num minuto (o relógio do mundo anda 20 ticks por segundo). */
 	private static final long TICKS_PER_MINUTE = 20L * 60L;
+
+	/**
+	 * Menor sobra (ticks) de uma trovoada depois do acampamento que ainda vira tempestade: 1 minuto, porque o
+	 * Diário conta em minutos inteiros (decisão do usuário, 2026-12-28).
+	 */
+	private static final long MIN_AFTER_CAMP_TICKS = TICKS_PER_MINUTE;
 
 	/**
 	 * JNPCs com o "se perder" forçado pelo comando de teste (/ish debug event 5 &lt;jogador&gt; perder), esperando a
@@ -278,6 +285,9 @@ public final class MishapEvents {
 	 * vê acaba no primeiro dos dois. O começo é agora (ou a chegada ao lugar, se o JNPC ainda está na viagem de
 	 * ida); o fim é o fim da trovoada, com teto de events.mishap_storm_max_minutes desde o começo.
 	 *
+	 * <p>NO ACAMPAMENTO: se a trovoada começa com o JNPC acampado, só vale a parte depois do fim do acampamento
+	 * (sorteada uma vez, com a mesma chance), e só se sobrar pelo menos MIN_AFTER_CAMP_TICKS.
+	 *
 	 * <p>O CLIMA DO SERVIDOR É UM SÓ (o da dimensão principal): todas as dimensões com clima chovem juntas.
 	 *
 	 * @param server o servidor
@@ -320,19 +330,26 @@ public final class MishapEvents {
 			if (gate.rolledUntil() > 0L && now < gate.rolledUntil() + SAME_STORM_SLACK_TICKS) {
 				continue;
 			}
-			long start = Math.max(now, gate.arrivalTick());
+			// Acampado (janela prevista do Acampamento, evento 4), o JNPC já está abrigado e os dois nunca acontecem
+			// juntos (decisão do usuário). Desde 2026-12-28, a parte da trovoada que sobra DEPOIS do acampamento
+			// vale: a tempestade começa quando ele acaba. campEnd = 0: não está acampado agora.
+			long campEnd = data.camp(uuid).filter(campGate -> campGate.farSince() == record.farSince())
+					.filter(campGate -> campGate.campingAt(now)).map(CampGate::windowEnd).orElse(0L);
+			long start = Math.max(Math.max(now, gate.arrivalTick()), campEnd);
 			long cap = (long) (ImStillHereConfig.EVENTS_MISHAP_STORM_MAX_MINUTES.get() * TICKS_PER_MINUTE);
 			long end = Math.min(stormEnd, start + cap);
 			if (end <= start) {
 				continue; // a trovoada acaba antes de o JNPC chegar ao lugar: não vale (e não é sorteada)
 			}
-			// Acampado (janela prevista do Acampamento, evento 4), o JNPC já está abrigado: a trovoada passa sem
-			// virar contratempo (decisão do usuário: os dois nunca juntos).
 			// A trovoada fica marcada como sorteada ANTES de tudo: dando ou não, não é sorteada de novo.
 			data.putStorm(uuid, gate.withRolled(stormEnd));
-			boolean camping = data.camp(uuid).filter(campGate -> campGate.farSince() == record.farSince())
-					.filter(campGate -> campGate.campingAt(now)).isPresent();
-			if (camping || gate.hasWindow() || !EventRules.canStart(server, record, STORM_ID, ImStillHereConfig.EVENTS_MISHAP_STORM_ENABLED.get(),
+			// Sobra curta demais, ou a sessão longe acaba antes de o acampamento acabar: não vira contratempo
+			// (contaria no teto e no cooldown sem ter efeito nenhum).
+			if (campEnd > 0L && (end - start < MIN_AFTER_CAMP_TICKS || record.farEndsAt() > now && start >= record.farEndsAt())) {
+				ImStillHere.LOGGER.info("Thunderstorm passed while the JNPC of {} was camping", record.name());
+				continue;
+			}
+			if (gate.hasWindow() || !EventRules.canStart(server, record, STORM_ID, ImStillHereConfig.EVENTS_MISHAP_STORM_ENABLED.get(),
 					MAX_PER_SESSION, now)) {
 				continue;
 			}
