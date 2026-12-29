@@ -69,14 +69,14 @@ public final class FarDeposit {
 	public static long tryDeposit(ServerPlayer player, JnpcRecord record) {
 		Optional<GlobalPos> found = ToDoListBook.findExpeditionChest(player);
 		if (found.isEmpty()) {
-			ImStillHere.LOGGER.info("Far deposit of {}: no expedition chest in the book; the bag stays for the login", player.getPlainTextName());
+			ImStillHere.LOGGER.info("Far deposit of {}: no expedition chest in the book; the bag stays for the login", player.getScoreboardName());
 			return NOT_DEPOSITED;
 		}
 		GlobalPos chest = found.get();
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		if (!chest.dimension().equals(level.dimension())) {
 			ImStillHere.LOGGER.info("Far deposit of {}: the expedition chest is in another dimension; the bag stays for the login",
-					player.getPlainTextName());
+					player.getScoreboardName());
 			return NOT_DEPOSITED;
 		}
 		Vec3 target = Vec3.atCenterOf(chest.pos());
@@ -88,12 +88,12 @@ public final class FarDeposit {
 		level.getChunk(chest.pos()); // carrega o chunk do baú agora (ver o cabeçalho)
 		ExpeditionChest.Result result = ExpeditionChest.depositByEvent(player, level, chest.pos(), reservedSaplings(record));
 		if (result.problem() != null || result.deposited() <= 0) {
-			ImStillHere.LOGGER.info("Far deposit of {} at {}: nothing stored ({})", player.getPlainTextName(), chest.pos().toShortString(),
+			ImStillHere.LOGGER.info("Far deposit of {} at {}: nothing stored ({})", player.getScoreboardName(), chest.pos().toShortString(),
 					result.problem() != null ? result.problem() : "the chest is full");
 			return NOT_DEPOSITED;
 		}
 		ImStillHere.LOGGER.info("Far deposit of {} at {}: {} item(s) stored, {} left in the bag, trip of {} s",
-				player.getPlainTextName(), chest.pos().toShortString(), result.deposited(), result.left(), tripTicks / 20L);
+				player.getScoreboardName(), chest.pos().toShortString(), result.deposited(), result.left(), tripTicks / 20L);
 		return tripTicks;
 	}
 

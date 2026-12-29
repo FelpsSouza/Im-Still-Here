@@ -7,7 +7,8 @@
  *    ravager; a bruxa fica fora) e qualquer capitão (quem carrega o estandarte);
  *  - o JNPC não os ataca por iniciativa. Ao ver um a até raids.flee_distance blocos, se afasta em
  *    direção ao alvo seguido (ou à base) e evita a área por raids.avoid_time minutos;
- *  - encurralado (sem caminho para fugir, com o pillager perto), tenta se defender.
+ *  - encurralado, tenta se defender. Só conta como encurralado (2026-12-29) quem não acha saída para lado
+ *    nenhum (EscapeRoutes) ou já tentou outras direções e continua com o perigo colado nele.
  *
  * MAU PRESSÁGIO (DESIGN.md, "Mau Presságio do jogador"): o efeito que o jogador já tinha continua no JNPC
  * até acabar. Enquanto ele durar, o JNPC não entra em área de vila; se a base fica numa vila, ele
@@ -41,7 +42,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,7 +68,7 @@ public class RaiderAvoidance {
 
 	/** Tag de tipos de entidade dos quais o JNPC foge (data/im_still_here/tags/entity_type/jnpc_flee_from.json). */
 	public static final TagKey<EntityType<?>> FLEE_FROM = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_flee_from"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_flee_from"));
 
 	/**
 	 * Tag dos mobs dos quais o JNPC foge correndo e pulando ao mesmo tempo, para ganhar velocidade
@@ -75,7 +76,7 @@ public class RaiderAvoidance {
 	 * Ice and Fire, que alcança e mata o JNPC numa fuga só correndo (teste da rodada 3).
 	 */
 	public static final TagKey<EntityType<?>> SPRINT_JUMP_FROM = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_sprint_jump_from"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_sprint_jump_from"));
 
 	/** De quantos em quantos ticks procurar pillagers por perto (10 = 0,5 s). */
 	private static final int SCAN_INTERVAL_TICKS = 10;
@@ -85,6 +86,12 @@ public class RaiderAvoidance {
 
 	/** Já perto do destino da fuga (blocos): dali em diante, só se afasta do pillager. */
 	private static final double DESTINATION_REACHED = 4.0;
+
+	/** Procura das saídas da fuga (várias direções). */
+	private final EscapeRoutes routes;
+
+	/** O pulo de uma beira alta, quando não há outra saída (ver EdgeJump). */
+	private final EdgeJump edgeJump;
 
 	/** Ticks de jogo por minuto (20 por segundo × 60). */
 	private static final long TICKS_PER_MINUTE = 1200L;
@@ -129,6 +136,9 @@ public class RaiderAvoidance {
 	/** Até que tick do jogo a fuga do {@link #playerThreat} vale (renovado a cada golpe dele). */
 	private long playerThreatUntil;
 
+	/** {@code true} se, encurralado pelo {@link #playerThreat}, o JNPC pode revidar (ver fleeFromPlayer). */
+	private boolean playerThreatMayFight = true;
+
 	/** Ticks que faltam do estado "encurralado". */
 	private int corneredTicks;
 
@@ -160,6 +170,8 @@ public class RaiderAvoidance {
 	 */
 	public RaiderAvoidance(JnpcBrain brain) {
 		this.brain = brain;
+		this.routes = new EscapeRoutes(brain.jnpc());
+		this.edgeJump = new EdgeJump(brain.jnpc());
 	}
 
 	/**
@@ -169,7 +181,18 @@ public class RaiderAvoidance {
 	 * @return {@code true} para fugir
 	 */
 	public static boolean isFleeFrom(Entity entity) {
-		return entity.is(FLEE_FROM) || (entity instanceof Raider raider && raider.isCaptain());
+		return entity.getType().is(FLEE_FROM) || (entity instanceof Raider raider && raider.isCaptain());
+	}
+
+	/**
+	 * Igual a {@link #isFleeFrom}, com a exceção do modo agressivo (decisão do usuário, 2026-12-29): nele o
+	 * JNPC enfrenta os pillagers que pode vencer.
+	 *
+	 * @param entity a entidade
+	 * @return {@code true} para fugir
+	 */
+	private boolean fleesFrom(LivingEntity entity) {
+		return isFleeFrom(entity) && !this.brain.combat().aggressive().takesOnRaiders(entity);
 	}
 
 	/**
@@ -181,7 +204,7 @@ public class RaiderAvoidance {
 	 * @return {@code true} para fugir
 	 */
 	public boolean shouldFlee(LivingEntity entity) {
-		if (isFleeFrom(entity)) {
+		if (this.fleesFrom(entity)) {
 			return true;
 		}
 		return this.isPacificPatrol() && entity != this.revengeTarget && CombatTargets.isValidTarget(entity);
@@ -209,7 +232,7 @@ public class RaiderAvoidance {
 		if (!attacker.isAlive()) {
 			return;
 		}
-		if (isFleeFrom(attacker)) {
+		if (this.fleesFrom(attacker)) {
 			this.threat = attacker;
 			return;
 		}
@@ -229,7 +252,7 @@ public class RaiderAvoidance {
 				this.closeTicks = 0;
 			}
 			ImStillHere.LOGGER.info("JNPC of {} was attacked first by {} and will fight back (pacific patrol)",
-					this.brain.jnpc().getPlainTextName(), attacker.getName().getString());
+					this.brain.jnpc().getScoreboardName(), attacker.getName().getString());
 		}
 	}
 
@@ -237,9 +260,12 @@ public class RaiderAvoidance {
 	 * Um jogador atacou e a chance de vencê-lo é baixa (PlayerThreat): fugir dele por
 	 * combat.player_flee_seconds depois deste golpe (renovado a cada golpe).
 	 *
-	 * @param player o jogador
+	 * @param player   o jogador
+	 * @param mayFight {@code false}: não revida nem encurralado (vida crítica durante o "seguir":
+	 *                 FollowTolerance; o agressor pode ser o próprio jogador seguido)
 	 */
-	public void fleeFromPlayer(Player player) {
+	public void fleeFromPlayer(Player player, boolean mayFight) {
+		this.playerThreatMayFight = mayFight;
 		this.playerThreat = player;
 		this.playerThreatUntil = this.brain.jnpc().level().getGameTime()
 				+ ImStillHereConfig.ticks(ImStillHereConfig.COMBAT_PLAYER_FLEE_SECONDS);
@@ -291,7 +317,7 @@ public class RaiderAvoidance {
 	 */
 	public boolean isAvoided(BlockPos pos) {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		if (jnpc.hasEffect(MobEffects.BAD_OMEN) && jnpc.level().isVillage(pos)) {
+		if (jnpc.hasEffect(MobEffects.BAD_OMEN) && jnpc.serverLevel().isVillage(pos)) {
 			return true;
 		}
 		double radius = ImStillHereConfig.RAIDS_FLEE_DISTANCE.get();
@@ -315,6 +341,9 @@ public class RaiderAvoidance {
 		this.zones.removeIf(zone -> zone.untilTick() <= now);
 		if (this.corneredTicks > 0) {
 			this.corneredTicks--;
+		}
+		if (this.edgeJump.tick()) {
+			return true; // pulando de uma beira: nada mais comanda o JNPC até ele tocar o chão
 		}
 		if (this.leaveVillageIfOmened()) {
 			return true;
@@ -369,15 +398,25 @@ public class RaiderAvoidance {
 		// O perigo ainda vivo e à vista: continua observando (renova a espera), até o teto.
 		LivingEntity seen = this.lastThreat;
 		double watch = ImStillHereConfig.RAIDS_CHASED_FLEE_DISTANCE.get();
-		if (seen != null && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
-				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen) && this.calmBudgetTicks > 0) {
+		// JOGADOR (decisão do usuário, 2026-12-29): espera longe até o medo passar (playerThreatUntil:
+		// combat.player_flee_seconds depois do último golpe), vendo o jogador ou não. Mais que isso, parado
+		// olhando para quem bateu nele, parecia confuso; menos (só os 5 s), ele voltava, via o jogador e fugia
+		// de novo, em ciclo. O activePlayerThreat, chamado neste mesmo tick, já esqueceu um medo vencido.
+		if (seen != null && seen == this.playerThreat && this.calmBudgetTicks > 0) {
 			this.calmTicks = Math.max(this.calmTicks, 1);
+			this.lastThreatPosition = seen.position();
+		}
+		if (seen != null && !(seen instanceof Player) && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
+				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen)) {
+			// Volta a contar a espera inteira: ela só corre a partir do momento em que o perigo some de vista
+			// (atrás de uma parede, por exemplo). O min com o que resta do teto faz a espera acabar nele.
+			this.calmTicks = Math.max(0, Math.min(ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_AFTER_FLEE_WAIT_SECONDS), this.calmBudgetTicks));
 			this.lastThreatPosition = seen.position();
 		}
 		this.brain.navigator().stop();
 		jnpc.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, this.lastThreatPosition.add(0.0, 1.0, 0.0));
 		if (this.calmTicks == 0) {
-			ImStillHere.LOGGER.info("JNPC of {} waited after fleeing and goes back to work", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} waited after fleeing and goes back to work", jnpc.getScoreboardName());
 		}
 		return true;
 	}
@@ -395,21 +434,8 @@ public class RaiderAvoidance {
 		if (drop <= 0 || !jnpc.onGround()) {
 			return false;
 		}
-		BlockPos feet = jnpc.blockPosition();
 		for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-			BlockPos beside = feet.relative(side);
-			if (!jnpc.level().getBlockState(beside).getCollisionShape(jnpc.level(), beside).isEmpty()) {
-				continue; // parede ou chão do lado: não é beira
-			}
-			boolean fall = true;
-			for (int down = 1; down <= drop; down++) {
-				BlockPos below = beside.below(down);
-				if (!jnpc.level().getBlockState(below).getCollisionShape(jnpc.level(), below).isEmpty()) {
-					fall = false; // tem chão antes da queda alta
-					break;
-				}
-			}
-			if (fall) {
+			if (EdgeJump.isDrop(jnpc, side, drop)) {
 				return true;
 			}
 		}
@@ -423,11 +449,11 @@ public class RaiderAvoidance {
 	 */
 	public void guardVillageBorder() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		if (!jnpc.hasEffect(MobEffects.BAD_OMEN) || jnpc.level().isVillage(jnpc.blockPosition())) {
+		if (!jnpc.hasEffect(MobEffects.BAD_OMEN) || jnpc.serverLevel().isVillage(jnpc.blockPosition())) {
 			return; // sem o efeito, ou já dentro (saindo: leaveVillageIfOmened cuida)
 		}
 		BlockPos next = this.brain.navigator().nextNodePos();
-		if (next != null && jnpc.level().isVillage(next)) {
+		if (next != null && jnpc.serverLevel().isVillage(next)) {
 			this.brain.navigator().stop();
 		}
 	}
@@ -440,12 +466,12 @@ public class RaiderAvoidance {
 	 */
 	private boolean leaveVillageIfOmened() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		if (!jnpc.hasEffect(MobEffects.BAD_OMEN) || !jnpc.level().isVillage(jnpc.blockPosition())) {
+		if (!jnpc.hasEffect(MobEffects.BAD_OMEN) || !jnpc.serverLevel().isVillage(jnpc.blockPosition())) {
 			return false;
 		}
 		JnpcNavigator navigator = this.brain.navigator();
 		if (!navigator.isMoving() || jnpc.tickCount % REPATH_INTERVAL_TICKS == 0) {
-			BlockPos outside = outsideVillage(jnpc.level(), jnpc.blockPosition());
+			BlockPos outside = outsideVillage(jnpc.serverLevel(), jnpc.blockPosition());
 			if (outside != null) {
 				navigator.moveTo(outside, 1, false);
 			}
@@ -502,9 +528,9 @@ public class RaiderAvoidance {
 		double pacificRange = range; // a patrulha pacífica continua olhando só até o alcance antigo
 		AABB area = jnpc.getBoundingBox().inflate(Math.max(range, chasedRange));
 		return jnpc.level().getEntitiesOfClass(LivingEntity.class, area, entity -> entity.isAlive()
-						&& ((isFleeFrom(entity) && entity instanceof Mob mob && mob.getTarget() == jnpc
+						&& ((this.fleesFrom(entity) && entity instanceof Mob mob && mob.getTarget() == jnpc
 								&& jnpc.distanceToSqr(entity) <= chasedRange * chasedRange)
-						|| (isFleeFrom(entity) && jnpc.distanceToSqr(entity) <= raidRange * raidRange && jnpc.hasLineOfSight(entity))
+						|| (this.fleesFrom(entity) && jnpc.distanceToSqr(entity) <= raidRange * raidRange && jnpc.hasLineOfSight(entity))
 						|| (pacific && jnpc.distanceToSqr(entity) <= pacificRange * pacificRange && this.isPacificThreat(entity))))
 				.stream()
 				.min(Comparator.comparingDouble(jnpc::distanceToSqr))
@@ -564,10 +590,19 @@ public class RaiderAvoidance {
 	}
 
 	/**
-	 * Foge: em direção ao alvo seguido (ou à base), desde que isso não aproxime do pillager; senão,
-	 * para longe dele. Pillager perto por tempo demais, mesmo fugindo = encurralado.
+	 * Foge: em direção ao alvo seguido (ou à base) ou para longe do perigo; se esse caminho não serve, pela
+	 * melhor saída em volta (EscapeRoutes).
 	 *
-	 * @param raider o pillager
+	 * <p>QUANDO SE CONSIDERA ENCURRALADO (decisão do usuário, 2026-12-29, para qualquer perigo):
+	 * <ol>
+	 *   <li>não há saída e ele está numa beira alta, ou o perigo já está colado há
+	 *       {@code raids.cornered_after_seconds};</li>
+	 *   <li>há saída, mas o perigo continuou colado depois de mais {@code raids.cornered_detour_seconds}
+	 *       tentando outras direções (sem este limite, ele correria sem parar levando golpes pelas costas).</li>
+	 * </ol>
+	 * Antes, só passar ao lado de uma beira alta já bastava, mesmo com caminho livre.
+	 *
+	 * @param raider o perigo
 	 */
 	private void flee(LivingEntity raider) {
 		JnpcPlayer jnpc = this.brain.jnpc();
@@ -575,37 +610,92 @@ public class RaiderAvoidance {
 		this.fleeTicks++;
 		if (this.fleeTicks == 1) {
 			this.brain.combat().clear(); // larga a luta atual: fugir vem antes
-			ImStillHere.LOGGER.info("JNPC of {} is fleeing from {}", jnpc.getPlainTextName(), raider.getName().getString());
+			this.routes.reset();
+			ImStillHere.LOGGER.info("JNPC of {} is fleeing from {}", jnpc.getScoreboardName(), raider.getName().getString());
 		}
 		// Creeper: nunca "encurralado". Parar para se defender ao lado de um creeper é o pior que há (a
 		// explosão mata): o JNPC continua se afastando (visto no teste da patrulha pacífica).
-		boolean close = jnpc.distanceTo(raider) < ImStillHereConfig.RAIDS_CORNERED_DISTANCE.get() && !CombatTargets.isCreeper(raider);
+		boolean creeper = CombatTargets.isCreeper(raider);
+		boolean close = jnpc.distanceTo(raider) < ImStillHereConfig.RAIDS_CORNERED_DISTANCE.get() && !creeper;
 		this.closeTicks = close ? this.closeTicks + 1 : 0;
-		// Beira alta (PRIORIDADES item 7, nota do usuário): fugindo numa beira, o JNPC se considera
-		// encurralado e se defende ali. Creeper fica de fora (perto dele, parar é o pior).
-		boolean edge = !CombatTargets.isCreeper(raider) && this.isAtHighEdge();
-		if (edge && this.closeTicks <= ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_AFTER_SECONDS)) {
-			ImStillHere.LOGGER.info("JNPC of {} is at a high edge while fleeing from {}", jnpc.getPlainTextName(), raider.getName().getString());
+		int detourAfter = ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_AFTER_SECONDS);
+		boolean detour = this.closeTicks > detourAfter;
+		boolean detourStarted = this.closeTicks == detourAfter + 1;
+		boolean giveUp = this.closeTicks > detourAfter + ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_DETOUR_SECONDS);
+		if (detourStarted && !giveUp) {
+			this.routes.reset();
+			ImStillHere.LOGGER.info("JNPC of {} tries another way to flee from {}", jnpc.getScoreboardName(), raider.getName().getString());
 		}
-		if (edge || this.closeTicks > ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_AFTER_SECONDS)) {
+		// Já está indo por um caminho bom: só escolhe de novo de tempos em tempos. O fleeTicks == 1 troca na hora
+		// o caminho da tarefa, que podia levar para perto do perigo.
+		if (!giveUp && !detourStarted && this.fleeTicks > 1 && navigator.isMoving() && this.fleeTicks % REPATH_INTERVAL_TICKS != 0
+				&& !navigator.wasStuck()) {
+			return;
+		}
+		Vec3 preferred = this.safeDestination(raider);
+		if (!giveUp && navigator.follow(this.routes.choose(raider, preferred, ImStillHereConfig.RAIDS_FLEE_STEP.get(), detour), true)) {
+			this.sprintJumpFrom(raider);
+			return;
+		}
+		// Daqui em diante: sem saída, ou já tentou o bastante.
+		// Beira alta (PRIORIDADES item 7, nota do usuário): só com o perigo a até raids.edge_threat_distance; de
+		// mais longe ninguém o derruba. Creeper fica de fora (perto dele, parar é o pior).
+		double edgeRange = ImStillHereConfig.RAIDS_EDGE_THREAT_DISTANCE.get();
+		boolean edge = !creeper && jnpc.distanceToSqr(raider) <= edgeRange * edgeRange && this.isAtHighEdge();
+		if (edge && this.edgeJump.tryStart(raider, ImStillHereConfig.RAIDS_EDGE_DROP_BLOCKS.get())) {
 			this.closeTicks = 0;
-			this.corneredTicks = ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_SECONDS);
-			navigator.stop();
-			ImStillHere.LOGGER.info("JNPC of {} is cornered by {} and will defend itself", jnpc.getPlainTextName(), raider.getName().getString());
-			// Entrega o pillager ao combate como autodefesa (vale enquanto durar o encurralamento). Um
-			// jogador entra pela luta própria de jogadores (CombatTargets nunca aceita jogadores).
-			if (raider instanceof Player player) {
-				this.brain.combat().defendAgainstPlayer(player);
-			} else {
-				this.brain.combat().onHurtBy(raider);
-			}
+			return; // perdendo a luta e a queda compensa: pula
+		}
+		if (edge || detour) {
+			this.defendCornered(raider, giveUp ? "still close after trying other ways" : edge ? "no way out, high edge" : "no way out");
 			return;
 		}
-		if (navigator.isMoving() && this.fleeTicks % REPATH_INTERVAL_TICKS != 0 && !navigator.wasStuck()) {
+		// Sem saída boa, mas o perigo não está colado nele: se afasta o que der e tenta de novo depois.
+		if (navigator.moveTo(BlockPos.containing(preferred), 2, true)) {
+			this.sprintJumpFrom(raider);
+		}
+	}
+
+	/**
+	 * Encurralado: para e entrega o perigo ao combate por {@code raids.cornered_seconds}.
+	 *
+	 * @param raider o perigo
+	 * @param reason o motivo, para o log
+	 */
+	private void defendCornered(LivingEntity raider, String reason) {
+		this.closeTicks = 0;
+		if (raider == this.playerThreat && !this.playerThreatMayFight) {
+			// Não revida este jogador: só continua se afastando como der, sem parar para lutar.
+			this.brain.navigator().moveTo(BlockPos.containing(this.safeDestination(raider)), 2, true);
+			this.sprintJumpFrom(raider);
 			return;
 		}
-		if (navigator.moveTo(BlockPos.containing(this.safeDestination(raider)), 2, true) && raider.is(SPRINT_JUMP_FROM)) {
-			navigator.enableSprintJump();
+		this.corneredTicks = ImStillHereConfig.ticks(ImStillHereConfig.RAIDS_CORNERED_SECONDS);
+		this.brain.navigator().stop();
+		ImStillHere.LOGGER.info("JNPC of {} is cornered by {} and will defend itself ({})", this.brain.jnpc().getScoreboardName(),
+				raider.getName().getString(), reason);
+		// Entrega o perigo ao combate como autodefesa (vale enquanto durar o encurralamento). Um jogador entra
+		// pela luta própria de jogadores (CombatTargets nunca aceita jogadores).
+		if (raider instanceof Player player) {
+			this.brain.combat().defendAgainstPlayer(player);
+		} else {
+			this.brain.combat().onHurtBy(raider);
+		}
+	}
+
+	/**
+	 * Liga o "correr + pular" no caminho atual, para ganhar o máximo de velocidade, quando a vida está em
+	 * raids.sprint_jump_health por cento ou menos (pedido do usuário, 2026-12-29: antes disso, só corre) ou
+	 * quando o mob é dos que alcançam quem só corre (tag jnpc_sprint_jump_from). Chamar logo depois de começar
+	 * um caminho: cada caminho novo desliga o pulo. Usado também pelo recuo do JnpcCombat.
+	 *
+	 * @param danger o perigo
+	 */
+	void sprintJumpFrom(LivingEntity danger) {
+		JnpcPlayer jnpc = this.brain.jnpc();
+		boolean hurt = jnpc.getHealth() * 100.0F <= jnpc.getMaxHealth() * ImStillHereConfig.RAIDS_SPRINT_JUMP_HEALTH.get();
+		if (hurt || danger.getType().is(SPRINT_JUMP_FROM)) {
+			this.brain.navigator().enableSprintJump();
 		}
 	}
 
@@ -646,7 +736,7 @@ public class RaiderAvoidance {
 			return "fugindo de " + this.threat.getName().getString();
 		}
 		JnpcPlayer jnpc = this.brain.jnpc();
-		if (jnpc.hasEffect(MobEffects.BAD_OMEN) && jnpc.level().isVillage(jnpc.blockPosition())) {
+		if (jnpc.hasEffect(MobEffects.BAD_OMEN) && jnpc.serverLevel().isVillage(jnpc.blockPosition())) {
 			return "saindo da vila (Mau Presságio)";
 		}
 		return null;

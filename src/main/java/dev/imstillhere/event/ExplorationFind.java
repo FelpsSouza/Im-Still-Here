@@ -148,7 +148,7 @@ public final class ExplorationFind {
 			double hours = taskTicks / (double) EventRules.TICKS_PER_HOUR;
 			double chance = 1.0 - Math.pow(1.0 - ImStillHereConfig.EVENTS_EXPLORATION_FIND_CHANCE.get(), hours);
 			if (random.nextDouble() >= chance) {
-				ImStillHere.LOGGER.info("Exploration find of {}: not this time ({} h of work, chance {})", player.getPlainTextName(),
+				ImStillHere.LOGGER.info("Exploration find of {}: not this time ({} h of work, chance {})", player.getScoreboardName(),
 						String.format(java.util.Locale.ROOT, "%.2f", hours), String.format(java.util.Locale.ROOT, "%.3f", chance));
 				return null;
 			}
@@ -191,7 +191,7 @@ public final class ExplorationFind {
 		}
 		Found found = new Found(place, copy, items);
 		announce(player, record, found);
-		ImStillHere.LOGGER.info("Exploration find of {}{}: {}x {} from {} ({}) at {}, {} item(s) in the bag", player.getPlainTextName(),
+		ImStillHere.LOGGER.info("Exploration find of {}{}: {}x {} from {} ({}) at {}, {} item(s) in the bag", player.getScoreboardName(),
 				forced ? " (forced)" : "", copy.getCount(), copy.getItem(), place.id(), chest.table(), place.pos().pos().toShortString(), items);
 		if (forced) {
 			LAST_FORCED_RESULT.put(record.uuid(), copy.getCount() + "x " + copy.getHoverName().getString() + " de " + place.id()
@@ -231,7 +231,7 @@ public final class ExplorationFind {
 	 * @return sempre {@code null} (para usar no {@code return})
 	 */
 	private static @Nullable Found fail(ServerPlayer player, JnpcRecord record, boolean forced, String reason) {
-		ImStillHere.LOGGER.info("Exploration find of {}{}: none ({})", player.getPlainTextName(), forced ? " (forced)" : "", reason);
+		ImStillHere.LOGGER.info("Exploration find of {}{}: none ({})", player.getScoreboardName(), forced ? " (forced)" : "", reason);
 		if (forced) {
 			LAST_FORCED_RESULT.put(record.uuid(), "sem achado: " + reason);
 		}

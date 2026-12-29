@@ -122,7 +122,7 @@ Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhan
 | `include_players` | `true` | Põe também os jogadores reais no radar. |
 | `history` | `false` | Grava `history.jsonl` (uma linha por gravação) para o replay. |
 
-**Arquivos:** `<mundo>/im_still_here/radar/radar.json` (ao vivo) e `history.jsonl` (replay). Em desenvolvimento: `run/world/im_still_here/radar/`.
+**Arquivos:** `<mundo>/im_still_here/radar/radar.json` (ao vivo) e `history.jsonl` (replay). Em desenvolvimento: `run-1.21.1/world/im_still_here/radar/`.
 
 **Abrir ao vivo no desenvolvimento** (como fazemos nos testes longe):
 
@@ -131,7 +131,7 @@ Página fora do jogo que mostra, num mapa em forma de radar, os JNPCs (trabalhan
    ```powershell
    python -m http.server 8765 --bind 127.0.0.1
    ```
-3. Abrir `http://localhost:8765/tools/radar/radar.html?src=/run/world/im_still_here/radar/radar.json`. Com `?src=` a página relê o arquivo a cada segundo.
+3. Abrir `http://localhost:8765/tools/radar/radar.html?src=/run-1.21.1/world/im_still_here/radar/radar.json`. Com `?src=` a página relê o arquivo a cada segundo.
 
 Sem servidor web: abrir `radar.html` com dois cliques e usar **Abrir radar.json** (Chrome ou Edge; no Firefox, botão **Recarregar**). O botão **Demonstração** mostra dados inventados.
 
@@ -153,19 +153,19 @@ Configurações de execução do `build.gradle` (cada uma vira uma tarefa `run<N
 
 | Tarefa | Pasta | O que é |
 |---|---|---|
-| `runServer` | `run/` | Servidor de teste, sem janela (`--nogui`). Lê o teclado do terminal, o que permite o console por arquivo. |
-| `runClient` | `run/client/` | Cliente comum (testes manuais do usuário). |
-| `runClientAlice` | `run/alice/` | Entra sozinho em `localhost` como **Alice**. |
-| `runClientBob` | `run/bob/` | Entra sozinho como **Bob**. |
-| `runClientWatcher` | `run/watcher/` | Cliente só para **assistir** aos testes, posto em modo espectador pelo console (com `spectators_generate_chunks false` não carrega chunks). Ao sair com o servidor ligado vira JNPC: remova com `/ish clear Watcher`. |
+| `runServer` | `run-1.21.1/` | Servidor de teste, sem janela (`--nogui`). Lê o teclado do terminal, o que permite o console por arquivo. |
+| `runClient` | `run-1.21.1/client/` | Cliente comum (testes manuais do usuário). |
+| `runClientAlice` | `run-1.21.1/alice/` | Entra sozinho em `localhost` como **Alice**. |
+| `runClientBob` | `run-1.21.1/bob/` | Entra sozinho como **Bob**. |
+| `runClientWatcher` | `run-1.21.1/watcher/` | Cliente só para **assistir** aos testes, posto em modo espectador pelo console (com `spectators_generate_chunks false` não carrega chunks). Ao sair com o servidor ligado vira JNPC: remova com `/ish clear Watcher`. |
 
 O servidor usa `online-mode=false` (qualquer nome entra) e `spawn-protection=0`. O nível de log é INFO em todas.
 
 **Teste automático pelo console** (Git Bash, com `JAVA_HOME` apontando para o Java 25):
 
 ```
-tail -f run/console-in.txt | ./gradlew runServer
-echo "ish debug tools Bob" >> run/console-in.txt
+tail -f run-1.21.1/console-in.txt | ./gradlew runServer
+echo "ish debug tools Bob" >> run-1.21.1/console-in.txt
 ```
 
 **Derrubar o processo de um cliente simula o logout** (o JNPC aparece). Ao fim de cada sessão de testes: fechar os clientes, parar o servidor (`stop`) e o servidor web do radar.

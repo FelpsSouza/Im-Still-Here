@@ -1,12 +1,12 @@
 # I'm Still Here
 
-> *Your character stays in the world after you log out.* Mod NeoForge para Minecraft 26.1.2, pensado para servidores multiplayer e para o modpack All The Mods.
+> *Your character stays in the world after you log out.* Mod NeoForge para Minecraft 1.21.1, pensado para servidores multiplayer e para o modpack All The Mods 10.
 
 > Antes chamado **I Still Here**. Mundos da versão 0.6.0-alpha continuam funcionando: o mod lê os dados gravados com o nome antigo.
 
 Quando um jogador sai do servidor, o personagem dele **continua no mundo** como um NPC, o **JNPC**. Ele faz as tarefas que o jogador escreveu num livro, por um tempo limitado pela comida que leva: patrulhar a base, seguir um amigo, minerar, coletar ou caçar. Quando o jogador volta, o JNPC some e o jogador continua exatamente de onde o personagem parou, com o que ele juntou.
 
-> **Status: primeiro release Alpha.** Esta é a primeira versão jogável do mod, em NeoForge 26.1.2: as **Fases 1 a 6 estão prontas**, incluindo os 10 eventos (veja [Eventos](#eventos)). Ainda não há telas nem visual próprio (Fase 7), e alguns casos ainda não foram testados em servidores de verdade. Experimente num mundo de teste ou com backup e conte o que achou nas [issues](https://github.com/FelpsSouza/Im-Still-Here/issues). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge.
+> **Status: primeiro release Alpha.** Esta é a primeira versão jogável do mod, em NeoForge para a 1.21.1 (a versão do ATM 10): as **Fases 1 a 6 estão prontas**, incluindo os 10 eventos (veja [Eventos](#eventos)). Ainda não há telas nem visual próprio (Fase 7), e alguns casos ainda não foram testados em servidores de verdade. Experimente num mundo de teste ou com backup e conte o que achou nas [issues](https://github.com/FelpsSouza/Im-Still-Here/issues). As Fases 1 a 3 foram feitas antes em Fabric 1.21.11 (tag `v0.3.0-mc1.21.11`) e depois refeitas em NeoForge. As Fases 1 a 6 foram feitas na Minecraft 26.1.2 (tag `v0.6.0-mc26.1.2`) e levadas para a 1.21.1 em dezembro de 2026, porque a 26.1.2 estava instável e o ATM 10 é estável e tem mais mods.
 
 ---
 
@@ -38,8 +38,8 @@ patrulhar 16 ativo
 
 | Tarefa | Inglês | O que faz |
 |---|---|---|
-| `patrulhar [raio] [pacifico ou ativo]` | `patrol [radius] [peaceful or active]` | Anda em volta da base, dentro do raio (padrão 16 blocos), colhendo, replantando e cortando árvores. **Pacífico** evita a luta: foge de monstros e só enfrenta quem o atacou primeiro; **ativo** também caça e ataca monstros dentro do raio. Sem o modo, vale o padrão do servidor (ativo). |
-| `seguir <jogador>` | `follow <player>` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. |
+| `patrulhar [raio] [pacifico, ativo ou agressivo]` | `patrol [radius] [peaceful, active or aggressive]` | Anda em volta da base, dentro do raio (padrão 16 blocos), colhendo, replantando e cortando árvores. **Pacífico** evita a luta: foge de monstros e só enfrenta quem o atacou primeiro; **ativo** também caça e ataca monstros dentro do raio; **agressivo** ataca quase tudo dentro do raio (ver "Modo agressivo"). Sem o modo, vale o padrão do servidor (ativo). |
+| `seguir <jogador> [defensivo ou agressivo]` | `follow <player> [defensive or aggressive]` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. Sem o modo, defende o jogador e ajuda nas lutas dele. **Defensivo** (o antigo `pacifico`, que continua valendo): só ataca quem machucar o jogador ou o próprio JNPC. **Agressivo**: ataca quase tudo a até 12 blocos do jogador. |
 | `minerar <alvo> [raio]` | `mine <target> [radius]` | Quebra os blocos do alvo em volta da base: `carvão`, `ferro`, `minérios`, `pedra`... ou uma tag com `#` (`#c:ores/iron`). Funciona com blocos de outros mods. |
 | `coletar <alvo> [raio]` | `collect <target> [radius]` | O mesmo que minerar, com nomes de "coleta": `madeira`, `carvalho`, `areia`... Só árvores naturais (casas de madeira ficam). |
 | `caçar [alvo] [raio]` | `hunt [target] [radius]` | Caça animais em volta da base: sem alvo, qualquer animal caçável; ou `vaca`, `porco`, `galinha`, `ovelha`, `coelho`, `coguvaca`, ou uma tag com `#`. |
@@ -72,6 +72,12 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 - Só blocos à mostra, sem cavar túneis. A exceção: até 2 "blocos de acesso" para alcançar um bloco escondido de um veio já começado, ou um tronco atrás de folhas.
 - Escolhe a ferramenta mais rápida e nunca usa uma ferramenta quase quebrada. Fortuna e Toque Suave valem.
 - Não quebra bloco encostado em lava nem o bloco em que está pisando, e nunca cava um buraco para baixo de si.
+
+### Modo agressivo
+
+- O JNPC ataca o que estiver à vista, se tiver 55% ou mais de chance de vencer: monstros, pillagers, neutros, animais soltos e jogadores desconhecidos. Nunca ataca aldeões, golens, pets, animais de cercado, gente do time ou com laço de amizade.
+- Com um jogador desconhecido, às vezes ataca sem aviso; nas outras, avisa no chat e espera de 3 a 10 segundos para a pessoa ir embora. Só com o PvP ligado, e o host pode desligar (`combat.aggressive_attack_players`).
+- Creepers, só com arco ou besta e munição.
 
 ### Regras do "seguir"
 
@@ -114,7 +120,7 @@ Se uma tarefa não pode começar (o amigo do "seguir" está offline, não há ma
 
 ### Pillagers e Mau Presságio
 
-- Ele **foge de pillagers** e companhia (tag `jnpc_flee_from`) e evita a área por alguns minutos. Só luta com eles se ficar encurralado.
+- Ele **foge de pillagers** e companhia (tag `jnpc_flee_from`) e evita a área por alguns minutos. Só luta com eles se ficar encurralado, ou no modo agressivo, se puder vencer o grupo.
 - Se você saiu com **Mau Presságio**, o efeito continua correndo no JNPC, mas ele não entra em vilas: nada de raid enquanto você está fora.
 
 ### Equilíbrio (anti-farm)
@@ -166,9 +172,11 @@ A lista completa do que já funciona e do que está planejado fica em [FUNCIONAL
 ## Instalação
 
 **Requisitos**
-- Minecraft **26.1.2**
-- [NeoForge](https://neoforged.net/) **26.1.2.130** ou mais novo
-- Java 25 (o mesmo que a Mojang distribui com a 26.1.2)
+- Minecraft **1.21.1**
+- [NeoForge](https://neoforged.net/) **21.1.268** ou mais novo (o All The Mods 10 já traz um NeoForge compatível)
+- Java 21 (o mesmo que a Mojang distribui com a 1.21.1)
+
+**Testado com mods do ATM 10:** Corail Tombstone, FTB Chunks, Curios, Sophisticated Backpacks e Apotheosis.
 
 O mod é **obrigatório no servidor e no cliente**: jogadores sem o mod não entram no servidor. Coloque o `.jar` na pasta `mods/` dos dois lados.
 
@@ -242,6 +250,7 @@ Nenhum bloco, item ou mob está fixo no código: tudo vem de tags e arquivos em 
 | `tags/block/jnpc_expedition_blocks`, `tags/worldgen/biome/jnpc_expedition_ignored`, `tags/worldgen/structure/jnpc_expedition_ignored` | Blocos que a expedição recolhe (padrão: troncos e minérios) e biomas ou estruturas que nunca viram lugar de expedição. |
 | `tags/item/jnpc_inedible`, `jnpc_pillar_blocks`, `jnpc_no_square_replant` | Comidas que ele nunca come, blocos da torre e das pontes, e mudas que nunca são plantadas em 2x2. |
 
+| `tags/entity_type/jnpc_aggressive_ignored`, `jnpc_ranged_immune` | Mobs que o modo agressivo nunca ataca (abelha, allay) e mobs em que flecha não funciona (enderman). |
 | `tags/entity_type/jnpc_flee_from`, `jnpc_huntable` | Mobs dos quais ele foge (pillagers e, do Ice and Fire, a górgona e o ciclope) e animais que ele pode caçar. |
 | `tags/entity_type/jnpc_ranged_priority` | Mobs contra os quais ele prefere arco ou besta e recua para atirar (padrão: blaze, esqueleto wither, ghast). |
 | `tags/entity_type/jnpc_long_sight_targets` | Mobs que ele nota de longe (até `combat.long_sight_distance`) e ataca primeiro, sem esperar ser provocado (padrão: ghast e blaze). |
@@ -278,10 +287,10 @@ cd Im-Still-Here
 
 O `.jar` fica em `build/libs/`.
 
-- **O Gradle e o mod usam Java 25.** O arquivo `gradle/gradle-daemon-jvm.properties` pede um JDK 25 ao Gradle; se ele não achar um instalado, baixa sozinho.
+- **O mod é compilado com Java 21** (toolchain no `build.gradle`). O próprio Gradle roda num JDK 25 (`gradle/gradle-daemon-jvm.properties`); se ele não achar um instalado, baixa sozinho.
 - **Para testar localmente:**
-  - `./gradlew runServer` abre um servidor de desenvolvimento (na primeira vez, aceite a EULA em `run/eula.txt`).
-  - `./gradlew runClientAlice`, `runClientBob` e `runClientWatcher` abrem clientes que entram sozinhos em `localhost` com esses nomes (use `online-mode=false` em `run/server.properties`). O Watcher serve para observar os testes como espectador. Atenção: um espectador não mantém o JNPC no mundo.
+  - `./gradlew runServer` abre um servidor de desenvolvimento (na primeira vez, aceite a EULA em `run-1.21.1/eula.txt`).
+  - `./gradlew runClientAlice`, `runClientBob` e `runClientWatcher` abrem clientes que entram sozinhos em `localhost` com esses nomes (use `online-mode=false` em `run-1.21.1/server.properties`). O Watcher serve para observar os testes como espectador. Atenção: um espectador não mantém o JNPC no mundo.
 
 ---
 

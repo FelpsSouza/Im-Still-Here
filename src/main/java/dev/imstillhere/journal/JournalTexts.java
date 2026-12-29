@@ -38,18 +38,18 @@ import java.util.TreeMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor dos arquivos de trechos do Diário e os trechos já lidos, por chave.
  */
-public final class JournalTexts extends SimpleJsonResourceReloadListener<JournalTexts.TextFile> {
+public final class JournalTexts extends CodecJsonReloadListener<JournalTexts.TextFile> {
 
 	/**
 	 * As chaves que o código usa (para avisar no log de uma chave escrita errada num datapack). A lista
@@ -94,7 +94,7 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 	}
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_journal");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_journal");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. */
 	private static final String FOLDER = "jnpc_journal";
@@ -129,8 +129,8 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new JournalTexts());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new JournalTexts());
 	}
 
 	/**
@@ -141,10 +141,10 @@ public final class JournalTexts extends SimpleJsonResourceReloadListener<Journal
 	 * @param profiler        medidor de desempenho do jogo (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, TextFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+	protected void apply(Map<ResourceLocation, TextFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
 		Map<String, List<String>> merged = new HashMap<>();
 		// TreeMap: ordem alfabética, para o "replace" ter o mesmo efeito em qualquer servidor.
-		for (Map.Entry<Identifier, TextFile> file : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, TextFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, List<String>> entry : file.getValue().texts().entrySet()) {
 				if (!isKnown(entry.getKey())) {
 					ImStillHere.LOGGER.warn("Unknown journal text key \"{}\" in {}", entry.getKey(), file.getKey());

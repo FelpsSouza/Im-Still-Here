@@ -164,7 +164,7 @@ public final class SosAlerts {
 	private static void launchRocket(MinecraftServer server, ServerLevel level, SosEvent event, @Nullable JnpcPlayer jnpc, Vec3 source) {
 		ItemStack rocket;
 		if (jnpc != null) {
-			rocket = EventSignals.takeRocket(jnpc);
+			rocket = EventSignals.takeRocket(jnpc, "distress call alert");
 			if (rocket == null) {
 				return; // não deveria acontecer: alert() só chama com foguete no inventário
 			}
@@ -189,7 +189,7 @@ public final class SosAlerts {
 				|| player.position().distanceTo(source) <= SosEvents.revealDistance(server)) {
 			return; // offline, em outra dimensão ou já chegou
 		}
-		String text = JnpcMessages.pick(JnpcMessages.SOS_WHISPER, player.getRandom(), player.getPlainTextName());
+		String text = JnpcMessages.pick(JnpcMessages.SOS_WHISPER, player.getRandom(), player.getScoreboardName());
 		if (text == null) {
 			return; // o host tirou as frases: sem sussurro
 		}
@@ -231,12 +231,15 @@ public final class SosAlerts {
 		while (left > 0) {
 			int slot = EventSignals.rocketSlot(jnpc);
 			if (slot < 0) {
-				return;
+				break;
 			}
 			ItemStack stack = jnpc.getInventory().getItem(slot);
 			int take = Math.min(left, stack.getCount());
 			stack.shrink(take);
 			left -= take;
+		}
+		if (count > left) {
+			EventSignals.logRocketsSpent(jnpc, count - left, "distress call alerts while far");
 		}
 	}
 }

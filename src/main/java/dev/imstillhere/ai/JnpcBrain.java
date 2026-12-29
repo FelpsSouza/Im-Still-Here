@@ -89,11 +89,30 @@ public class JnpcBrain {
 	 */
 	private boolean arrivedHome;
 
+	/** O próximo chooseTask vem da chegada da volta para casa (markReachedHome): o JNPC está na base. */
+	private boolean reachedHome;
+
+	/**
+	 * O último chooseTask mandou o JNPC andar até a base para terminar a volta de uma expedição (ele
+	 * reapareceu no caminho). O resumeAt então guarda o aviso de chegada do Retorno triunfal para a chegada
+	 * de verdade, em vez de comemorar no caminho.
+	 */
+	private boolean walkingHomeFromExpedition;
+
 	/**
 	 * Fase 6, evento 10 (Saudação): o gesto em andamento (aceno ou encarada), rodando POR CIMA do comportamento
 	 * atual, como o combate; {@code null} = nenhum. Ver GreetBehavior.
 	 */
 	private @Nullable GreetBehavior greeting;
+
+	/**
+	 * Fase 6, evento 1: a comemoração de um Pedido de Socorro vencido, também POR CIMA do comportamento atual;
+	 * {@code null} = nenhuma. Ver SosCelebration.
+	 */
+	private @Nullable SosCelebration sosCelebration;
+
+	/** A comemoração do socorro já estava interrompida (luta, poção ou fuga) no tick anterior. */
+	private boolean sosCelebrationInterrupted;
 
 	/**
 	 * Fase 6, evento 10: o que o JNPC lembra da Saudação nesta aparição no mundo (quem está perto e as
@@ -121,6 +140,12 @@ public class JnpcBrain {
 
 	/** Fuga de pillagers e desvio de vilas com Mau Presságio: roda antes de tudo. */
 	private final RaiderAvoidance raiders;
+
+	/** Golpes de jogadores durante o "seguir": o que perdoar (ver FollowTolerance). */
+	private final FollowTolerance followTolerance = new FollowTolerance();
+
+	/** Tira o JNPC de dentro de um portal quando ele para ali sem querer (ver PortalStepOut). */
+	private final PortalStepOut portalStepOut = new PortalStepOut();
 
 	/** A fome: custo por atividade, comer e "sem comida". */
 	private final JnpcHunger hunger;
@@ -270,6 +295,15 @@ public class JnpcBrain {
 	}
 
 	/**
+	 * A tolerância a golpes de jogadores durante o "seguir" (usada pelo PlayerThreat).
+	 *
+	 * @return a tolerância
+	 */
+	FollowTolerance followTolerance() {
+		return this.followTolerance;
+	}
+
+	/**
 	 * Avisado (por CombatEvents) quando o JNPC leva dano de alguém. Pillager: o JNPC foge (ou se
 	 * defende, se encurralado); outro mob hostil: autodefesa.
 	 *
@@ -362,7 +396,7 @@ public class JnpcBrain {
 	 * @param text   o texto
 	 */
 	public void sayTo(ServerPlayer player, String text) {
-		player.sendSystemMessage(Component.literal("<" + this.jnpc.getPlainTextName() + "> " + text));
+		player.sendSystemMessage(Component.literal("<" + this.jnpc.getScoreboardName() + "> " + text));
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -384,6 +418,12 @@ public class JnpcBrain {
 		this.arrivedHome = false;
 		this.lastResumeEndedExpedition = false;
 		this.chooseTask(index);
+		if (this.walkingHomeFromExpedition) {
+			// Ainda no caminho de casa (ver chooseTask): o aviso de chegada espera a chegada de verdade, quando
+			// o ReturnHomeBehavior chamar o resumeAt de novo.
+			this.arrivedHome = arrivedHome;
+			return;
+		}
 		// ORDEM: a comemoração vem DEPOIS da escolha da tarefa (ou do depósito da expedição): ela guarda o
 		// comportamento escolhido e o devolve quando acaba.
 		if (arrivedHome) {
@@ -401,7 +441,31 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = celebration;
-		ImStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is celebrating its return", this.jnpc.getScoreboardName());
+	}
+
+	/**
+	 * Começa a comemoração de um Pedido de Socorro vencido (Fase 6, evento 1; chamado pelo SosEvents). O
+	 * comportamento atual não é trocado: ele espera e continua de onde estava.
+	 *
+	 * @param celebration a comemoração
+	 */
+	public void celebrateSos(SosCelebration celebration) {
+		this.stopBreaking();
+		this.navigator().stop();
+		this.sosCelebration = celebration;
+		this.sosCelebrationInterrupted = false;
+		ImStillHere.LOGGER.info("JNPC of {} is celebrating its rescue", this.jnpc.getScoreboardName());
+	}
+
+	/**
+	 * Diz se o JNPC ainda comemora um Pedido de Socorro vencido. O JnpcManager segura a viagem enquanto isso, e
+	 * a Saudação não começa.
+	 *
+	 * @return {@code true} durante a comemoração e a espera depois dela
+	 */
+	public boolean isCelebratingSos() {
+		return this.sosCelebration != null;
 	}
 
 	/**
@@ -471,6 +535,16 @@ public class JnpcBrain {
 	}
 
 	/**
+	 * Avisa que o JNPC acabou de chegar à base pela volta para casa (qualquer uma, a pé ou não). Chamado pelo
+	 * ReturnHomeBehavior logo antes do resumeAt: com isso, o chooseTask sabe que ele está em casa mesmo que
+	 * um novo cálculo da base (espalhamento do spawn) caia um pouco mais longe. Ver
+	 * ExpeditionBehavior.returningAwayFromHome.
+	 */
+	void markReachedHome() {
+		this.reachedHome = true;
+	}
+
+	/**
 	 * O miolo do {@link #resumeAt}: escolhe a tarefa a partir de uma linha do livro (ou o depósito da
 	 * expedição que acabou de voltar). Anota em {@link #lastResumeEndedExpedition} se a chegada encerrou
 	 * uma expedição.
@@ -481,24 +555,47 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.home = null; // recalcula a base: o jogador pode ter mudado a cama de lugar
+		// Volta de uma expedição, mas ainda no meio do caminho (reapareceu longe da base: encontrado na viagem
+		// para casa, ou virou dados andando para casa). Primeiro anda até a base; a chegada (ReturnHomeBehavior)
+		// chama o resumeAt de novo, e aí o bloco de baixo encerra a expedição. Correção de 2026-12-13: ver
+		// ExpeditionBehavior.returningAwayFromHome.
+		boolean reached = this.reachedHome;
+		this.reachedHome = false;
+		this.walkingHomeFromExpedition = false;
+		if (ExpeditionBehavior.returningAwayFromHome(this, reached)) {
+			this.walkingHomeFromExpedition = true;
+			int next = Math.max(Math.max(0, index), ExpeditionBehavior.returningLine(this) + 1);
+			// A linha SEGUINTE já fica gravada: se ele virar dados de novo no caminho, a ficha não aponta
+			// para a expedição (que recomeçaria).
+			this.setTaskIndex(next);
+			this.behavior = new ReturnHomeBehavior(next);
+			return;
+		}
 		// Chegada em casa depois de uma expedição (Fase 5): primeiro guarda a bolsa no Baú de Expedição,
-		// depois segue o livro a partir desta linha. Sem baú, a bolsa espera o jogador no login.
-		boolean expeditionHome = ExpeditionBehavior.finishReturn(this);
+		// depois segue o livro a partir da linha SEGUINTE à da expedição. Sem baú, a bolsa espera o jogador
+		// no login.
+		// Correção de 2026-12-13 (achado no teste do port; o código era o mesmo na 26.1.2): antes, o livro
+		// seguia da linha "index", que podia ser a própria expedição (o JNPC virou dados andando para casa:
+		// a ficha guardava a linha da expedição). Na volta ao mundo, ele guardava a bolsa e partia de novo
+		// para a mesma expedição. Agora a linha de partida é, no mínimo, a seguinte à da expedição.
+		int endedLine = ExpeditionBehavior.finishReturn(this);
+		boolean expeditionHome = endedLine >= 0;
 		this.lastResumeEndedExpedition = expeditionHome;
+		int start = expeditionHome ? Math.max(Math.max(0, index), endedLine + 1) : Math.max(0, index);
 		if (expeditionHome && !this.hunger.isStarving()
 				&& ToDoListBook.findExpeditionChest(this.jnpc).isPresent()) {
-			this.setTaskIndex(Math.max(0, index));
-			this.depositThen(null, Math.max(0, index), Math.max(0, index));
+			this.setTaskIndex(start);
+			this.depositThen(null, start, start);
 			return;
 		}
 		if (this.hunger.isStarving()) {
 			// Sem comida, nenhuma tarefa do livro volta: só a patrulha, a parada e a saída.
 			// Acontece ao voltar de uma viagem para casa ou depois de um reinício.
-			this.setTaskIndex(Math.max(0, index));
+			this.setTaskIndex(start);
 			this.behavior = new StarvingBehavior(this.starvingPatrolTask(), this.firstHuntTask());
 			return;
 		}
-		for (int i = Math.max(0, index); i < this.tasks.size(); i++) {
+		for (int i = start; i < this.tasks.size(); i++) {
 			// Bolsa cheia diante de um minerar/coletar/caçar: a tarefa não começaria (GatherBehavior.tryStart
 			// recusa; a caça não teria onde pôr a carne). Acontece num reinício no meio do caminho até o baú. Com baú, primeiro esvazia a
 			// bolsa nele e volta a esta linha; se não der, segue para a próxima (sem laço: a linha
@@ -522,14 +619,14 @@ public class JnpcBrain {
 				this.behavior = candidate;
 				// Diário de Expedição (Fase 6): anota a tarefa (uma vez por sessão, ver JournalRecorder).
 				dev.imstillhere.journal.JournalRecorder.onTaskStarted(this.jnpc, this.tasks.get(i));
-				ImStillHere.LOGGER.info("JNPC of {} started task \"{}\"", this.jnpc.getPlainTextName(), this.tasks.get(i).describe());
+				ImStillHere.LOGGER.info("JNPC of {} started task \"{}\"", this.jnpc.getScoreboardName(), this.tasks.get(i).describe());
 				return;
 			}
-			ImStillHere.LOGGER.info("JNPC of {} skipped task \"{}\" (cannot start now)", this.jnpc.getPlainTextName(), this.tasks.get(i).describe());
+			ImStillHere.LOGGER.info("JNPC of {} skipped task \"{}\" (cannot start now)", this.jnpc.getScoreboardName(), this.tasks.get(i).describe());
 		}
 		this.setTaskIndex(this.tasks.size());
 		this.behavior = null;
-		ImStillHere.LOGGER.info("JNPC of {} has no task left; standing still", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} has no task left; standing still", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -556,6 +653,11 @@ public class JnpcBrain {
 	 * anda até o baú, que fica na base, e depois segue o livro. Antes, a volta a pé o trocava e o JNPC
 	 * chegava à base sem guardar a bolsa (nada se perdia: a bolsa ia para o jogador no login).
 	 *
+	 * <p>Desde a correção de 2026-12-13, o encontro no caminho avisa antes do nascimento
+	 * (ExpeditionBehavior.expectMetOnTheWay): o cérebro escolhe a volta para casa em vez do depósito, esta
+	 * função a troca pela volta a pé, e a expedição só acaba (com o depósito e o Retorno triunfal) na base.
+	 * O depósito mantido acima fica para outros casos (ex.: bolsa cheia sem expedição).
+	 *
 	 * @param resumeIndex linha do livro a retomar ao chegar
 	 */
 	public void goHomeOnFoot(int resumeIndex) {
@@ -571,7 +673,7 @@ public class JnpcBrain {
 	 * A tarefa abandonada só volta quando o jogador relogar (o índice só anda para a frente).
 	 */
 	public void abandonTask() {
-		ImStillHere.LOGGER.info("JNPC of {} abandoned task {}", this.jnpc.getPlainTextName(), this.taskIndex);
+		ImStillHere.LOGGER.info("JNPC of {} abandoned task {}", this.jnpc.getScoreboardName(), this.taskIndex);
 		this.goHome(this.taskIndex + 1);
 	}
 
@@ -646,7 +748,7 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = new DepositBehavior(chest.get(), resumeWith, afterDeposit, ifFailed);
-		ImStillHere.LOGGER.info("JNPC of {} is taking the expedition bag to the chest at {}", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} is taking the expedition bag to the chest at {}", this.jnpc.getScoreboardName(),
 				chest.get().pos().toShortString());
 	}
 
@@ -655,7 +757,7 @@ public class JnpcBrain {
 	 * Avisos iguais seguidos não se repetem (OwnerNotices).
 	 */
 	void noticeFullBagWithoutChest() {
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full and there is no expedition chest", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full and there is no expedition chest", this.jnpc.getScoreboardName());
 		OwnerNotices.add(this.jnpc, "Seu personagem encheu a bolsa de expedição, mas não tem Baú de Expedição. "
 				+ "Escolha um com Shift + botão direito segurando o To Do List.");
 	}
@@ -671,7 +773,7 @@ public class JnpcBrain {
 		this.navigator().stop();
 		this.home = null;
 		this.behavior = resumed;
-		ImStillHere.LOGGER.info("JNPC of {} resumed \"{}\"", this.jnpc.getPlainTextName(), resumed.describe());
+		ImStillHere.LOGGER.info("JNPC of {} resumed \"{}\"", this.jnpc.getScoreboardName(), resumed.describe());
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -698,7 +800,7 @@ public class JnpcBrain {
 		this.pendingReplants.add(pending);
 		while (this.pendingReplants.size() > ImStillHereConfig.GATHER_MAX_PENDING_REPLANTS.get()) {
 			PendingReplant dropped = this.pendingReplants.removeFirst();
-			ImStillHere.LOGGER.info("JNPC of {} forgot the oldest pending 2x2 replant at {}", this.jnpc.getPlainTextName(),
+			ImStillHere.LOGGER.info("JNPC of {} forgot the oldest pending 2x2 replant at {}", this.jnpc.getScoreboardName(),
 					dropped.spots().getFirst().toShortString());
 		}
 		JnpcManager.savePendingReplants(this.jnpc, this.pendingReplants);
@@ -801,7 +903,7 @@ public class JnpcBrain {
 	 * @param killer quem matou, em texto (para o aviso ao jogador)
 	 */
 	public void onLethalHit(String killer) {
-		ImStillHere.LOGGER.info("JNPC of {} took a lethal hit from {}: it dies", this.jnpc.getPlainTextName(), killer);
+		ImStillHere.LOGGER.info("JNPC of {} took a lethal hit from {}: it dies", this.jnpc.getScoreboardName(), killer);
 		this.navigator().stop();
 		JnpcManager.requestDeath(this.jnpc, killer);
 	}
@@ -815,7 +917,7 @@ public class JnpcBrain {
 		this.stopBreaking();
 		this.navigator().stop();
 		this.behavior = new StarvingBehavior(patrolTask, this.firstHuntTask());
-		ImStillHere.LOGGER.info("JNPC of {} is out of food: patrolling around the base before leaving", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is out of food: patrolling around the base before leaving", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -910,7 +1012,7 @@ public class JnpcBrain {
 		double limit = ImStillHereConfig.PATROL_NEARBY_PLAYER_DISTANCE.get();
 		ServerPlayer nearest = null;
 		double best = limit * limit;
-		for (ServerPlayer player : this.jnpc.level().players()) {
+		for (ServerPlayer player : this.jnpc.serverLevel().players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator()) {
 				continue;
 			}
@@ -934,7 +1036,7 @@ public class JnpcBrain {
 		// "switch" com "pattern matching": cada "case" já dá a tarefa com o tipo certo.
 		return switch (task) {
 			case JnpcTask.Patrol patrol -> new PatrolBehavior(patrol);
-			case JnpcTask.Follow follow -> FollowBehavior.tryStart(this, follow.targetName());
+			case JnpcTask.Follow follow -> FollowBehavior.tryStart(this, follow.targetName(), follow.mode());
 			case JnpcTask.Gather gather -> GatherBehavior.tryStart(this, gather);
 			case JnpcTask.Hunt hunt -> new HuntBehavior(hunt);
 			case JnpcTask.Expedition expedition -> ExpeditionBehavior.tryStart(this, index, expedition);
@@ -963,7 +1065,8 @@ public class JnpcBrain {
 	 * @return {@code true} se há um comportamento em execução ou uma luta
 	 */
 	public boolean isActive() {
-		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking || this.greeting != null;
+		return this.behavior != null || this.combat.isActive() || this.raiders.isFleeing() || this.debugBreaking || this.greeting != null
+				|| this.sosCelebration != null;
 	}
 
 	/**
@@ -992,6 +1095,7 @@ public class JnpcBrain {
 		// Fase 6, evento 1: durante a emboscada de um Pedido de Socorro o JNPC não foge (pedido do usuário,
 		// 2026-12-09): a fuga de pillagers e monstros "de medo" fica de fora e o combate assume.
 		boolean ambush = dev.imstillhere.event.SosEvents.hasActiveAmbush(this.jnpc.level().getServer(), this.jnpc.getUUID());
+		this.portalStepOut.update(this); // só conta o tempo; quem age é o tick, mais abaixo
 		boolean handled = (!ambush && this.raiders.tick()) || this.potions.tick() || this.combat.tick();
 		if (handled) {
 			// Luta, poção ou fuga: solta o bloco (o progresso da quebra se perde, como num jogador) e
@@ -1005,6 +1109,23 @@ public class JnpcBrain {
 			if (this.greeting != null) {
 				this.greeting.cancel(this.jnpc);
 				this.greeting = null;
+			}
+			// Fase 6, evento 1: a comemoração do socorro só espera a luta acabar (até um limite).
+			if (this.sosCelebration != null) {
+				if (!this.sosCelebration.interrupted(this.jnpc, !this.sosCelebrationInterrupted)) {
+					this.sosCelebration = null;
+				}
+				this.sosCelebrationInterrupted = true;
+			}
+		} else if (!this.pillar.isActive() && !this.spiral.isActive() && !this.bridge.isActive() && this.portalStepOut.tick(this)) {
+			// Parado dentro de um portal: anda para fora antes que o jogo o leve. A tarefa espera e continua
+			// depois. Montando torre, escada ou ponte não: sair andando dali faria o JNPC cair.
+			this.stopBreaking();
+		} else if (this.sosCelebration != null) {
+			// Fase 6, evento 1: comemora e espera um pouco; a tarefa fica parada onde estava.
+			this.sosCelebrationInterrupted = false;
+			if (!this.sosCelebration.tick(this)) {
+				this.sosCelebration = null;
 			}
 		} else if (this.greeting != null) {
 			// Fase 6, evento 10: o gesto da Saudação ocupa o tick; o comportamento espera, parado onde estava.
@@ -1108,6 +1229,9 @@ public class JnpcBrain {
 	 */
 	public String describe() {
 		String task = this.behavior != null ? this.behavior.describe() : "parado";
+		if (this.sosCelebration != null) {
+			task = "comemorando o Pedido de Socorro vencido (" + task + ")";
+		}
 		if (this.greeting != null) {
 			task = this.greeting.describe(this.jnpc) + " (" + task + ")";
 		}
@@ -1179,7 +1303,7 @@ public class JnpcBrain {
 		}
 		this.fullBagTicks = 0.0;
 		JnpcManager.saveFullBagTicks(this.jnpc, this.fullBagTicks);
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full during patrol", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full during patrol", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -1191,7 +1315,7 @@ public class JnpcBrain {
 		}
 		this.fullBagTicks = NOT_FULL_BAG;
 		JnpcManager.saveFullBagTicks(this.jnpc, this.fullBagTicks);
-		ImStillHere.LOGGER.info("JNPC of {}: expedition bag stored, back to normal patrol", this.jnpc.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {}: expedition bag stored, back to normal patrol", this.jnpc.getScoreboardName());
 	}
 
 	/**
@@ -1277,7 +1401,7 @@ public class JnpcBrain {
 		this.breaker.cancel();
 		if (this.debugBreaking) {
 			this.debugBreaking = false;
-			ImStillHere.LOGGER.info("JNPC of {} debug break cancelled", this.jnpc.getPlainTextName());
+			ImStillHere.LOGGER.info("JNPC of {} debug break cancelled", this.jnpc.getScoreboardName());
 		}
 	}
 
@@ -1308,7 +1432,7 @@ public class JnpcBrain {
 		this.debugBreaking = false;
 		BlockBreaker.Outcome outcome = this.breaker.outcome();
 		String detail = outcome == BlockBreaker.Outcome.FAILED ? " (" + this.breaker.problem() + ")" : "";
-		ImStillHere.LOGGER.info("JNPC of {} debug break at {}: {}{}", this.jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} debug break at {}: {}{}", this.jnpc.getScoreboardName(),
 				this.breaker.target() != null ? this.breaker.target().toShortString() : "?", outcome, detail);
 	}
 

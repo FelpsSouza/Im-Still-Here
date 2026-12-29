@@ -15,7 +15,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Perigo da área da tarefa: a lista de monstros possíveis e quantos lugares foram olhados.
@@ -39,7 +39,7 @@ import net.minecraft.resources.Identifier;
  *                diz QUAL dragão mora ali (regras em DragonRules). Fase 5, lutas de dragão pela conta
  *                de DPS (2026-12-07). Fichas antigas: vazio (sem lutas de dragão até a próxima saída).
  */
-public record DangerProfile(int spots, List<Entry> entries, float dragonShare, Map<Identifier, Float> dragonAreas) {
+public record DangerProfile(int spots, List<Entry> entries, float dragonShare, Map<ResourceLocation, Float> dragonAreas) {
 
 	/** Perfil vazio: nada olhado ainda (fichas antigas e JNPCs no mundo). */
 	public static final DangerProfile UNKNOWN = new DangerProfile(0, List.of());
@@ -63,11 +63,11 @@ public record DangerProfile(int spots, List<Entry> entries, float dragonShare, M
 	 * @param night chance por tentativa, com o céu de meia-noite
 	 * @param group tamanho médio do grupo quando ele aparece (média de mínimo e máximo da lista do bioma)
 	 */
-	public record Entry(Identifier mob, float day, float night, float group) {
+	public record Entry(ResourceLocation mob, float day, float night, float group) {
 
 		/** Codec de um item: os nomes ("mob", "day"...) são os que aparecem no arquivo. */
 		public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("mob").forGetter(Entry::mob),
+				ResourceLocation.CODEC.fieldOf("mob").forGetter(Entry::mob),
 				Codec.FLOAT.fieldOf("day").forGetter(Entry::day),
 				Codec.FLOAT.fieldOf("night").forGetter(Entry::night),
 				Codec.FLOAT.fieldOf("group").forGetter(Entry::group)
@@ -84,7 +84,7 @@ public record DangerProfile(int spots, List<Entry> entries, float dragonShare, M
 			// optionalFieldOf com padrão 0: fichas gravadas antes deste campo continuam lendo.
 			Codec.FLOAT.optionalFieldOf("dragon_share", 0.0F).forGetter(DangerProfile::dragonShare),
 			// Também opcional (fichas antigas). "lenient": um nome ruim zera o mapa em vez de a ficha falhar.
-			Codec.unboundedMap(Identifier.CODEC, Codec.FLOAT).lenientOptionalFieldOf("dragon_areas", Map.of())
+			Codec.unboundedMap(ResourceLocation.CODEC, Codec.FLOAT).lenientOptionalFieldOf("dragon_areas", Map.of())
 					.forGetter(DangerProfile::dragonAreas)
 	).apply(instance, DangerProfile::new));
 

@@ -12,7 +12,7 @@
  * do lugar de verdade, pela foto. O lugar NÃO fica desbloqueado para o dono: só pisando nele.
  *
  * SavedData: dados guardados junto com o mundo (não com um jogador). Arquivo no disco:
- * world/data/im_still_here/expedition_catalog.dat
+ * world/data/im_still_here_expedition_catalog.dat
  *
  * Lido e mudado pelo ExpeditionPlaces (gravar, sortear, hora dos baús).
  */
@@ -25,25 +25,33 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * A lista de lugares conhecidos do mundo (de qualquer jogador).
  */
-public class ExpeditionCatalog extends SavedData {
+public class ExpeditionCatalog extends CodecSavedData<ExpeditionCatalog> {
+
+	/**
+	 * A receita de gravação deste arquivo (ver CodecSavedData).
+	 *
+	 * @return o {@link #CODEC}
+	 */
+	@Override
+	protected Codec<ExpeditionCatalog> codec() {
+		return CODEC;
+	}
+
 
 	/** Receita de gravação: a lista de lugares, na ordem em que entraram. */
 	public static final Codec<ExpeditionCatalog> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			ExpeditionPlace.CODEC.listOf().fieldOf("places").forGetter(data -> List.copyOf(data.places))
 	).apply(instance, ExpeditionCatalog::new));
 
-	/** Tipo do SavedData: nome do arquivo, como criar um vazio e a receita. */
-	public static final SavedDataType<ExpeditionCatalog> TYPE = new SavedDataType<>(
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "expedition_catalog"), ExpeditionCatalog::new, CODEC);
+	/** Nome do arquivo: {@code world/data/im_still_here_expedition_catalog.dat} (ver CodecSavedData). */
+	public static final String FILE_NAME = ImStillHere.MOD_ID + "_expedition_catalog";
 
 	/** Os lugares. O mais antigo fica no começo (é o primeiro a sair quando o limite enche). */
 	private final List<ExpeditionPlace> places = new ArrayList<>();
@@ -68,7 +76,7 @@ public class ExpeditionCatalog extends SavedData {
 	 * @return o catálogo
 	 */
 	public static ExpeditionCatalog get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		return CodecSavedData.get(server, FILE_NAME, ExpeditionCatalog::new, CODEC);
 	}
 
 	/**
@@ -83,7 +91,7 @@ public class ExpeditionCatalog extends SavedData {
 	 * @param perRegion   quantos lugares da mesma região cabem (expedition.places_per_region)
 	 * @return {@code true} se o lugar deve entrar
 	 */
-	public boolean wants(String kind, Identifier id, GlobalPos pos, double minDistance, int perRegion) {
+	public boolean wants(String kind, ResourceLocation id, GlobalPos pos, double minDistance, int perRegion) {
 		int sameRegion = 0;
 		for (ExpeditionPlace known : this.places) {
 			if (!known.kind().equals(kind) || !known.id().equals(id)) {

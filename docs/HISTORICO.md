@@ -20,6 +20,74 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o código Fabric ficou guardado na tag `v0.3.0-mc1.21.11`, como referência de lógica. O mod foi reconstruído em NeoForge 26.1.2, fase por fase, com os mesmos critérios de aceite. O Sinytra Connector (ponte Fabric → NeoForge) foi descartado: o mod mexe a fundo no jogador, na conexão e no salvamento.
 **Lição:** antes da primeira linha de código, confira a versão exata do jogo e o loader **do modpack alvo** e fixe os dois no `CLAUDE.md`. Uma API de mod não roda em outro loader.
 
+## 0.1 A segunda troca de versão: da 26.1.2 para a 1.21.1 (2026-12-13)
+
+**Problema:** com as Fases 1 a 6 prontas, a Minecraft 26.1.2 (e o ATM da 26.x) se mostrou instável em vários computadores e com vários mods.
+**Causa:** a 26.1.2 é uma versão nova; boa parte dos mods e dos modpacks ainda está se ajustando a ela. O ATM 10 (Minecraft 1.21.1, NeoForge) é o modpack maduro, com mais mods e mais jogadores.
+**Solução:** a versão da 26.1.2 ficou guardada na tag `v0.6.0-mc26.1.2`, e o mod é portado para a 1.21.1 no branch `neoforge-1.21.1`, antes da Fase 7 (o código de cliente é o que mais muda entre as versões). Plano em `PLANO_PORT_1.21.1.md`.
+**Lição:** escolha a versão pelo que os jogadores usam hoje, não pela mais nova. Faça o port **antes** das partes que mais mudam entre versões (telas, modelos, renderização), para não fazê-las duas vezes.
+
+**Build da 1.21.1 (etapa 1 do port):** os arquivos de build seguem o MDK oficial da 1.21.1 (Java 21, ModDevGradle 2.0.150, NeoForge 21.1.268, a mesma versão do ATM10 8.7). Diferença que pega: na 1.21.1 o `neoforge.mods.toml` **exige** `modLoader="javafml"` e `loaderVersion`, que a 26.1 deixou de pedir. A primeira compilação deu 1.132 erros, quase todos de nomes que mudaram entre as versões.
+**Lição:** compare o projeto com o MDK da versão nova arquivo por arquivo (`diff`), em vez de confiar na memória do que mudou.
+
+**Código da 1.21.1 (etapa 2 do port, 2026-12-13):** de 1.132 erros a zero. A maior parte foi troca de nome (`Identifier` → `ResourceLocation`, pacotes de entidades, efeitos, regras do jogo). As mudanças que pediram código novo:
+- **Inventários de blocos e itens:** a 1.21.1 não tem a API de transferência com transações da 26.1; usa `IItemHandler`. Sem transação, o mod **simula antes de tirar** (`extractItem(..., true)`) e só depois tira de verdade, e devolve à bolsa o que não coube no baú.
+- **Dados salvos do mundo:** sem `SavedDataType`; a classe `CodecSavedData` refaz o "salvar por codec". Os arquivos passam a ser `world/data/im_still_here_<nome>.dat`.
+- **JSON de datapack:** o leitor da 1.21.1 entrega o JSON cru; a classe `CodecJsonReloadListener` refaz a leitura por codec, com as condições do NeoForge.
+- **Leitura do .dat do jogador:** a classe `PlayerDataFile` lê o arquivo e atualiza os dados de versões antigas do jogo.
+- **Entrada do JNPC no mundo:** na 1.21.1, o `placeNewPlayer` lê o .dat do disco **de novo** e o aplica ao jogador, o que desfaria a posição e o tempo longe calculados pelo mod. Um mixin (`PlayerListMixin`) entrega ao jogo os dados já lidos, sem aplicá-los outra vez.
+- **Dano de queda:** a 1.21.1 só calcula a queda de um jogador quando chega o pacote de movimento do cliente; o JNPC não tem cliente. Ele chama a mesma conta a cada movimento (como o jogador falso do Carpet).
+- **Itens sem os componentes da 26.1:** escudo pela habilidade `SHIELD_BLOCK` do NeoForge; comida pelo componente `FOOD` (a sobra, como a tigela, vem dele); a tag do jogo `burn_in_daylight` não existe e virou a tag do mod `jnpc_burn_in_daylight`.
+**Lição:** um método com o mesmo nome pode fazer outra coisa em outra versão. O `compute` dos modificadores de atributo da 1.21.1 soma **todos** os atributos juntos (a 26.1 filtrava por atributo), e o `placeNewPlayer` da 1.21.1 relê o .dat. Compilar não pega isso: é preciso ler o método nos fontes.
+
+**Mixins, access transformer e dados (etapa 3 do port, 2026-12-13):** dos 10 mixins, 9 acham o ponto de encaixe na 1.21.1 sem mudança. O do desgaste extra (`ItemStackWearMixin`) não achava, porque o método da 26.1.2 não existe; ele passou a "embrulhar" a conta do Inquebrável dentro de `ItemStack.hurtAndBreak`, que recebe o mesmo número. Os três campos do access transformer existem com os mesmos nomes. A receita do To Do List foi para o formato da 1.21.1 (cada ingrediente vira `{"item": ...}` ou `{"tag": ...}`, e o nome do item é um texto em JSON). Uma checagem automática comparou os IDs das tags e dos arquivos de datapack com os dados da 1.21.1 e achou 5 que só existem em versões mais novas: as prateleiras (saíram de `jnpc_chest_refused`), `#minecraft:grass_blocks` e `#minecraft:substrate_overworld` (trocadas por `#minecraft:dirt`, que na 1.21.1 já tem grama, podzol, micélio, lama e musgo) e o carvalho pálido (os apelidos "carvalho pálido" e "pale oak" saíram de `jnpc_targets`).
+**Lição:** uma tag que cita um ID obrigatório (sem `"required": false`) que não existe não carrega inteira, e o jogo só avisa no log. Conferir as tags por script, contra os dados da versão, é mais seguro que ler à mão.
+
+**Pasta de testes e primeira partida (etapa 4 do port, 2026-12-13):** a pasta `run/` tinha os mundos e cerca de 60 mods da 26.1.2. Os testes da 1.21.1 passaram para `run-1.21.1/` (nome em `testRunDir`, no `build.gradle`), com mundo novo (`world_1211`) e sem mods extras. Primeira partida: o servidor ligou sem erro do mod; a Alice entrou e recebeu o livro; ao sair, o JNPC nasceu no lugar dela e, sem ninguém perto, virou só dados; ao voltar, ela entrou onde o JNPC saiu do mundo. Os arquivos do mundo saíram com os nomes novos (`im_still_here_jnpcs.dat` e os outros).
+**Lição:** antes do primeiro teste numa versão mais antiga, separe a pasta de testes. Abrir um mundo salvo numa versão mais nova pode estragá-lo, e os mods da outra versão nem carregam.
+
+**Testes das Fases 2 e 3 na 1.21.1 (etapa 5 do port, 2026-12-13):** com a Alice como JNPC e o Bob online, no mundo `world_1211`. Funcionou: livro com tarefas por página; `coletar madeira 16` (52 troncos, folhas e blocos de acesso); depósito no Baú de Expedição (52 troncos e 1 muda no baú, bolsa vazia, sem item duplicado); patrulha ativa com colheita e replantio do trigo, luta com zumbi (espada com 3 pontos de desgaste), caça de vaca respeitando a população mínima (carne e couro na bolsa); comer pão para se curar; fuga e defesa quando o Bob atacou; `seguir Bob` a pé, revide a um ataque do Bob e poção de cura jogada no Bob com vida abaixo de 40%; volta ao mundo depois de um reinício do servidor; de quebra, um Pedido de Socorro sorteado e a morte do JNPC (bolsa perdeu 74%, jogador entrou na base com vida e fome cheias, Diário entregue).
+Dois problemas achados e corrigidos:
+- **Olhar preso no chão** (visto pelo usuário): a regra do homem do Fim (`GazeGuard`) não conferia a linha de visão. Um homem do Fim numa caverna, uns 70 blocos abaixo, fazia o JNPC olhar "para os pés dele", e de tão longe esse ângulo é quase o mesmo da cabeça, então ele ficava preso olhando para baixo. Agora valem as mesmas condições do jogo (`EnderMan.isLookingAtMe`): linha de visão e nada na cabeça que o proteja. O problema já existia na 26.1.2.
+- **"Display entity Not a string" no log** (do port): o painel do `/ish debug status` não mandava o campo de alinhamento do texto, que a 1.21.1 sempre tenta ler. Agora manda `"alignment": "center"`.
+**Lição:** uma regra de "olhar" precisa das mesmas condições que o jogo usa, inclusive as que parecem óbvias (enxergar através de blocos). E o F3+B desenha uma linha azul por entidade: o painel de status, montado na cabeça do JNPC, também ganha a sua (o usuário viu "duas linhas de visão").
+
+**Testes das Fases 4 a 6 na 1.21.1 (etapa 5 do port, 2026-12-13):** no mesmo mundo, com o radar aberto. Funcionou, sem correção de código:
+- **Fase 4:** saída para "só dados" com o perigo anotado; 2 h de conta longe (269 troncos por valor esperado); volta ao mundo com o Bob perto; bolsa e Diário no login; **reinício do servidor com o JNPC longe** (a ficha voltou e a conta seguiu); fim da comida longe, com a saída e a fala.
+- **Fase 5:** expedição a um lugar desbloqueado e às terras desconhecidas (viagem de ida e de volta, trabalho e lutas longe, recompensa do lugar); `/list` sem o JNPC; saída no criativo e com o jogador morto sem JNPC; 24 h de sessão encerram com a fala.
+- **Fase 6:** se perder na viagem (forçado e sorteado), acampamento (com a chance em 100% na config), retorno triunfal (forçado, chegada à base pelo fim da viagem com o Bob a 56 blocos), saudação (forçada); antes, um Pedido de Socorro sorteado.
+Observações para depois (o código dessas partes é o mesmo da 26.1.2; o port só trocou nomes):
+- **Retorno triunfal no encontro do caminho:** quando um jogador encontra o JNPC voltando de uma expedição, ele já se dá por "em casa" ao reaparecer (`ExpeditionBehavior.finishReturn`) e vai direto guardar a bolsa; o `goHomeOnFoot` não roda e a chegada não é avisada, então não há comemoração. **Corrigido no mesmo dia** (abaixo).
+- **Expedição repetida:** chegando em casa como dados e voltando ao mundo depois (um jogador chegou perto), o JNPC guardou a bolsa e partiu de novo para a mesma expedição, em vez de passar para a linha seguinte do livro. Na chegada ao vivo, ele passou ("sem tarefa, parado"). **Corrigido no mesmo dia** (abaixo).
+- **Depósito interrompido:** o JNPC a caminho do baú sai do mundo se ninguém está perto; a bolsa fica com ele e é entregue no login (nada se perde, mas o baú não recebe).
+- **Acampamento forçado durante a viagem:** a marca do `/ish debug event 4` fica presa à sessão longe da viagem e se perde na chegada (só o comando de teste).
+- **Radar:** 2 avisos "Could not write the JNPC radar file" quando o navegador lia o arquivo no mesmo instante (Windows trava o arquivo aberto); a próxima gravação funciona.
+**Lição:** antes de testar algo que depende da noite, confira o `doDaylightCycle`: neste mundo ele estava desligado, o relógio parado em 12.000 (dia), e o acampamento "não funcionava" só por isso.
+
+**Correção da volta da expedição (2026-12-13, pedida pelo usuário depois dos testes):**
+- **Causa do Retorno triunfal perdido:** ao reaparecer no mundo, o cérebro encerrava a expedição onde o JNPC estivesse. Agora `ExpeditionBehavior.returningAwayFromHome` confere se ele ainda está no caminho, e nesse caso o cérebro o manda andar até a base: a expedição, o depósito e a comemoração acontecem na chegada. O encontro no caminho avisa antes do nascimento (`expectMetOnTheWay`), e a chegada da volta para casa avisa que ele está em casa (`JnpcBrain.markReachedHome`). Nos outros casos vale a distância, com folga.
+- **Causa da expedição repetida:** a volta a pé gravava na ficha a linha da própria expedição (o `chooseTask` grava a linha do comportamento escolhido). Se o JNPC virava dados no caminho, a volta ao mundo seguia o livro dessa linha e partia de novo. Agora o fim da expedição (`finishReturn`) devolve a linha dela, e o livro segue no mínimo da linha seguinte; no caminho, a linha seguinte já fica gravada.
+- **Armadilha achada no teste:** sem cama, a base é o spawn do mundo com o espalhamento do jogo (gamerule `spawnRadius`, 10 blocos), e cada cálculo dela sorteia um ponto diferente. Com uma folga fixa de 16 blocos, o JNPC que acabava de chegar "estava longe" e comemorou como se não viesse de uma expedição. A folga agora é 16 blocos mais o dobro do raio do spawn, e a chegada pela volta para casa sempre conta como "em casa".
+- **Testado:** encontrado pelo Bob a 45 blocos da base, o JNPC andou até ela, só lá encerrou a expedição, comemorou ("expedition minecraft:beach x40") e guardou a bolsa, e o livro seguiu ("sem tarefa, parado"). Com o Bob indo embora logo depois do encontro, o JNPC virou dados a 17 blocos da base. Na volta do Bob ao mundo, guardou a bolsa e não repetiu a expedição. De quebra, uma morte longe (enderman, bolsa perdeu 65%) e um Pedido de Socorro sorteado com sucesso.
+
+**Etapa 9 do port, o que faltava (2026-12-13):**
+- **Prova de itens:** a Alice saiu com 10 diamantes, 5 esmeraldas, nível 5 e uma espada com 100 de desgaste. Depois de um relogin em 35 s, no meio do depósito no baú, voltou com os mesmos itens, os 17 troncos que o JNPC cortou e a espada com 3 pontos a mais. Depois, com o JNPC trabalhando, o servidor foi derrubado à força (sem salvar). O JNPC voltou do último salvamento, e a Alice voltou com os mesmos diamantes, esmeraldas e nível: nada duplicado. Os troncos cortados depois do salvamento sumiram junto com o corte das árvores (o mundo também voltou), então nada se perdeu de verdade.
+- **Pillagers:** o JNPC fugiu de dois pillagers e, encurralado na beira de um barranco, se defendeu. O Mau Presságio da Alice passou para o JNPC. Sem armadura, ele morreu para eles, e a morte seguiu as regras.
+- **Seguir pelo portal (corrigido):** o JNPC ia até o portal atrás do Bob, mas virava dados no Overworld antes de atravessar. O Bob já estava no Nether, e os 5 s de `far.vanish_delay` venciam os 4 s da travessia (o servidor estava atrasado). Agora, indo ao portal ou dentro dele, ele não conta como "sozinho" (`FollowBehavior.isGoingThroughPortal`, usado pela `FarSimulation`). Testado: atravessou e seguiu o Bob no Nether.
+- **Baús extras:** com o Baú de Expedição cheio (27 pilhas) e a bolsa cheia (`/ish debug fillbag`), o JNPC pôs um baú temporário ao lado, guardou nele os 1.728 itens e deixou o aviso para o jogador.
+- **Eventos com estruturas** (lugares desbloqueados pela Alice: ruína oceânica fria, naufrágio e vila): na expedição à ruína, Escavação forçada (2 blocos para pincel, pepita de ouro e trigo, 2 pontos de desgaste no pincel) e Achado de exploração forçado (abóboras do baú do naufrágio; o raio foi a 256 só para o teste, porque o naufrágio fica a 200 blocos). Um baú da ruína rendeu um mapa do tesouro (a busca do tesouro funciona na 1.21.1). Na expedição à vila, Ajuda do golem forçada (1,9 de dano evitado numa luta com afogados; `risk.encounters_per_hour` foi a 1000 só para o teste), e um acampamento sorteado. Os valores voltaram ao padrão. O Mapa do tesouro forçado (`/ish debug event 3`) só vale no jogo: fica para o teste com o usuário.
+
+**Etapa 10 do port: teste com os mods do ATM 10 (2026-12-13).** Seleção de 13 mods copiados do ATM 10 8.0 do usuário para `run-1.21.1/mods` (servidor) e para as pastas dos clientes: Corail Tombstone 9.5.4, FTB Chunks 2101.1.21 (com FTB Library e FTB Teams), Curios 9.5.1, Sophisticated Backpacks 3.25.77 (com Sophisticated Core), Apotheosis 8.7.0 (com Apothic Attributes, Apothic Enchanting e Placebo), Lootr e Architectury. O servidor e os dois clientes abriram sem erro do mod. O único erro no log é do Apotheosis: o livro dele precisa do Patchouli, que não entrou na seleção.
+- **Lápide (Tombstone):** com o mod de lápide, o JNPC morre de verdade e o Tombstone cria a lápide com tudo: inventário, bolsa de expedição, livro e a mochila do espaço do Curios. O jogador entra na base, com vida cheia, e recebe a chave da lápide (regra do próprio Tombstone). O XP segue a regra do Tombstone (`xp_loss_on_death = 95`). Morte por monstro ao vivo e morte longe (o JNPC volta e morre) também funcionaram. **Atenção ao ler o teste:** o Tombstone junta uma morte nova na lápide antiga do mesmo jogador, se houver uma por perto, em vez de criar outra. Por isso parecia que algumas mortes não tinham lápide; os itens estavam na lápide anterior.
+- **Claims (FTB Chunks):** com a área da base protegida pelo Bob, o JNPC da Alice não quebrou nenhum tronco ("a quebra foi recusada") e não depositou no Baú de Expedição nem nos baús temporários dentro da área ("o baú não abriu"); a bolsa ficou com ele e o aviso foi guardado para a Alice.
+- **Mochila (Sophisticated Backpacks) e Curios:** com comida só dentro da mochila, o JNPC comeu pão de dentro dela, primeiro com a mochila no inventário e depois no espaço de costas do Curios (o log mostra o espaço 1000, o primeiro do Curios). Para o teste, a mochila foi criada com `sophisticatedcore:storage_uuid` no `/item replace`, porque uma mochila nunca aberta ainda não tem inventário.
+- **Apotheosis (corrigido):** os dados de elites, invasores e raridades não eram lidos na 1.21.1. No Apotheosis 8.7 eles ficam em `data/<ns>/apothic_elites/` (e `apothic_invaders/`, `rarities/`), sem a pasta `apotheosis/` a mais que a versão da 26.1.2 usa. Sem erro no log: as lutas longe só seguiam com monstros comuns. Agora o log mostra "Loaded Apotheosis far-fight data: 4 elite(s), 23 invader(s), 5 rarities" (os mesmos números que o Apotheosis registra), e numa hora longe com o nível de mundo Pinnacle o JNPC enfrentou um elite (Honeyed Archer). Arquivos de outra pasta `rarities/` com outro `type` ficam de fora.
+- **Observações:** (1) no começo do teste, a primeira lápide da Alice sumiu sem explosão por perto, enquanto o Bob estava no criativo ao lado, e o Bob ganhou as conquistas "Diamonds!" e "Stone Age" sem ter os itens no inventário depois. Não deu para reproduzir; fica para o teste com o usuário. (2) `/damage Alice 100 minecraft:generic` não machucou o JNPC com os mods (vida continuou 20); `minecraft:out_of_world` e os golpes de monstros funcionaram. (3) Com a área protegida, o aviso diz "os 3 baús temporários estão cheios", mas na verdade estavam protegidos. (4) A Alice ficou com o nível de mundo Pinnacle do Apotheosis (o comando para voltar ao Haven precisa dela online).
+
+**Etapa 11 do port: documentos (2026-12-13).** O `CLAUDE.md`, o `README.md`, o `DESIGN.md`, o `GUIA_DO_CODIGO.md`, o `PROXIMOS_PASSOS.md`, o `FUNCIONALIDADES.md` e o plano do port passaram a dizer 1.21.1 (NeoForge 21.1.268, Java 21, fontes em `neoforge-21.1.268-sources.jar`, clientes `runClientAlice` e `runClientBob`, mods do ATM 10 na pasta de testes). O que ficou para depois entrou no "Acompanhamento das fases" do `DESIGN.md` (linhas "Port 1.21.1"). As seções antigas do `PROXIMOS_PASSOS.md` continuam como histórico, com um aviso de que os achados delas são dos fontes da 26.1.2. Um Javadoc do `JnpcManager.spawn` ainda citava a classe `PrepareSpawnTask` da 26.1.2: agora explica que na 1.21.1 o login normal fica dentro de `PlayerList.placeNewPlayer`.
+- **Lição:** num port, os documentos envelhecem em lugares que o compilador não aponta (versões, nomes de classes do jogo nos comentários, comandos de teste). Uma busca por "26.1" em todos os arquivos achou cada ponto.
+- **Textos de partida das pendências da Fase 6** (`PROMPTS_FASE_6.md`, eventos 1, 5, 9 e 10): agora citam a 1.21.1, o branch `neoforge-1.21.1`, a pasta certa do projeto (estava "Minecraft I'm Still Here"), a pasta de testes `run-1.21.1` e a seção do port no `PROXIMOS_PASSOS.md`. Como os quatro usam a mesma pasta de testes e o mesmo branch, são feitos um de cada vez.
+
 ---
 
 ## Fase 1 — JNPC no logout e no login
@@ -730,7 +798,95 @@ Este arquivo é atualizado a cada etapa. Entradas novas entram no fim da fase em
 **Solução:** o comando muda junto a chave das permissões.
 **Lição:** uma ferramenta de teste que mexe numa chave precisa mexer em tudo que usa essa chave. Senão o teste mostra um defeito que o jogo não tem, ou esconde um que tem.
 
+### O login que cancelava a emboscada (pendências do evento 1, 2026-12-28)
+**Problema:** o jogador do JNPC entrou no meio da emboscada e o pedido acabou como "cancelado, o JNPC saiu", sem olhar quantos monstros tinham morrido. Com quase todos mortos, o ajudante perderia a recompensa.
+**Causa:** no login, o JNPC sai do mundo antes de o jogador real entrar, com até cerca de 1 s entre as duas coisas. A checagem do pedido roda 1 vez por segundo: quando caía nesse intervalo, não achava o JNPC e cancelava. A regra dos 50% fica no evento de login, que chegava tarde.
+**Solução:** com um login desse jogador em andamento (`JnpcManager.isLoggingIn`), a checagem espera, e o evento de login decide.
+**Lição:** a troca do JNPC pelo jogador não é instantânea. Todo código que roda por tempo e procura o JNPC precisa saber distinguir "sumiu" de "está sendo trocado". E um erro que depende do instante pode passar em vários testes antes de aparecer.
+
+### O dano que a absorção escondia (pendências do evento 1, 2026-12-28)
+**Problema:** com corações de absorção (maçã dourada, poção), o JNPC apanhava e o bônus do Pedido de Socorro continuava quase cheio.
+**Causa:** o evento de dano do NeoForge informa o dano que chegou à vida, já sem a parte que a absorção segurou.
+**Solução:** o mod soma também a parte absorvida (`getReduction(ABSORPTION)`). No teste, 12,8 de dano contado com 12 pontos de absorção: bônus de 5,4%, em vez de uns 14%.
+**Lição:** "dano" tem vários números no caminho do golpe. Antes de usar um, veja em que ponto da conta ele é medido.
+
+### A trovoada que o acampamento apagava (pendências do evento 5, 2026-12-28)
+**Problema:** uma trovoada que começava com o JNPC acampado era descartada inteira. Se ela continuasse depois do acampamento, ele trabalhava normalmente no meio da trovoada.
+**Causa:** a trovoada é sorteada uma vez só, no instante em que é vista. Nesse instante ele estava acampado, e a regra "os dois nunca juntos" a marcava como passada.
+**Solução:** a janela da tempestade passa a começar no fim do acampamento, que já está gravado na previsão. Uma sobra de menos de 1 minuto não conta.
+**Lição:** quando dois eventos não podem acontecer juntos, decida também o que acontece com a parte que não se sobrepõe.
+
 ---
+
+### A caminhada que parava no meio (pendências do evento 9, 2026-12-28)
+
+- **Problema:** com o lugar do trabalho a poucos blocos da base e ninguém perto, o JNPC às vezes virava dados no meio da caminhada para casa. A expedição não era encerrada e o livro parava até alguém chegar perto.
+- **Causa:** uma corrida entre a caminhada e o prazo de 5 s sem jogador perto (`far.vanish_delay`). Quem chegava antes não mostrava o defeito.
+- **Solução:** se o prazo vence no meio da caminhada, o resto do caminho vira uma viagem comum.
+- **Lição:** para repetir um defeito que só aparece às vezes, vale encurtar o prazo da corrida (aqui, 1 s).
+
+### O JNPC que encarava o chão (2026-12-28)
+
+- **Problema:** parado, o JNPC olhava para o chão; andando, olhava para a frente. Achado pelo usuário, com fotos.
+- **Causa:** o NeoForge dispara o `EnderManAngerEvent` antes de o jogo conferir o olhar, para todo homem do Fim a até 64 blocos. O mod entendia o evento como "ele está me encarando" e virava a cabeça para os pés do mob, em geral numa caverna embaixo. Andando, o navegador endireitava a cabeça a cada tick.
+- **Solução:** o mod confere se o JNPC aponta para a cabeça do mob e o enxerga antes de desviar (`GazeGuard.isStaringAt`).
+- **Lição:** o nome de um evento não diz quando ele dispara; é preciso ler no código do jogo o ponto exato. Uma correção parecida de 2026-12-13 cobriu só o outro caminho.
+
+### A expedição que recomeçava e a que atravessava o portal (2026-12-28)
+
+- **Problema:** com um jogador perto do lugar, a viagem recomeçava a cada 2 s, zerando o trabalho; no Nether, o JNPC ia parar no mundo normal.
+- **Causa:** a chegada contava a altura (lugar numa caverna, JNPC na superfície); e o portal, que não tem colisão, passava por espaço livre.
+- **Solução:** chegada medida só na horizontal; portal não é chão seguro.
+- **Lição:** a primeira correção do portal passou no teste, mas pôs o JNPC em cima da moldura. Confira o lugar exato, não só se o defeito sumiu.
+
+### Os minérios que rendiam duas vezes (2026-12-29)
+
+- **Problema:** cada visita de um jogador ao lugar da expedição fazia os mesmos minérios renderem de novo.
+- **Causa:** longe, nada é quebrado no mundo, e cada conta usava a foto inteira do lugar.
+- **Solução:** a expedição guarda o que já rendeu, e a conta seguinte desconta.
+- **Lição:** ao corrigir uma conta, procure quem guarda uma cópia do dado. O Pedido de Socorro guardava a anotação antiga e devolveria o lugar cheio por outro caminho.
+
+### O JNPC que ia e voltava diante do jogador (2026-12-29)
+
+- **Problema:** depois de fugir de um jogador, o JNPC esperava 5 s, voltava, via o jogador e fugia de novo: 5 idas e voltas em 30 s.
+- **Causa:** a espera era mais curta que o medo (30 s depois do último golpe).
+- **Solução:** com um jogador, ele espera longe até o medo passar e volta uma vez só.
+- **Lição:** quando dois relógios cuidam do mesmo comportamento, um precisa conhecer o outro.
+
+### O JNPC que não era empurrado (2026-12-29)
+
+- **Problema:** golpes de jogadores machucavam o JNPC sem empurrá-lo.
+- **Causa:** quando um jogador acerta outro, o servidor manda o empurrão para o computador da vítima e desfaz a velocidade do lado dele. O JNPC não tem computador do outro lado.
+- **Solução:** o JNPC não liga a marca que faz o jogo desfazer a velocidade (`JnpcPlayer.markHurt`).
+- **Lição:** com um jogador falso, desconfie de tudo que o servidor entrega para o cliente resolver (o dano de queda já tinha sido assim).
+
+### As viagens para casa sem motivo (2026-12-29)
+
+- **Problema:** patrulhando a base, o JNPC sumia por 8 s e "viajava para casa" de 36 blocos.
+- **Causa:** ele parava por acaso dentro do portal do Nether ao lado da base e atravessava. A primeira suspeita (uma caverna) estava errada: a distância registrada era a mesma das voltas do Nether.
+- **Solução:** a primeira correção proibia atravessar portais; o usuário preferiu manter a travessia e fazer o JNPC sair do portal quando para nele.
+- **Lição:** prefira corrigir o acidente a tirar a capacidade.
+
+### O baú trancado que derrubava o servidor (2026-12-29)
+
+**Sintoma:** com o Baú de Expedição trancado, o servidor caía quando o JNPC voltava de longe com a bolsa cheia, e podia cair de novo a cada religada.
+**Causa:** a conta do tempo longe roda antes de o JNPC ganhar a conexão. O jogo tentava mandar a ele a mensagem "o baú está trancado" por uma conexão que ainda não existia.
+**Solução:** `JnpcPlayer` ignora mensagens e sons enquanto não tem conexão, e um erro na conferência da permissão (por exemplo, de um mod de claim) vira recusa, antes de qualquer item sair da bolsa.
+**Lição:** código que roda antes de o jogador falso estar completo não pode supor que ele tem conexão.
+
+### O golpe de espada que acertava o aldeão (2026-12-29)
+
+- **Problema:** o modo agressivo nunca escolhe um aldeão como alvo, mas o aldeão perdia vida.
+- **Causa:** o golpe em área da espada, regra do próprio jogo, fere quem está ao lado do alvo.
+- **Solução:** o evento `SweepAttackEvent` do NeoForge desliga o golpe em área quando alguém que não é inimigo está perto.
+- **Lição:** não basta escolher bem o alvo; confira também quem mais o ataque alcança.
+
+### O JNPC que sumia quando o login caía no meio (2026-12-29)
+
+- **Problema:** o jogo do dono caía no carregamento e o JNPC não estava mais no mundo.
+- **Causa:** o JNPC sai assim que o login começa, para não haver dois jogadores iguais, e a ficha era apagada ali, antes de o jogador entrar de fato.
+- **Solução:** a ficha fica guardada até o login terminar; se a conexão some antes, o JNPC renasce com ela.
+- **Lição:** só apague um estado quando o próximo já estiver garantido.
 
 ## Lições gerais
 

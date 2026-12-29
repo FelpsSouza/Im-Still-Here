@@ -6,8 +6,9 @@
  * Os mixins do mod estão listados em src/main/resources/im_still_here.mixins.json, que é declarado no
  * neoforge.mods.toml; um mixin que não estiver lá é ignorado.
  *
- * Por que mixin aqui: o NeoForge 26.1.2 não tem evento para mudar a conta do limite de jogadores
- * nem para esconder a mensagem de entrada (conferido nos fontes do NeoForge).
+ * Por que mixin aqui: o NeoForge não tem evento para mudar a conta do limite de jogadores, nem para
+ * esconder a mensagem de entrada, nem para trocar a leitura do .dat na entrada (conferido nos fontes do
+ * NeoForge 21.1.268, da 1.21.1).
  *
  * CONEXÕES: usa JnpcPlayer (para reconhecer um JNPC) e JnpcManager.countJnpcs.
  */
@@ -20,11 +21,15 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.imstillhere.jnpc.JnpcManager;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Mixin na {@link PlayerList}: JNPCs não ocupam vaga e não anunciam a entrada.
@@ -70,5 +75,30 @@ public abstract class PlayerListMixin {
 	private boolean imstillhere$hideJnpcJoinMessage(PlayerList playerList, Component message, boolean overlay,
 			@Local(argsOnly = true) ServerPlayer player) {
 		return !(player instanceof JnpcPlayer);
+	}
+
+	/**
+	 * Port para a 1.21.1: na entrada do JNPC, o {@code placeNewPlayer} não lê o .dat de novo.
+	 *
+	 * <p>Na 1.21.1, {@code placeNewPlayer} chama {@code load(player)}, que lê o .dat do disco e o aplica ao
+	 * jogador. Para um jogador real, é a leitura normal. Para o JNPC, o JnpcManager já leu e aplicou o .dat e
+	 * depois mudou coisas (posição, tempo longe, comida gasta); ler de novo desfaria tudo. Aqui, quando é um
+	 * JNPC com dados guardados, o método devolve esses dados sem aplicá-los: o {@code placeNewPlayer} só os
+	 * usa para escolher a dimensão, o modo de jogo e a montaria.
+	 *
+	 * <p>{@code @Inject} no começo ("HEAD") com {@code cancellable}: o código do mod roda antes do método do
+	 * jogo e, com {@code setReturnValue}, encerra o método com esse resultado (o resto não roda).
+	 *
+	 * @param player o jogador que está entrando
+	 * @param cir    o "controle" do mixin, que permite devolver o resultado
+	 */
+	@Inject(method = "load", at = @At("HEAD"), cancellable = true)
+	private void imstillhere$useJnpcSpawnTag(ServerPlayer player, CallbackInfoReturnable<Optional<CompoundTag>> cir) {
+		if (player instanceof JnpcPlayer jnpc) {
+			CompoundTag tag = jnpc.takeSpawnTag();
+			if (tag != null) {
+				cir.setReturnValue(Optional.of(tag));
+			}
+		}
 	}
 }

@@ -27,7 +27,7 @@ import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.jnpc.ExtraWear;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -43,7 +43,7 @@ public final class ExcavationBrush {
 
 	/** Os itens que contam como pincel (tag de item do datapack; ver o cabeçalho). */
 	public static final TagKey<Item> BRUSHES = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_brushes"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_brushes"));
 
 	/**
 	 * Pontos de desgaste por bloco escavado, como no jogo (BrushItem: hurtAndBreak(1) a cada bloco

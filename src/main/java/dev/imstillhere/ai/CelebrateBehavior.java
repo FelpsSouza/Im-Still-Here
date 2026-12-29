@@ -4,10 +4,10 @@
  * O QUE O JNPC FAZ (decisões do usuário, 2026-12-11; PROXIMOS_PASSOS.md, evento 9), em
  * events.triumphant_return_pause_seconds (4 s):
  *  - para e olha para o jogador que viu a chegada (o mais perto);
- *  - dá JUMPS saltos (3), agachando no ar a cada salto, como um jogador feliz;
+ *  - dá 3 saltos, agachando no ar a cada salto, como um jogador feliz;
  *  - no primeiro salto toca o chifre (se tiver; não se gasta) e começa a soltar TODOS os foguetes que tiver,
- *    no máximo events.triumphant_return_max_rockets (6), um a cada ROCKET_INTERVAL_TICKS (sequência rápida;
- *    os foguetes se gastam). Sem foguetes, só o chifre; sem os dois, só a comemoração e a fala;
+ *    no máximo events.triumphant_return_max_rockets (6), um a cada events.rocket_interval_seconds (0,25 s,
+ *    o atraso de um jogador humano; decisão de 2026-12-28; os foguetes se gastam). Sem foguetes, só o chifre; sem os dois, só a comemoração e a fala;
  *  - no fim balança o braço e diz a fala (motivo triumphant_return do jnpc_messages) aos jogadores reais a
  *    até events.triumphant_return_witness_distance blocos;
  *  - depois devolve o controle ao comportamento que o cérebro já tinha escolhido (o depósito da expedição
@@ -24,14 +24,13 @@
  * INTERRUPÇÃO: atacado no meio, o combate do cérebro assume o tick (JnpcBrain.tick) e este comportamento
  * para de rodar; quando ele volta, a comemoração já passou da hora e termina na hora, sem repetir nada.
  *
- * CONEXÕES: criado pelo TriumphantReturn (pacote event) por JnpcBrain.celebrate; usa o EventSignals (chifre e
- * foguete); no fim chama TriumphantReturn.onCelebrated (registro para o Diário e linha do radar).
+ * CONEXÕES: criado pelo TriumphantReturn (pacote event) por JnpcBrain.celebrate; usa o CelebrationMoves
+ * (saltos, chifre e foguetes, os mesmos da comemoração do Pedido de Socorro); no fim chama TriumphantReturn.onCelebrated (registro para o Diário e linha do radar).
  */
 package dev.imstillhere.ai;
 
 import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
-import dev.imstillhere.event.EventSignals;
 import dev.imstillhere.event.TriumphantReturn;
 import dev.imstillhere.jnpc.JnpcMessages;
 import dev.imstillhere.jnpc.JnpcPlayer;
@@ -42,26 +41,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.MoveToSkySeeingSpot;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
@@ -79,25 +76,7 @@ public class CelebrateBehavior implements JnpcBehavior {
 	 * sem mexer no código.
 	 */
 	public static final TagKey<EntityType<?>> CELEBRATING_VILLAGERS = TagKey.create(Registries.ENTITY_TYPE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_celebrating_villagers"));
-
-	/** Quantos saltos o JNPC dá (pedido do usuário: "saltos e o ato de agachar durante os saltos"). */
-	private static final int JUMPS = 3;
-
-	/** Tick (da comemoração) do primeiro salto: um instante parado, olhando para quem viu, antes de pular. */
-	private static final int FIRST_JUMP_TICK = 5;
-
-	/** Ticks entre um foguete e o seguinte (3 ticks = 0,15 s: a "sequência rápida" pedida). */
-	private static final int ROCKET_INTERVAL_TICKS = 3;
-
-	/** Ticks antes do fim em que o JNPC balança o braço e diz a fala (10 = 0,5 s). */
-	private static final int SPEECH_TICKS_BEFORE_END = 10;
-
-	/** Altura (blocos) acima dos pés de onde sai o som do chifre e o foguete do JNPC. */
-	private static final double SIGNAL_HEIGHT = 1.5;
-
-	/** Altura (blocos) acima do lugar em que o som distante do foguete parece explodir. */
-	private static final double FAR_BLAST_HEIGHT = 20.0;
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_celebrating_villagers"));
 
 	/** Chance de cada aldeão soltar um foguete (no jogo, na raid vencida, eles soltam vários ao longo do tempo). */
 	private static final double VILLAGER_ROCKET_CHANCE = 0.5;
@@ -127,20 +106,8 @@ public class CelebrateBehavior implements JnpcBehavior {
 	/** Ticks desde o começo (contados só quando este comportamento roda). */
 	private int ticks;
 
-	/** Saltos já dados. */
-	private int jumpsDone;
-
-	/** O chifre já tocou (ou não havia chifre). */
-	private boolean hornDone;
-
-	/** Foguetes do JNPC já soltos. */
-	private int rocketsFired;
-
-	/** Os foguetes do JNPC acabaram antes do máximo (sem foguetes, só o chifre). */
-	private boolean rocketsGone;
-
-	/** O chifre tocou de fato (para o registro). */
-	private boolean usedHorn;
+	/** Os saltos, o chifre e os foguetes. */
+	private final CelebrationMoves moves;
 
 	/** Já falou. */
 	private boolean spoke;
@@ -168,6 +135,7 @@ public class CelebrateBehavior implements JnpcBehavior {
 		this.haul = haul;
 		this.forced = forced;
 		this.totalTicks = (int) Math.round(ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_PAUSE_SECONDS.get() * 20.0);
+		this.moves = new CelebrationMoves(this.totalTicks, ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_MAX_ROCKETS.get(), "triumphant return");
 	}
 
 	/**
@@ -178,13 +146,13 @@ public class CelebrateBehavior implements JnpcBehavior {
 	@Override
 	public void tick(JnpcBrain brain) {
 		JnpcPlayer jnpc = brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		long now = level.getGameTime();
 		if (this.startGameTime < 0L) {
 			this.begin(brain, level, now);
 		}
 		// Voltou de uma luta (ou de outra interrupção) depois da hora: termina na hora, sem repetir nada.
-		if (now - this.startGameTime > this.totalTicks + SPEECH_TICKS_BEFORE_END) {
+		if (now - this.startGameTime > this.totalTicks + CelebrationMoves.SPEECH_TICKS_BEFORE_END) {
 			this.finish(brain);
 			return;
 		}
@@ -193,12 +161,11 @@ public class CelebrateBehavior implements JnpcBehavior {
 		if (seen != null && seen.level() == level) {
 			jnpc.lookAt(EntityAnchorArgument.Anchor.EYES, seen.getEyePosition());
 		}
-		this.tickJumps(jnpc);
-		if (this.ticks >= FIRST_JUMP_TICK) {
-			this.tickSignals(jnpc, level);
+		this.moves.tick(jnpc, level, this.ticks);
+		if (this.ticks >= CelebrationMoves.FIRST_JUMP_TICK) {
 			this.tickVillagers(jnpc, level);
 		}
-		if (!this.spoke && this.ticks >= this.totalTicks - SPEECH_TICKS_BEFORE_END) {
+		if (!this.spoke && this.ticks >= this.totalTicks - CelebrationMoves.SPEECH_TICKS_BEFORE_END) {
 			this.spoke = true;
 			jnpc.swing(InteractionHand.MAIN_HAND, true);
 			this.speak(jnpc);
@@ -226,63 +193,13 @@ public class CelebrateBehavior implements JnpcBehavior {
 		// getEntitiesOfClass: as entidades de um tipo (Mob) dentro de uma caixa em volta do JNPC; o filtro
 		// fica com a tag, a vida e a distância de verdade (a caixa é um cubo).
 		List<Mob> found = level.getEntitiesOfClass(Mob.class, jnpc.getBoundingBox().inflate(radius),
-				mob -> mob.is(CELEBRATING_VILLAGERS) && mob.isAlive() && mob.distanceToSqr(jnpc) <= (double) radius * radius);
+				mob -> mob.getType().is(CELEBRATING_VILLAGERS) && mob.isAlive() && mob.distanceToSqr(jnpc) <= (double) radius * radius);
 		for (Mob mob : found) {
-			this.villagers.put(mob, FIRST_JUMP_TICK + jnpc.getRandom().nextInt(VILLAGER_JUMP_MAX_TICKS));
+			this.villagers.put(mob, CelebrationMoves.FIRST_JUMP_TICK + jnpc.getRandom().nextInt(VILLAGER_JUMP_MAX_TICKS));
 			if (jnpc.getRandom().nextDouble() < VILLAGER_ROCKET_CHANCE) {
-				this.villagerRockets.put(mob, FIRST_JUMP_TICK + jnpc.getRandom().nextInt(Math.max(1, this.totalTicks - FIRST_JUMP_TICK)));
+				this.villagerRockets.put(mob, CelebrationMoves.FIRST_JUMP_TICK + jnpc.getRandom().nextInt(Math.max(1, this.totalTicks - CelebrationMoves.FIRST_JUMP_TICK)));
 			}
 		}
-	}
-
-	/**
-	 * Os saltos do JNPC: pula quando está no chão e é a hora do próximo salto; agacha enquanto está no ar e
-	 * levanta ao tocar o chão. O pulo é a "tecla" de pular (setJumping): a física do jogador (aiStep) pula
-	 * sozinha quando a tecla está apertada e ele está no chão.
-	 *
-	 * @param jnpc o JNPC
-	 */
-	private void tickJumps(JnpcPlayer jnpc) {
-		// Os saltos ficam espalhados pela comemoração, deixando o fim livre para a fala.
-		int spacing = Math.max(1, (this.totalTicks - SPEECH_TICKS_BEFORE_END - FIRST_JUMP_TICK) / JUMPS);
-		boolean jumpTime = this.jumpsDone < JUMPS && this.ticks >= FIRST_JUMP_TICK + this.jumpsDone * spacing;
-		if (jumpTime && jnpc.onGround()) {
-			jnpc.setJumping(true);
-			this.jumpsDone++;
-		} else {
-			jnpc.setJumping(false);
-		}
-		// Agachado só no ar (o "pulinho agachado" de um jogador feliz).
-		jnpc.setShiftKeyDown(!jnpc.onGround() && this.jumpsDone > 0);
-	}
-
-	/**
-	 * O chifre (uma vez, no primeiro salto) e os foguetes do JNPC (um a cada ROCKET_INTERVAL_TICKS, até o
-	 * máximo da config ou acabarem).
-	 *
-	 * @param jnpc  o JNPC
-	 * @param level a dimensão
-	 */
-	private void tickSignals(JnpcPlayer jnpc, ServerLevel level) {
-		if (!this.hornDone) {
-			this.hornDone = true;
-			Holder<Instrument> horn = EventSignals.hornOf(jnpc);
-			if (horn != null) {
-				EventSignals.playHorn(level, jnpc, jnpc.position().add(0.0, SIGNAL_HEIGHT, 0.0), horn.value());
-				this.usedHorn = true;
-			}
-		}
-		int max = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_MAX_ROCKETS.get();
-		if (this.rocketsGone || this.rocketsFired >= max || (this.ticks - FIRST_JUMP_TICK) % ROCKET_INTERVAL_TICKS != 0) {
-			return;
-		}
-		ItemStack rocket = EventSignals.takeRocket(jnpc); // o foguete se gasta
-		if (rocket == null) {
-			this.rocketsGone = true; // acabaram: sem foguetes, só o chifre
-			return;
-		}
-		EventSignals.fireRocket(level, jnpc.position().add(0.0, SIGNAL_HEIGHT, 0.0), rocket, FAR_BLAST_HEIGHT);
-		this.rocketsFired++;
 	}
 
 	/**
@@ -320,7 +237,8 @@ public class CelebrateBehavior implements JnpcBehavior {
 			// Como no jogo: só ao ar livre (nada acima do aldeão), senão o foguete explodiria no teto.
 			if (mob.isAlive() && mob.level() == level && MoveToSkySeeingSpot.hasNoBlocksAbove(level, mob, mob.blockPosition())) {
 				ItemStack firework = villagerFirework(mob);
-				Projectile.spawnProjectile(new FireworkRocketEntity(level, mob, mob.getX(), mob.getEyeY(), mob.getZ(), firework), level, firework);
+				// 1.21.1: o foguete é criado e posto no mundo direto (a 26.1.2 tinha Projectile.spawnProjectile).
+				level.addFreshEntity(new FireworkRocketEntity(level, mob, mob.getX(), mob.getEyeY(), mob.getZ(), firework));
 				this.villagerRocketsFired++;
 			}
 		}
@@ -354,14 +272,14 @@ public class CelebrateBehavior implements JnpcBehavior {
 		// Com algo para contar, a fala do caso (expedição ou pilhas); senão (comando de teste), a genérica.
 		String key = this.haul.count() <= 0 ? JnpcMessages.TRIUMPHANT_RETURN
 				: this.haul.expedition() ? JnpcMessages.TRIUMPHANT_RETURN_EXPEDITION : JnpcMessages.TRIUMPHANT_RETURN_STACKS;
-		String text = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getPlainTextName());
+		String text = JnpcMessages.pick(key, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (text == null) {
 			return;
 		}
 		text = text.replace(JnpcMessages.COUNT_PLACEHOLDER, Integer.toString(this.haul.count()));
-		Component line = Component.literal("<" + jnpc.getPlainTextName() + "> ").append(withPlace(text, TriumphantReturn.placeName(this.haul)));
+		Component line = Component.literal("<" + jnpc.getScoreboardName() + "> ").append(withPlace(text, TriumphantReturn.placeName(this.haul)));
 		double limit = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (!(player instanceof JnpcPlayer) && player.distanceToSqr(jnpc) <= limit * limit) {
 				player.sendSystemMessage(line);
 			}
@@ -395,16 +313,15 @@ public class CelebrateBehavior implements JnpcBehavior {
 	 */
 	private void finish(JnpcBrain brain) {
 		JnpcPlayer jnpc = brain.jnpc();
-		jnpc.setShiftKeyDown(false);
-		jnpc.setJumping(false);
+		this.moves.release(jnpc);
 		List<String> witnesses = new ArrayList<>();
 		double limit = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (!(player instanceof JnpcPlayer) && !player.isSpectator() && player.distanceToSqr(jnpc) <= limit * limit) {
-				witnesses.add(player.getPlainTextName());
+				witnesses.add(player.getScoreboardName());
 			}
 		}
-		TriumphantReturn.onCelebrated(jnpc, this.haul, this.usedHorn, this.rocketsFired, this.villagers.size(),
+		TriumphantReturn.onCelebrated(jnpc, this.haul, this.moves.usedHorn(), this.moves.rocketsFired(), this.villagers.size(),
 				this.villagerRocketsFired, witnesses, this.forced);
 		brain.endCelebration(this.next);
 	}

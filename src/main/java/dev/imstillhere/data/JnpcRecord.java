@@ -24,7 +24,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ClientInformation;
-import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.HumanoidArm;
@@ -98,8 +97,9 @@ public record JnpcRecord(GameProfile profile, int modelCustomisation, HumanoidAr
 	 * quanto para ler. Os nomes dos campos ("model_customisation"...) são os que aparecem no arquivo.
 	 */
 	public static final Codec<JnpcRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			// STORED_GAME_PROFILE guarda UUID, nome e propriedades (skin) no formato padrão do jogo.
-			ExtraCodecs.STORED_GAME_PROFILE.forGetter(JnpcRecord::profile),
+			// GAME_PROFILE guarda UUID, nome e propriedades (skin) no formato padrão do jogo. Na 1.21.1 ele
+			// fica num campo "profile" (a 26.1.2 tinha o STORED_GAME_PROFILE, com os campos soltos na ficha).
+			ExtraCodecs.GAME_PROFILE.fieldOf("profile").forGetter(JnpcRecord::profile),
 			Codec.INT.fieldOf("model_customisation").forGetter(JnpcRecord::modelCustomisation),
 			HumanoidArm.CODEC.fieldOf("main_hand").forGetter(JnpcRecord::mainHand),
 			Codec.LONG.fieldOf("created_at").forGetter(JnpcRecord::createdAtMillis),
@@ -316,12 +316,12 @@ public record JnpcRecord(GameProfile profile, int modelCustomisation, HumanoidAr
 
 	/** @return UUID do jogador jogador do JNPC (o JNPC usa o mesmo UUID) */
 	public UUID uuid() {
-		return this.profile.id();
+		return this.profile.getId();
 	}
 
 	/** @return nome do jogador jogador do JNPC */
 	public String name() {
-		return this.profile.name();
+		return this.profile.getName();
 	}
 
 	/**
@@ -340,8 +340,8 @@ public record JnpcRecord(GameProfile profile, int modelCustomisation, HumanoidAr
 				this.modelCustomisation, // camadas da skin iguais às do jogador real
 				this.mainHand,           // mão principal igual à do jogador real
 				false,                   // filtro de texto: irrelevante
-				false,                   // "allowsListing": não aparece na amostra de jogadores da lista de servidores
-				ParticleStatus.MINIMAL   // partículas: irrelevante, ninguém vê a tela do JNPC
+				false                    // "allowsListing": não aparece na amostra de jogadores da lista de servidores
+				// (a 26.1.2 tinha mais um campo, o nível de partículas; a 1.21.1 não tem)
 		);
 	}
 }

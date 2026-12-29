@@ -7,13 +7,14 @@
  *  - a ordem das linhas é a prioridade;
  *  - linha com erro: avisada e ignorada; as outras valem;
  *  - raio da patrulha opcional (padrão da config); acima do máximo é reduzido, com aviso;
- *  - modo da patrulha opcional (pacifico ou ativo; peaceful ou active); sem ele, vale o padrão da config;
+ *  - modo da patrulha opcional (pacifico, ativo ou agressivo; peaceful, active ou aggressive); sem ele, vale o padrão da config;
+ *  - seguir: modo pacífico opcional depois do nome ("ativo" também é aceito: é o comportamento normal);
  *  - minerar/coletar: alvo por apelido (TargetAliases) ou por tag com "#"; raio opcional no fim;
  *  - caçar: alvo opcional por apelido (HuntTargetAliases), tipo de entidade ou tag com "#"; raio
  *    opcional no fim (mesmo padrão e máximo do minerar/coletar).
  *
  * Exemplos válidos: "patrulhar", "patrulhar 16", "patrulhar ativo", "patrulhar 16 pacifico",
- * "patrol 20 active", "seguir Bob", "follow Bob", "minerar carvão 16", "coletar madeira",
+ * "patrol 20 active", "seguir Bob", "seguir Bob defensivo", "follow Bob", "minerar carvão 16", "coletar madeira",
  * "coletar carvalho escuro 20", "mine #c:ores/iron 16", "caçar", "caçar vaca 16", "hunt 20".
  *
  * CONEXÕES: usado pelo ToDoListBook (ao fechar o livro, para avisar erros; e ao criar o JNPC,
@@ -31,7 +32,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Block;
@@ -74,6 +75,12 @@ public final class TaskParser {
 
 	/** Palavras do modo ativo da patrulha. */
 	private static final Set<String> ACTIVE_WORDS = Set.of("ativo", "active");
+
+	/** Palavras do modo agressivo (patrulha e seguir). */
+	private static final Set<String> AGGRESSIVE_WORDS = Set.of("agressivo", "aggressive");
+
+	/** Palavras do modo defensivo do seguir. "pacifico" (o primeiro nome dele) continua valendo nos livros antigos. */
+	private static final Set<String> DEFENSIVE_WORDS = Set.of("defensivo", "defensive", "pacifico", "peaceful");
 
 	/** Formato de um nome de jogador do Minecraft: 1 a 16 letras, números ou "_". */
 	private static final Pattern PLAYER_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
@@ -128,7 +135,7 @@ public final class TaskParser {
 					tasks.add(parseExpedition(words));
 				} else {
 					problems.add(where + ": tarefa desconhecida \"" + words[0]
-							+ "\". Use \"patrulhar [raio] [pacifico|ativo]\", \"seguir <jogador>\", "
+							+ "\". Use \"patrulhar [raio] [pacifico|ativo|agressivo]\", \"seguir <jogador> [defensivo|agressivo]\", "
 							+ "\"minerar <alvo> [raio]\", \"coletar <alvo> [raio]\", \"caçar [alvo] [raio]\" ou \"expedição <bioma|estrutura|desconhecida>\".");
 				}
 			}
@@ -146,7 +153,7 @@ public final class TaskParser {
 	 */
 	private static void parsePatrol(String[] words, String where, List<JnpcTask> tasks, List<String> problems) {
 		if (words.length > 3) {
-			problems.add(where + ": use \"patrulhar [raio] [pacifico|ativo]\".");
+			problems.add(where + ": use \"patrulhar [raio] [pacifico|ativo|agressivo]\".");
 			return;
 		}
 		Integer radius = null;
@@ -157,11 +164,13 @@ public final class TaskParser {
 				mode = ImStillHereConfig.PatrolMode.PEACEFUL;
 			} else if (ACTIVE_WORDS.contains(word) && mode == null) {
 				mode = ImStillHereConfig.PatrolMode.ACTIVE;
+			} else if (AGGRESSIVE_WORDS.contains(word) && mode == null) {
+				mode = ImStillHereConfig.PatrolMode.AGGRESSIVE;
 			} else if (word.matches("\\d{1,6}") && radius == null) {
 				// Até 6 dígitos: cabe num int sem estourar; valores grandes são reduzidos abaixo.
 				radius = Integer.parseInt(word);
 			} else {
-				problems.add(where + ": \"" + words[i] + "\" não é um raio (número) nem um modo (pacifico ou ativo).");
+				problems.add(where + ": \"" + words[i] + "\" não é um raio (número) nem um modo (pacifico, ativo ou agressivo).");
 				return;
 			}
 		}
@@ -179,7 +188,8 @@ public final class TaskParser {
 	}
 
 	/**
-	 * Lê "seguir &lt;jogador&gt;".
+	 * Lê "seguir &lt;jogador&gt; [defensivo|agressivo]". O modo vem sempre depois do nome, para não
+	 * confundir a palavra com um jogador que se chame "defensivo".
 	 *
 	 * @param words     palavras da linha
 	 * @param where     "página X, linha Y"
@@ -189,9 +199,21 @@ public final class TaskParser {
 	 */
 	private static void parseFollow(String[] words, String where, @Nullable String ownerName,
 			List<JnpcTask> tasks, List<String> problems) {
-		if (words.length != 2) {
-			problems.add(where + ": use \"seguir <jogador>\", com o nome de um jogador.");
+		if (words.length < 2 || words.length > 3) {
+			problems.add(where + ": use \"seguir <jogador> [defensivo|agressivo]\", com o nome de um jogador.");
 			return;
+		}
+		JnpcTask.FollowMode mode = JnpcTask.FollowMode.STANDARD;
+		if (words.length == 3) {
+			String word = normalize(words[2]);
+			if (DEFENSIVE_WORDS.contains(word)) {
+				mode = JnpcTask.FollowMode.DEFENSIVE;
+			} else if (AGGRESSIVE_WORDS.contains(word)) {
+				mode = JnpcTask.FollowMode.AGGRESSIVE;
+			} else if (!ACTIVE_WORDS.contains(word)) {
+				problems.add(where + ": \"" + words[2] + "\" não é um modo do seguir. Use \"defensivo\", \"agressivo\" ou deixe só o nome do jogador.");
+				return;
+			}
 		}
 		String target = words[1];
 		if (!PLAYER_NAME.matcher(target).matches()) {
@@ -202,7 +224,7 @@ public final class TaskParser {
 			problems.add(where + ": o JNPC não pode seguir a si mesmo (ele é o próprio personagem do jogador).");
 			return;
 		}
-		tasks.add(new JnpcTask.Follow(target));
+		tasks.add(new JnpcTask.Follow(target, mode));
 	}
 
 	/**
@@ -250,8 +272,8 @@ public final class TaskParser {
 				return;
 			}
 		}
-		// BuiltInRegistries.BLOCK.get(tag): a lista de blocos da tag, se a tag existe no servidor.
-		if (BuiltInRegistries.BLOCK.get(tag).isEmpty()) {
+		// BuiltInRegistries.BLOCK.getTag(tag): a lista de blocos da tag, se a tag existe no servidor.
+		if (BuiltInRegistries.BLOCK.getTag(tag).isEmpty()) {
 			problems.add(where + ": a tag #" + tag.location() + " não existe neste servidor.");
 			return;
 		}
@@ -401,14 +423,14 @@ public final class TaskParser {
 	 */
 	private static @Nullable HuntTarget huntTarget(String text) {
 		boolean isTag = text.startsWith("#");
-		Identifier id = Identifier.tryParse(isTag ? text.substring(1) : text);
+		ResourceLocation id = ResourceLocation.tryParse(isTag ? text.substring(1) : text);
 		if (id == null) {
 			return null;
 		}
 		if (isTag) {
 			TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, id);
 			// get(tag): a lista de tipos da tag, se ela existe no servidor.
-			return BuiltInRegistries.ENTITY_TYPE.get(tag).isPresent() ? new HuntTarget(tag, null) : null;
+			return BuiltInRegistries.ENTITY_TYPE.getTag(tag).isPresent() ? new HuntTarget(tag, null) : null;
 		}
 		// getOptional: o tipo com esse nome, se existe (sem cair no tipo padrão do registro).
 		return BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(type -> new HuntTarget(null, type)).orElse(null);

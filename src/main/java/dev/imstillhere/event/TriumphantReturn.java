@@ -56,7 +56,7 @@ import java.util.UUID;
 import dev.imstillhere.journal.JournalBook;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -120,7 +120,7 @@ public final class TriumphantReturn {
 		if (haul.expedition()) {
 			return JournalBook.placeName(haul.placeKind(), haul.place());
 		}
-		Identifier id = haul.place().isEmpty() ? null : Identifier.tryParse(haul.place());
+		ResourceLocation id = haul.place().isEmpty() ? null : ResourceLocation.tryParse(haul.place());
 		Optional<Item> item = id == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(id);
 		return item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal("coisas"));
 	}
@@ -241,7 +241,7 @@ public final class TriumphantReturn {
 			EventRules.markStartedOutsideCap(server, record, EVENT_ID, now + cooldown);
 		}
 		result(brain.jnpc(), String.format(java.util.Locale.ROOT, "celebrating (%s %s x%d, seen by %s%s)", haul.expedition() ? "expedition" : "stacks",
-				haul.place(), haul.count(), witness.getPlainTextName(), forced ? ", forced" : ""));
+				haul.place(), haul.count(), witness.getScoreboardName(), forced ? ", forced" : ""));
 		brain.celebrate(new CelebrateBehavior(brain.behavior(), witness, haul, forced));
 	}
 
@@ -307,7 +307,7 @@ public final class TriumphantReturn {
 		double limit = ImStillHereConfig.EVENTS_TRIUMPHANT_RETURN_WITNESS_DISTANCE.get();
 		ServerPlayer nearest = null;
 		double best = limit * limit;
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator()) {
 				continue;
 			}
@@ -434,6 +434,6 @@ public final class TriumphantReturn {
 	 */
 	static void result(JnpcPlayer jnpc, String result) {
 		LAST_RESULT.put(jnpc.getUUID(), result);
-		ImStillHere.LOGGER.info("Triumphant return of {}: {}", jnpc.getPlainTextName(), result);
+		ImStillHere.LOGGER.info("Triumphant return of {}: {}", jnpc.getScoreboardName(), result);
 	}
 }

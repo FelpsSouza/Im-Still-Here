@@ -25,6 +25,7 @@ package dev.imstillhere.event;
 
 import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
+import dev.imstillhere.data.CampGate;
 import dev.imstillhere.data.EventSavedData;
 import dev.imstillhere.data.ExpeditionPlace;
 import dev.imstillhere.data.ExpeditionState;
@@ -41,7 +42,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +50,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.storage.ServerLevelData;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -93,7 +94,7 @@ public final class MishapEvents {
 	 * sem recompilar o mod. Padrão: minas abandonadas, cidades ancestrais, fortalezas e câmaras de desafio.
 	 */
 	public static final TagKey<Structure> STORM_SHELTERED = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_storm_sheltered"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_storm_sheltered"));
 
 	/**
 	 * Duração da tempestade forçada pelo comando de teste quando não há trovoada de verdade no mundo, em minutos.
@@ -103,6 +104,12 @@ public final class MishapEvents {
 
 	/** Ticks num minuto (o relógio do mundo anda 20 ticks por segundo). */
 	private static final long TICKS_PER_MINUTE = 20L * 60L;
+
+	/**
+	 * Menor sobra (ticks) de uma trovoada depois do acampamento que ainda vira tempestade: 1 minuto, porque o
+	 * Diário conta em minutos inteiros (decisão do usuário, 2026-12-28).
+	 */
+	private static final long MIN_AFTER_CAMP_TICKS = TICKS_PER_MINUTE;
 
 	/**
 	 * JNPCs com o "se perder" forçado pelo comando de teste (/ish debug event 5 &lt;jogador&gt; perder), esperando a
@@ -235,18 +242,21 @@ public final class MishapEvents {
 			return;
 		}
 		ServerLevel level = server.getLevel(place.get().pos().dimension());
-		if (level == null || !level.canHaveWeather()) {
+		// "Pode ter clima": com céu e sem teto, fora do Fim (a mesma regra do Level.canHaveWeather da 26.1.2,
+		// que não existe na 1.21.1).
+		if (level == null || !level.dimensionType().hasSkyLight() || level.dimensionType().hasCeiling()
+				|| level.dimension() == net.minecraft.world.level.Level.END) {
 			data.removeStorm(record.uuid());
 			return;
 		}
 		// Lugar subterrâneo (estrutura da tag jnpc_storm_sheltered): a tempestade não pega o JNPC.
-		if (place.get().isStructure() && level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(place.get().id())
+		if (place.get().isStructure() && level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(place.get().id())
 				.map(holder -> holder.is(STORM_SHELTERED)).orElse(false)) {
 			data.removeStorm(record.uuid());
 			return;
 		}
 		Biome.Precipitation precipitation = level.getBiome(place.get().pos().pos()).value()
-				.getPrecipitationAt(place.get().pos().pos(), level.getSeaLevel());
+				.getPrecipitationAt(place.get().pos().pos());
 		if (precipitation == Biome.Precipitation.NONE) {
 			data.removeStorm(record.uuid());
 			return;
@@ -275,7 +285,10 @@ public final class MishapEvents {
 	 * vê acaba no primeiro dos dois. O começo é agora (ou a chegada ao lugar, se o JNPC ainda está na viagem de
 	 * ida); o fim é o fim da trovoada, com teto de events.mishap_storm_max_minutes desde o começo.
 	 *
-	 * <p>O CLIMA DO SERVIDOR É UM SÓ (server.getWeatherData): todas as dimensões com clima chovem juntas.
+	 * <p>NO ACAMPAMENTO: se a trovoada começa com o JNPC acampado, só vale a parte depois do fim do acampamento
+	 * (sorteada uma vez, com a mesma chance), e só se sobrar pelo menos MIN_AFTER_CAMP_TICKS.
+	 *
+	 * <p>O CLIMA DO SERVIDOR É UM SÓ (o da dimensão principal): todas as dimensões com clima chovem juntas.
 	 *
 	 * @param server o servidor
 	 */
@@ -286,7 +299,9 @@ public final class MishapEvents {
 			return;
 		}
 		long now = server.overworld().getGameTime();
-		WeatherData weather = server.getWeatherData();
+		// 1.21.1: o clima fica nos dados da dimensão principal (a 26.1.2 tinha um WeatherData separado). Os
+		// nomes dos métodos (isThundering, getRainTime...) são os mesmos.
+		ServerLevelData weather = server.getWorldData().overworldData();
 		boolean thunderstorm = weather.isThundering() && weather.isRaining();
 		JnpcSavedData jnpcs = JnpcSavedData.get(server);
 		for (Map.Entry<UUID, StormGate> entry : storms.entrySet()) {
@@ -315,19 +330,26 @@ public final class MishapEvents {
 			if (gate.rolledUntil() > 0L && now < gate.rolledUntil() + SAME_STORM_SLACK_TICKS) {
 				continue;
 			}
-			long start = Math.max(now, gate.arrivalTick());
+			// Acampado (janela prevista do Acampamento, evento 4), o JNPC já está abrigado e os dois nunca acontecem
+			// juntos (decisão do usuário). Desde 2026-12-28, a parte da trovoada que sobra DEPOIS do acampamento
+			// vale: a tempestade começa quando ele acaba. campEnd = 0: não está acampado agora.
+			long campEnd = data.camp(uuid).filter(campGate -> campGate.farSince() == record.farSince())
+					.filter(campGate -> campGate.campingAt(now)).map(CampGate::windowEnd).orElse(0L);
+			long start = Math.max(Math.max(now, gate.arrivalTick()), campEnd);
 			long cap = (long) (ImStillHereConfig.EVENTS_MISHAP_STORM_MAX_MINUTES.get() * TICKS_PER_MINUTE);
 			long end = Math.min(stormEnd, start + cap);
 			if (end <= start) {
 				continue; // a trovoada acaba antes de o JNPC chegar ao lugar: não vale (e não é sorteada)
 			}
-			// Acampado (janela prevista do Acampamento, evento 4), o JNPC já está abrigado: a trovoada passa sem
-			// virar contratempo (decisão do usuário: os dois nunca juntos).
 			// A trovoada fica marcada como sorteada ANTES de tudo: dando ou não, não é sorteada de novo.
 			data.putStorm(uuid, gate.withRolled(stormEnd));
-			boolean camping = data.camp(uuid).filter(campGate -> campGate.farSince() == record.farSince())
-					.filter(campGate -> campGate.campingAt(now)).isPresent();
-			if (camping || gate.hasWindow() || !EventRules.canStart(server, record, STORM_ID, ImStillHereConfig.EVENTS_MISHAP_STORM_ENABLED.get(),
+			// Sobra curta demais, ou a sessão longe acaba antes de o acampamento acabar: não vira contratempo
+			// (contaria no teto e no cooldown sem ter efeito nenhum).
+			if (campEnd > 0L && (end - start < MIN_AFTER_CAMP_TICKS || record.farEndsAt() > now && start >= record.farEndsAt())) {
+				ImStillHere.LOGGER.info("Thunderstorm passed while the JNPC of {} was camping", record.name());
+				continue;
+			}
+			if (gate.hasWindow() || !EventRules.canStart(server, record, STORM_ID, ImStillHereConfig.EVENTS_MISHAP_STORM_ENABLED.get(),
 					MAX_PER_SESSION, now)) {
 				continue;
 			}
@@ -599,7 +621,9 @@ public final class MishapEvents {
 			return "esta sessão longe não pode ter tempestade (fora da expedição, Nether ou Fim, bioma sem chuva ou lugar da tag jnpc_storm_sheltered)";
 		}
 		long now = server.overworld().getGameTime();
-		WeatherData weather = server.getWeatherData();
+		// 1.21.1: o clima fica nos dados da dimensão principal (a 26.1.2 tinha um WeatherData separado). Os
+		// nomes dos métodos (isThundering, getRainTime...) são os mesmos.
+		ServerLevelData weather = server.getWorldData().overworldData();
 		long remaining = weather.isThundering() && weather.isRaining() ? Math.min(weather.getThunderTime(), weather.getRainTime()) : 0L;
 		long duration = remaining > 0L ? remaining : FORCED_STORM_MINUTES * TICKS_PER_MINUTE;
 		long start = Math.max(now, gate.get().arrivalTick());

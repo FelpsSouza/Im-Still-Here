@@ -1,5 +1,5 @@
 /*
- * PatrolBehavior.java: a tarefa "patrulhar [raio] [pacifico ou ativo]".
+ * PatrolBehavior.java: a tarefa "patrulhar [raio] [pacifico, ativo ou agressivo]".
  *
  * O JNPC escolhe pontos aleatórios dentro de um círculo em volta da base, anda até cada um, para um
  * pouco e escolhe outro. Se estiver fora do círculo (acabou de nascer longe, foi empurrado), primeiro
@@ -300,7 +300,7 @@ public class PatrolBehavior implements JnpcBehavior {
 	 * @return {@code true} se começou uma caça
 	 */
 	private boolean tickHunt(JnpcBrain brain, int radius) {
-		return this.mode() == ImStillHereConfig.PatrolMode.ACTIVE && this.hunt.tick(brain, radius);
+		return this.mode() != ImStillHereConfig.PatrolMode.PEACEFUL && this.hunt.tick(brain, radius);
 	}
 
 	/**
@@ -376,7 +376,7 @@ public class PatrolBehavior implements JnpcBehavior {
 		}
 		this.harvest.stop(brain);
 		ImStillHere.LOGGER.info("JNPC of {}: expedition bag is full while starving; storing it before looking for food",
-				brain.jnpc().getPlainTextName());
+				brain.jnpc().getScoreboardName());
 		brain.depositThen(brain.behavior(), brain.taskIndex(), brain.taskIndex());
 		return FullBag.HANDED_OFF;
 	}

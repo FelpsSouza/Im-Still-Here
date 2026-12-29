@@ -65,31 +65,49 @@ public sealed interface JnpcTask permits JnpcTask.Patrol, JnpcTask.Follow, JnpcT
 		 * Nome do modo em português, como no livro.
 		 *
 		 * @param mode o modo
-		 * @return "pacifico" ou "ativo"
+		 * @return "pacifico", "ativo" ou "agressivo"
 		 */
 		public static String modeName(ImStillHereConfig.PatrolMode mode) {
 			return switch (mode) {
 				case PEACEFUL -> "pacifico";
 				case ACTIVE -> "ativo";
+				case AGGRESSIVE -> "agressivo";
 			};
 		}
 	}
 
 	/**
-	 * "seguir &lt;jogador&gt;": acompanhar, defender e apoiar outro jogador.
+	 * Modo do "seguir": quem o JNPC ataca (decisões do usuário, 2026-12-29).
+	 */
+	enum FollowMode {
+		/** Só quem machucar o jogador seguido (ou o próprio JNPC). */
+		DEFENSIVE,
+		/** Também quem o jogador seguido atacar. É o modo de uma linha sem palavra de modo. */
+		STANDARD,
+		/** Também tudo o que estiver perto, por iniciativa própria (ver AggressiveMode). */
+		AGGRESSIVE
+	}
+
+	/**
+	 * "seguir &lt;jogador&gt; [defensivo|agressivo]": acompanhar, defender e apoiar outro jogador.
 	 *
 	 * @param targetName nome do jogador como escrito no livro (comparado sem diferença de maiúsculas)
+	 * @param mode       quem o JNPC ataca
 	 */
-	record Follow(String targetName) implements JnpcTask {
+	record Follow(String targetName, FollowMode mode) implements JnpcTask {
 
 		/**
 		 * A linha como o JNPC a entendeu, para mostrar de volta ao jogador.
 		 *
-		 * @return por exemplo "seguir Bob"
+		 * @return por exemplo "seguir Bob" ou "seguir Bob defensivo"
 		 */
 		@Override
 		public String describe() {
-			return "seguir " + this.targetName;
+			return "seguir " + this.targetName + switch (this.mode) {
+				case DEFENSIVE -> " defensivo";
+				case STANDARD -> "";
+				case AGGRESSIVE -> " agressivo";
+			};
 		}
 
 		/**

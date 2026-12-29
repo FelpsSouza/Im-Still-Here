@@ -4,7 +4,12 @@
 # O resultado vai para dentro do .jar.
 # ARMADILHA: não escreva cifrão + chaves em comentários deste arquivo; o build tenta trocá-lo e falha.
 # Formato TOML: https://github.com/toml-lang/toml
-# Baseado no modelo do MDK oficial do NeoForge 26.1.2.
+# Baseado no modelo do MDK oficial do NeoForge (26.1.2 e depois 1.21.1).
+
+# Tipo de carregador: "javafml" é o dos mods comuns com @Mod. Obrigatório na 1.21.1.
+modLoader="javafml"
+# Versões do carregador (FML) aceitas; o valor vem do gradle.properties. Obrigatório na 1.21.1.
+loaderVersion="${loader_version_range}"
 
 # Licença do mod (obrigatória).
 license="${mod_license}"

@@ -16,8 +16,10 @@
  *     Não gasta cooldown, limite nem vai ao Diário; no máximo 1 a cada greeting_stare_cooldown_minutes.
  *  3. O JOGADOR CUMPRIMENTA PRIMEIRO: agacha e levanta events.greeting_reply_crouches vezes (3) em até
  *     greeting_reply_window_seconds (2 s). O JNPC que ele está olhando (o mais alinhado com o olhar, a até 8
- *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. O único freio é
- *     A BANDEIRA (abaixo).
+ *     blocos e enxergando-o) SEMPRE responde: sem chance, sem cooldown e fora do limite. Os freios são
+ *     A BANDEIRA (abaixo) e ter atacado este JNPC na sessão (decisão do usuário, 2026-12-29).
+ *     RESPOSTA ATRASADA: comendo ou fora do chão, o JNPC guarda o cumprimento e responde quando terminar, em
+ *     até greeting_reply_wait_seconds (10 s), se o jogador ainda estiver perto e à vista (answerPending).
  *
  * A BANDEIRA (pedido do usuário no teste, 2026-12-12: "senão vira spam e atrapalha o JNPC"): cada JNPC tem,
  * por jogador, uma "bandeira de cumprimento". Quando ele entra no mundo, todas estão ABAIXADAS: ele pode
@@ -67,6 +69,8 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -97,6 +101,12 @@ public final class Greeting {
 	 * visão inteiro da tela é bem maior (70° ou mais); 60° quer dizer "olhando mais ou menos para o JNPC".
 	 */
 	private static final double VIEW_CONE_COS = Math.cos(Math.toRadians(30.0));
+
+	/** Motivo de ocupado: comendo ou dormindo (ver {@link #canWaitFor}). */
+	private static final String BUSY_EATING = "eating or sleeping";
+
+	/** Motivo de ocupado: no ar, ou em cima da torre, da escada caracol ou da ponte (ver {@link #canWaitFor}). */
+	private static final String BUSY_OFF_GROUND = "not on the ground";
 
 	/** Começo da chave do cooldown por jogador na ficha de eventos do JNPC (ver {@link #pairKey}). */
 	private static final String PAIR_KEY_PREFIX = EVENT_ID + "@";
@@ -149,6 +159,13 @@ public final class Greeting {
 
 		/** Quando o JNPC pode encarar cada jogador agachado de novo (relógio do mundo). */
 		private final Map<UUID, Long> stareReadyAt = new HashMap<>();
+
+		/**
+		 * Os cumprimentos guardados: quem cumprimentou o JNPC ocupado e até que tick do servidor ele ainda
+		 * pode responder. LinkedHashMap guarda a ordem de chegada: o primeiro que cumprimentou é respondido
+		 * primeiro.
+		 */
+		private final Map<UUID, Long> pendingReplies = new LinkedHashMap<>();
 	}
 
 	/**
@@ -186,6 +203,7 @@ public final class Greeting {
 	public static void tick(MinecraftServer server) {
 		long tick = server.getTickCount();
 		trackCrouches(server, tick);
+		answerPending(server, tick);
 		if (tick % CHECK_INTERVAL_TICKS != 0) {
 			return;
 		}
@@ -246,7 +264,7 @@ public final class Greeting {
 		Set<UUID> nowNearby = new HashSet<>();
 		List<ServerPlayer> arrived = new ArrayList<>();
 		List<ServerPlayer> crouched = new ArrayList<>();
-		for (ServerPlayer player : jnpc.level().players()) {
+		for (ServerPlayer player : jnpc.serverLevel().players()) {
 			if (player instanceof JnpcPlayer || player.isSpectator() || player.distanceToSqr(jnpc) > limit * limit) {
 				continue;
 			}
@@ -302,7 +320,7 @@ public final class Greeting {
 		String refused = refusedTarget(jnpc, brain, player);
 		if (refused != null) {
 			if (forced) {
-				result(jnpc, "skipped " + player.getPlainTextName() + " (" + refused + ")");
+				result(jnpc, "skipped " + player.getScoreboardName() + " (" + refused + ")");
 			}
 			return false;
 		}
@@ -354,7 +372,7 @@ public final class Greeting {
 		long cooldown = Math.round(ImStillHereConfig.EVENTS_GREETING_STARE_COOLDOWN_MINUTES.get() * EventRules.TICKS_PER_MINUTE);
 		memory.stareReadyAt.put(player.getUUID(), now + cooldown);
 		brain.startGreeting(new GreetBehavior(jnpc, Kind.STARE, player.getUUID(), null));
-		ImStillHere.LOGGER.info("JNPC of {} is staring at crouching player {}", jnpc.getPlainTextName(), player.getPlainTextName());
+		ImStillHere.LOGGER.info("JNPC of {} is staring at crouching player {}", jnpc.getScoreboardName(), player.getScoreboardName());
 		return true;
 	}
 
@@ -371,7 +389,7 @@ public final class Greeting {
 		double limit = ImStillHereConfig.EVENTS_GREETING_DISTANCE.get();
 		JnpcPlayer best = null;
 		double bestAlignment = VIEW_CONE_COS;
-		for (ServerPlayer other : player.level().players()) {
+		for (ServerPlayer other : player.serverLevel().players()) {
 			if (other instanceof JnpcPlayer jnpc && jnpc.brain() != null && jnpc.isAlive() && jnpc.distanceToSqr(player) <= limit * limit) {
 				double alignment = viewAlignment(player, jnpc);
 				if (alignment >= bestAlignment && jnpc.hasLineOfSight(player)) {
@@ -383,9 +401,14 @@ public final class Greeting {
 		if (best == null) {
 			return; // agachou sem olhar para nenhum JNPC: não era com ele
 		}
+		// Quem o atacou não ganha resposta (decisão do usuário, 2026-12-29).
+		if (isHostile(best, player.getUUID())) {
+			result(best, "reply refused to " + player.getScoreboardName() + " (attacked this jnpc in this session)");
+			return;
+		}
 		JnpcBrain brain = best.brain();
 		if (brain.greetingMemory().greeted.contains(player.getUUID())) {
-			result(best, "reply refused to " + player.getPlainTextName() + " (flag raised: already greeted in this appearance)");
+			result(best, "reply refused to " + player.getScoreboardName() + " (flag raised: already greeted in this appearance)");
 			return;
 		}
 		// Uma encarada em andamento vira a resposta (o jogador agachado que encara e cumprimenta).
@@ -394,9 +417,82 @@ public final class Greeting {
 		}
 		String busy = busyReason(server, best, brain);
 		if (busy != null) {
-			result(best, "reply skipped (" + busy + ")");
+			long wait = Math.round(ImStillHereConfig.EVENTS_GREETING_REPLY_WAIT_SECONDS.get() * 20.0);
+			if (wait > 0L && canWaitFor(busy)) {
+				// Guarda sem levantar a bandeira: ela só levanta quando a resposta acontece.
+				brain.greetingMemory().pendingReplies.put(player.getUUID(), server.getTickCount() + wait);
+				result(best, "reply to " + player.getScoreboardName() + " waiting (" + busy + ")");
+			} else {
+				result(best, "reply skipped (" + busy + ")");
+			}
 			return;
 		}
+		reply(server, best, brain, player);
+	}
+
+	/**
+	 * Diz se o motivo de o JNPC estar ocupado é curto e inofensivo: comendo ou fora do chão. Nos outros
+	 * (luta, perigo, vida baixa, comemoração, saindo para longe) o cumprimento é ignorado.
+	 *
+	 * @param busy o motivo devolvido por {@link #busyReason}
+	 * @return {@code true} se o cumprimento pode ser guardado
+	 */
+	private static boolean canWaitFor(String busy) {
+		return busy.equals(BUSY_EATING) || busy.equals(BUSY_OFF_GROUND);
+	}
+
+	/**
+	 * Responde aos cumprimentos guardados de cada JNPC que ficou livre (chamado a cada tick; quase sempre a
+	 * lista está vazia e nada acontece). Um pedido é descartado quando: o tempo acabou, o jogador saiu do
+	 * servidor, a bandeira levantou, o jogador atacou o JNPC, ou começou algo que não pode esperar (uma luta).
+	 * Longe demais ou sem ser visto, o pedido continua guardado até o tempo acabar.
+	 *
+	 * @param server o servidor
+	 * @param tick   o contador de ticks do servidor
+	 */
+	private static void answerPending(MinecraftServer server, long tick) {
+		double limit = ImStillHereConfig.EVENTS_GREETING_DISTANCE.get();
+		for (ServerPlayer other : List.copyOf(server.getPlayerList().getPlayers())) {
+			if (!(other instanceof JnpcPlayer jnpc) || jnpc.brain() == null || jnpc.brain().greetingMemory().pendingReplies.isEmpty()) {
+				continue;
+			}
+			JnpcBrain brain = jnpc.brain();
+			Memory memory = brain.greetingMemory();
+			String busy = busyReason(server, jnpc, brain);
+			if (!jnpc.isAlive() || !ImStillHereConfig.EVENTS_GREETING_ENABLED.get() || (busy != null && !canWaitFor(busy))) {
+				memory.pendingReplies.clear();
+				result(jnpc, "waiting reply dropped (" + (busy == null ? "off" : busy) + ")");
+				continue;
+			}
+			// Iterator: o jeito seguro de tirar itens de uma lista enquanto se anda por ela.
+			Iterator<Map.Entry<UUID, Long>> pending = memory.pendingReplies.entrySet().iterator();
+			while (pending.hasNext()) {
+				Map.Entry<UUID, Long> entry = pending.next();
+				ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+				if (player == null || tick > entry.getValue() || memory.greeted.contains(entry.getKey()) || isHostile(jnpc, entry.getKey())) {
+					pending.remove();
+					result(jnpc, "waiting reply dropped (too late, already greeted, gone or attacked this jnpc)");
+					continue;
+				}
+				if (busy == null && (!brain.isGreeting() || brain.isStaring()) && !player.isSpectator() && player.level() == jnpc.level()
+						&& player.distanceToSqr(jnpc) <= limit * limit && jnpc.hasLineOfSight(player)) {
+					pending.remove();
+					reply(server, jnpc, brain, player);
+					break; // um gesto de cada vez: o próximo espera este acabar
+				}
+			}
+		}
+	}
+
+	/**
+	 * Começa a resposta ao cumprimento de um jogador: levanta a bandeira, marca os cooldowns e faz o gesto.
+	 *
+	 * @param server o servidor
+	 * @param best   o JNPC que responde
+	 * @param brain  o cérebro dele
+	 * @param player o jogador que cumprimentou
+	 */
+	private static void reply(MinecraftServer server, JnpcPlayer best, JnpcBrain brain, ServerPlayer player) {
 		Optional<JnpcRecord> record = JnpcSavedData.get(server).get(best.getUUID());
 		if (record.isEmpty()) {
 			return;
@@ -433,7 +529,7 @@ public final class Greeting {
 		};
 		brain.startGreeting(new GreetBehavior(jnpc, kind, player.getUUID(), messageKey));
 		addRecord(server, record, player, kind);
-		String name = player.getPlainTextName();
+		String name = player.getScoreboardName();
 		String what = switch (kind) {
 			case FIRST -> "cumprimentou " + name;
 			case AGAIN -> "cumprimentou " + name + " de novo";
@@ -441,7 +537,7 @@ public final class Greeting {
 		};
 		ActivityLog.add(jnpc.getUUID(), "greeting:" + player.getUUID(), "saudação: " + what);
 		result(jnpc, "greeted " + name + " (" + kind.name().toLowerCase(java.util.Locale.ROOT) + (forced ? ", forced" : "") + ")");
-		ImStillHere.LOGGER.info("JNPC of {} {} ({})", jnpc.getPlainTextName(), what, kind);
+		ImStillHere.LOGGER.info("JNPC of {} {} ({})", jnpc.getScoreboardName(), what, kind);
 	}
 
 	/**
@@ -475,7 +571,7 @@ public final class Greeting {
 			greets++;
 		}
 		// Nomes de jogador não têm espaço (o detalhe é separado por espaços).
-		String detail = prefix + "name=" + player.getPlainTextName() + " greets=" + greets + " replies=" + replies;
+		String detail = prefix + "name=" + player.getScoreboardName() + " greets=" + greets + " replies=" + replies;
 		long now = server.overworld().getGameTime();
 		EventSavedData.get(server).putJnpc(record.uuid(), state.withRecordMerged(new EventRecord(EVENT_ID, outcome, now, detail), prefix));
 	}
@@ -558,7 +654,7 @@ public final class Greeting {
 		if (SosEvents.hasActiveAmbush(server, jnpc.getUUID())) {
 			return "sos ambush";
 		}
-		if (brain.behavior() instanceof CelebrateBehavior) {
+		if (brain.behavior() instanceof CelebrateBehavior || brain.isCelebratingSos()) {
 			return "celebrating";
 		}
 		if (jnpc.getHealth() * 100.0F < jnpc.getMaxHealth() * ImStillHereConfig.FOLLOW_RETREAT_HEALTH.get()) {
@@ -568,10 +664,10 @@ public final class Greeting {
 			return "leaving for far";
 		}
 		if (jnpc.isUsingItem() || jnpc.isSleeping()) {
-			return "eating or sleeping";
+			return BUSY_EATING;
 		}
 		if (!jnpc.onGround() || brain.pillar().isActive() || brain.spiral().isActive() || brain.bridge().isActive()) {
-			return "not on the ground";
+			return BUSY_OFF_GROUND;
 		}
 		return null;
 	}
@@ -643,7 +739,7 @@ public final class Greeting {
 
 	/**
 	 * Anota que um jogador atacou este JNPC (chamado pelo PlayerThreat a cada golpe de jogador): o JNPC não
-	 * cumprimenta mais esse jogador nesta sessão.
+	 * cumprimenta mais esse jogador nem responde a ele nesta sessão.
 	 *
 	 * @param jnpc     o JNPC
 	 * @param attacker o UUID do jogador
@@ -722,6 +818,6 @@ public final class Greeting {
 	 */
 	private static void result(JnpcPlayer jnpc, String text) {
 		LAST_RESULT.put(jnpc.getUUID(), text);
-		ImStillHere.LOGGER.info("Greeting of JNPC {}: {}", jnpc.getPlainTextName(), text);
+		ImStillHere.LOGGER.info("Greeting of JNPC {}: {}", jnpc.getScoreboardName(), text);
 	}
 }

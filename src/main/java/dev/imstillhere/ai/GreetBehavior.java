@@ -144,9 +144,9 @@ public class GreetBehavior {
 			int base = this.totalTicks * i / (WAVES + 1);
 			this.waveTicks.add(Math.max(START_DELAY_TICKS, base + random.nextInt(5) - 2));
 		}
-		// Escudo: qualquer item com BLOCKS_ATTACKS (o "bloqueia golpes" da 26.1.2, também de mods), em qualquer mão.
-		this.shieldHand = jnpc.getOffhandItem().has(DataComponents.BLOCKS_ATTACKS) ? InteractionHand.OFF_HAND
-				: jnpc.getMainHandItem().has(DataComponents.BLOCKS_ATTACKS) ? InteractionHand.MAIN_HAND : null;
+		// Escudo: qualquer item que bloqueia golpes (CombatEquipment.isShield, também de mods), em qualquer mão.
+		this.shieldHand = CombatEquipment.isShield(jnpc.getOffhandItem()) ? InteractionHand.OFF_HAND
+				: CombatEquipment.isShield(jnpc.getMainHandItem()) ? InteractionHand.MAIN_HAND : null;
 		if (this.shieldHand != null) {
 			int raises = 1 + random.nextInt(MAX_SHIELD_RAISES);
 			int room = Math.max(1, this.totalTicks - START_DELAY_TICKS - SPEECH_TICKS_BEFORE_END - SHIELD_RAISE_TICKS);
@@ -230,14 +230,14 @@ public class GreetBehavior {
 	 * @param player o jogador saudado
 	 */
 	private void speak(JnpcPlayer jnpc, ServerPlayer player) {
-		String text = JnpcMessages.pick(this.messageKey, jnpc.getRandom(), jnpc.getPlainTextName());
+		String text = JnpcMessages.pick(this.messageKey, jnpc.getRandom(), jnpc.getScoreboardName());
 		if (text == null) {
 			return;
 		}
-		text = text.replace(JnpcMessages.PLAYER_PLACEHOLDER, player.getPlainTextName());
-		Component line = Component.literal("<" + jnpc.getPlainTextName() + "> " + text);
+		text = text.replace(JnpcMessages.PLAYER_PLACEHOLDER, player.getScoreboardName());
+		Component line = Component.literal("<" + jnpc.getScoreboardName() + "> " + text);
 		double limit = ImStillHereConfig.EVENTS_GREETING_HEAR_DISTANCE.get();
-		for (ServerPlayer other : jnpc.level().players()) {
+		for (ServerPlayer other : jnpc.serverLevel().players()) {
 			if (!(other instanceof JnpcPlayer) && other.distanceToSqr(jnpc) <= limit * limit) {
 				other.sendSystemMessage(line);
 			}
@@ -264,7 +264,7 @@ public class GreetBehavior {
 	 */
 	public String describe(JnpcPlayer jnpc) {
 		ServerPlayer player = jnpc.level().getServer().getPlayerList().getPlayer(this.target);
-		String name = player != null ? player.getPlainTextName() : "alguém";
+		String name = player != null ? player.getScoreboardName() : "alguém";
 		return this.kind == Greeting.Kind.STARE ? "encarando " + name : "cumprimentando " + name;
 	}
 }

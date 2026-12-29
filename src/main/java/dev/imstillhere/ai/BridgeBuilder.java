@@ -197,7 +197,7 @@ public final class BridgeBuilder {
 	 * @return o plano, ou {@code null} se não há ponte possível
 	 */
 	public static @Nullable Plan plan(JnpcPlayer jnpc, BlockPos start, BlockPos goal) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		int max = Math.min(maxLength(), PillarClimb.materialCount(jnpc));
 		if (max <= 0) {
 			lastPlanProblem = "sem blocos de ponte (tag jnpc_pillar_blocks) ou pontes desligadas";
@@ -370,7 +370,7 @@ public final class BridgeBuilder {
 		this.ticks = 0;
 		this.problem = "";
 		this.state = State.WALKING;
-		ImStillHere.LOGGER.info("JNPC of {} building a {} {}-block bridge from {} going {} to reach {}", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} building a {} {}-block bridge from {} going {} to reach {}", jnpc.getScoreboardName(),
 				temporary ? "temporary" : "permanent", plan.gap(), plan.start().toShortString(), plan.direction().getName(),
 				goal.toShortString());
 		return true;
@@ -479,7 +479,7 @@ public final class BridgeBuilder {
 	/** Chegou ao outro lado: anota a ponte (temporária) e volta ao estado sem ponte. */
 	private void finishBuilding() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ImStillHere.LOGGER.info("JNPC of {} crossed a {} bridge of {} block(s)", jnpc.getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} crossed a {} bridge of {} block(s)", jnpc.getScoreboardName(),
 				this.temporary ? "temporary" : "permanent", this.placed.size());
 		this.keepPlaced();
 		this.reset();
@@ -494,7 +494,7 @@ public final class BridgeBuilder {
 		if (this.state == State.IDLE) {
 			return;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} stopped the bridge after {} block(s): {}", this.brain.jnpc().getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} stopped the bridge after {} block(s): {}", this.brain.jnpc().getScoreboardName(),
 				this.placed.size(), reason);
 		this.keepPlaced();
 		this.reset();
@@ -508,7 +508,7 @@ public final class BridgeBuilder {
 	 */
 	private Status fail(String reason) {
 		this.problem = reason;
-		ImStillHere.LOGGER.info("JNPC of {} bridge failed after {} block(s): {}", this.brain.jnpc().getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} bridge failed after {} block(s): {}", this.brain.jnpc().getScoreboardName(),
 				this.placed.size(), reason);
 		this.keepPlaced();
 		this.reset();
@@ -599,13 +599,13 @@ public final class BridgeBuilder {
 	 * @return o lugar dos pés, ou {@code null} se não há ponte para desmontar
 	 */
 	public @Nullable BlockPos nextRemovalStand() {
-		ServerLevel level = this.brain.jnpc().level();
+		ServerLevel level = this.brain.jnpc().serverLevel();
 		for (Built built = this.nextBuilt(); built != null; built = this.nextBuilt()) {
 			int index = lastStanding(level, built);
 			if (index < 0) {
 				this.pending.remove(built);
 				this.save();
-				ImStillHere.LOGGER.info("JNPC of {} took down the temporary bridge at {}", this.brain.jnpc().getPlainTextName(),
+				ImStillHere.LOGGER.info("JNPC of {} took down the temporary bridge at {}", this.brain.jnpc().getScoreboardName(),
 						built.start().toShortString());
 				continue;
 			}
@@ -627,7 +627,7 @@ public final class BridgeBuilder {
 	 */
 	public boolean removeNext() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		Built built = this.nextBuilt();
 		if (built == null) {
 			return false;
@@ -660,7 +660,7 @@ public final class BridgeBuilder {
 		if (!saved.isEmpty()) {
 			this.pending.addAll(0, saved);
 			ImStillHere.LOGGER.info("JNPC of {} has {} temporary bridge(s) left from before to take down",
-					this.brain.jnpc().getPlainTextName(), saved.size());
+					this.brain.jnpc().getScoreboardName(), saved.size());
 		}
 	}
 
@@ -696,7 +696,7 @@ public final class BridgeBuilder {
 		if (this.pending.removeIf(built -> built.dimension() == dimension && built.start().equals(start))) {
 			this.save();
 			ImStillHere.LOGGER.info("JNPC of {} could not reach the temporary bridge at {}: it stays in the world",
-					this.brain.jnpc().getPlainTextName(), start.toShortString());
+					this.brain.jnpc().getScoreboardName(), start.toShortString());
 		}
 	}
 }

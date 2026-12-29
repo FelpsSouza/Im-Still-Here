@@ -39,18 +39,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor dos arquivos de falas e as frases já lidas, por motivo.
  */
-public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMessages.MessageFile> {
+public final class JnpcMessages extends CodecJsonReloadListener<JnpcMessages.MessageFile> {
 
 	/** Motivo: o JNPC sai do servidor por falta de comida. */
 	public static final String STARVATION = "starvation";
@@ -62,6 +62,10 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String FOLLOW_GOING_HOME = "follow_going_home";
 	/** Motivo: o alvo foi para uma dimensão proibida (End, dimensões de mods). */
 	public static final String FOLLOW_CANNOT_GO = "follow_cannot_go";
+	/** Motivo: seguindo alguém, o JNPC leva o primeiro golpe de um jogador estranho (FollowTolerance). */
+	public static final String FOLLOW_WARNING = "follow_warning";
+	/** Motivo: no modo agressivo, o JNPC avisa um jogador desconhecido antes de atacá-lo (AggressiveMode). */
+	public static final String AGGRESSIVE_WARNING = "aggressive_warning";
 	/**
 	 * Motivo (Fase 6, Pedido de Socorro): o sussurro no chat que guia o jogador escolhido. Não é uma fala
 	 * do JNPC: é o que o jogador "ouve". {direction} vira a direção (ver SOS_DIRECTIONS).
@@ -108,7 +112,7 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String GREETING_REPLY = "greeting_reply";
 
 	/** Os motivos que o código usa (para avisar no log de um motivo escrito errado no arquivo). */
-	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO,
+	private static final Set<String> KNOWN_KEYS = Set.of(STARVATION, FULL_BAG_LEAVE, INACTIVITY, FOLLOW_GOING_HOME, FOLLOW_CANNOT_GO, FOLLOW_WARNING, AGGRESSIVE_WARNING,
 			SOS_WHISPER, SOS_DIRECTIONS, SOS_THANKS, SOS_REWARD, TREASURE_MAP_NOTICE, TRIUMPHANT_RETURN,
 			TRIUMPHANT_RETURN_EXPEDITION, TRIUMPHANT_RETURN_STACKS, GREETING, GREETING_AGAIN, GREETING_REPLY);
 
@@ -131,7 +135,7 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	public static final String PLAYER_PLACEHOLDER = "{player}";
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_messages");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_messages");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. */
 	private static final String FOLDER = "jnpc_messages";
@@ -166,8 +170,8 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new JnpcMessages());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new JnpcMessages());
 	}
 
 	/**
@@ -178,10 +182,10 @@ public final class JnpcMessages extends SimpleJsonResourceReloadListener<JnpcMes
 	 * @param profiler        medidor de desempenho do jogo (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, MessageFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+	protected void apply(Map<ResourceLocation, MessageFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
 		Map<String, List<String>> merged = new HashMap<>();
 		// TreeMap: ordem alfabética, para o "replace" ter o mesmo efeito em qualquer servidor.
-		for (Map.Entry<Identifier, MessageFile> file : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, MessageFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, List<String>> entry : file.getValue().messages().entrySet()) {
 				if (!KNOWN_KEYS.contains(entry.getKey())) {
 					ImStillHere.LOGGER.warn("Unknown JNPC message key \"{}\" in {} (known: {})", entry.getKey(), file.getKey(), KNOWN_KEYS);

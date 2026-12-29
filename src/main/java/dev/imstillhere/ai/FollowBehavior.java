@@ -1,5 +1,5 @@
 /*
- * FollowBehavior.java: a tarefa "seguir <jogador>" (a parte de andar atrás do alvo e de portais).
+ * FollowBehavior.java: a tarefa "seguir <jogador> [defensivo|agressivo]" (a parte de andar atrás do alvo e de portais).
  *
  * Regras (DESIGN.md, "Regras de patrulha e seguir"):
  *  - só começa com o alvo online, na mesma dimensão e a até follow.start_distance blocos;
@@ -17,6 +17,14 @@
  * alvo entrou (Entity.portalProcess, público na 26.1.2): qualquer bloco que implemente a interface
  * Portal do jogo serve, desde que a dimensão de destino esteja na lista permitida.
  *
+ * MODOS (decisões do usuário, 2026-12-29): defensivo (só enfrenta quem machucou o jogador seguido ou o próprio
+ * JNPC), padrão (também ajuda nos ataques do jogador) e agressivo (também ataca o que estiver perto). Aqui
+ * o modo só é guardado; quem o respeita é o JnpcCombat (acquireFollowTarget) e o AggressiveMode.
+ *
+ * PASSO ATRÁS (decisão do usuário, 2026-12-29): agredido por um terceiro, o JNPC pode só ficar do outro lado
+ * do jogador seguido por alguns segundos (stepBackFrom), em vez de fugir ou lutar. Quem decide é o
+ * FollowTolerance, pelo PlayerThreat.
+ *
  * A defesa do alvo fica em JnpcCombat e as poções em PotionSupport (rodam antes desta classe).
  * O prazo do "seguir" é a comida: quando ela acaba, o JnpcBrain troca esta tarefa pelo
  * StarvingBehavior (ver JnpcHunger).
@@ -28,12 +36,15 @@ package dev.imstillhere.ai;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.jnpc.JnpcMessages;
 import dev.imstillhere.jnpc.JnpcPlayer;
+import dev.imstillhere.task.JnpcTask;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.PortalProcessor;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Portal;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,6 +61,9 @@ public class FollowBehavior implements JnpcBehavior {
 	 */
 	private static final int MAX_TICKS_IN_PORTAL = 300;
 
+	/** No passo atrás, quantos blocos atrás do jogador seguido o JNPC fica. */
+	private static final double STEP_BACK_DISTANCE = 3.0;
+
 	/** Em que parte do "seguir" o JNPC está. */
 	private enum State {
 		/** Andando atrás do alvo. */
@@ -63,6 +77,9 @@ public class FollowBehavior implements JnpcBehavior {
 	/** A tarefa do livro (nome do alvo). */
 	private final String targetName;
 
+	/** Quem o JNPC ataca enquanto segue. */
+	private final JnpcTask.FollowMode mode;
+
 	/** Estado atual. */
 	private State state = State.FOLLOWING;
 
@@ -75,13 +92,36 @@ public class FollowBehavior implements JnpcBehavior {
 	/** Ticks desde a última troca de estado. */
 	private int stateTicks;
 
+	/** O jogador de quem o JNPC se protege atrás do seguido (ver {@link #stepBackFrom}), ou {@code null}. */
+	private @Nullable Player steppingBackFrom;
+
+	/** Até que tick do jogo o passo atrás vale. */
+	private long stepBackUntil;
+
 	/**
 	 * Cria o "seguir" (use {@link #tryStart}).
 	 *
 	 * @param targetName nome do alvo
+	 * @param mode       quem o JNPC ataca
 	 */
-	private FollowBehavior(String targetName) {
+	private FollowBehavior(String targetName, JnpcTask.FollowMode mode) {
 		this.targetName = targetName;
+		this.mode = mode;
+	}
+
+	/** @return o modo que a linha do livro pediu (lido pelo JnpcCombat e pelo AggressiveMode) */
+	public JnpcTask.FollowMode mode() {
+		return this.mode;
+	}
+
+	/**
+	 * Agredido por um terceiro: ficar do lado oposto do jogador seguido por follow.step_back_seconds.
+	 *
+	 * @param aggressor o jogador que bateu
+	 */
+	public void stepBackFrom(Player aggressor) {
+		this.steppingBackFrom = aggressor;
+		this.stepBackUntil = aggressor.level().getGameTime() + ImStillHereConfig.ticks(ImStillHereConfig.FOLLOW_STEP_BACK_SECONDS);
 	}
 
 	/**
@@ -89,9 +129,10 @@ public class FollowBehavior implements JnpcBehavior {
 	 *
 	 * @param brain      o cérebro
 	 * @param targetName nome do alvo
+	 * @param mode       quem o JNPC ataca
 	 * @return o comportamento, ou {@code null} se não pode começar agora
 	 */
-	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName) {
+	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName, JnpcTask.FollowMode mode) {
 		ServerPlayer target = findTarget(brain, targetName);
 		if (target == null || target.level() != brain.jnpc().level()) {
 			return null;
@@ -100,7 +141,7 @@ public class FollowBehavior implements JnpcBehavior {
 		if (target.distanceToSqr(brain.jnpc()) > maxDistance * maxDistance) {
 			return null;
 		}
-		return new FollowBehavior(targetName);
+		return new FollowBehavior(targetName, mode);
 	}
 
 	/**
@@ -169,6 +210,9 @@ public class FollowBehavior implements JnpcBehavior {
 			this.giveUp(brain, target, JnpcMessages.FOLLOW_GOING_HOME);
 			return;
 		}
+		if (this.tickStepBack(brain, target)) {
+			return;
+		}
 		if (distance <= ImStillHereConfig.FOLLOW_KEEP_DISTANCE.get()) {
 			navigator.stop();
 			navigator.lookAt(target);
@@ -179,6 +223,37 @@ public class FollowBehavior implements JnpcBehavior {
 			// Precisão 2: chegar a até 2 blocos do alvo já basta.
 			navigator.moveTo(target.blockPosition(), 2, distance > ImStillHereConfig.FOLLOW_SPRINT_DISTANCE.get());
 		}
+	}
+
+	/**
+	 * O passo atrás: anda até o outro lado do jogador seguido e fica ali, olhando para o agressor.
+	 *
+	 * @param brain  o cérebro
+	 * @param target o jogador seguido
+	 * @return {@code true} enquanto o passo atrás controla o JNPC
+	 */
+	private boolean tickStepBack(JnpcBrain brain, ServerPlayer target) {
+		Player aggressor = this.steppingBackFrom;
+		if (aggressor == null) {
+			return false;
+		}
+		if (target.level().getGameTime() > this.stepBackUntil || !aggressor.isAlive() || aggressor.isRemoved()
+				|| aggressor.level() != target.level()) {
+			this.steppingBackFrom = null;
+			return false;
+		}
+		Vec3 away = new Vec3(target.getX() - aggressor.getX(), 0.0, target.getZ() - aggressor.getZ());
+		// Os dois no mesmo ponto (raro): qualquer lado serve.
+		away = away.lengthSqr() < 1.0E-6 ? new Vec3(1.0, 0.0, 0.0) : away.normalize();
+		Vec3 spot = target.position().add(away.scale(STEP_BACK_DISTANCE));
+		JnpcNavigator navigator = brain.navigator();
+		if (spot.distanceToSqr(brain.jnpc().position()) <= 2.0) {
+			navigator.stop();
+			navigator.lookAt(aggressor);
+		} else if (!navigator.isMoving() || this.stateTicks % REPATH_INTERVAL_TICKS == 0) {
+			navigator.moveTo(BlockPos.containing(spot), 1, true);
+		}
+		return true;
 	}
 
 	/**
@@ -245,7 +320,7 @@ public class FollowBehavior implements JnpcBehavior {
 			return;
 		}
 		// O alvo foi para uma dimensão que não está na lista permitida (o End, dimensões de mods).
-		if (!ImStillHereConfig.FOLLOW_DIMENSIONS.get().contains(destination.identifier().toString())) {
+		if (!ImStillHereConfig.FOLLOW_DIMENSIONS.get().contains(destination.location().toString())) {
 			this.giveUp(brain, player, JnpcMessages.FOLLOW_CANNOT_GO);
 			return;
 		}
@@ -293,11 +368,23 @@ public class FollowBehavior implements JnpcBehavior {
 	 * @param messageKey o motivo da fala (constante de JnpcMessages); a frase é sorteada
 	 */
 	private void giveUp(JnpcBrain brain, ServerPlayer target, String messageKey) {
-		String message = JnpcMessages.pick(messageKey, brain.jnpc().getRandom(), brain.jnpc().getPlainTextName());
+		String message = JnpcMessages.pick(messageKey, brain.jnpc().getRandom(), brain.jnpc().getScoreboardName());
 		if (message != null) {
 			brain.sayTo(target, message); // motivo sem frases nos arquivos de falas: desiste calado
 		}
 		brain.abandonTask();
+	}
+
+	/**
+	 * Diz se o JNPC está indo até o portal por onde o alvo saiu, ou já dentro dele esperando a travessia.
+	 * Usado pela FarSimulation: nesses estados o alvo já está em outra dimensão, então "não há jogador
+	 * perto" é esperado, e o JNPC não pode virar dados antes de atravessar (o prazo follow.portal_timeout e
+	 * o limite MAX_TICKS_IN_PORTAL continuam valendo; vencidos, ele desiste e a regra normal volta).
+	 *
+	 * @return {@code true} nos estados TO_PORTAL e IN_PORTAL
+	 */
+	public boolean isGoingThroughPortal() {
+		return this.state == State.TO_PORTAL || this.state == State.IN_PORTAL;
 	}
 
 	/**
@@ -318,7 +405,7 @@ public class FollowBehavior implements JnpcBehavior {
 	@Override
 	public String describe() {
 		return switch (this.state) {
-			case FOLLOWING -> "seguindo " + this.targetName;
+			case FOLLOWING -> (this.steppingBackFrom != null ? "se protegendo atrás de " : "seguindo ") + this.targetName;
 			case TO_PORTAL -> "indo ao portal atrás de " + this.targetName;
 			case IN_PORTAL -> "atravessando o portal atrás de " + this.targetName;
 		};

@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -139,7 +139,7 @@ public final class ExcavationEvent {
 			double hours = taskTicks / (double) EventRules.TICKS_PER_HOUR;
 			double chance = 1.0 - Math.pow(1.0 - ImStillHereConfig.EVENTS_EXCAVATION_CHANCE.get(), hours);
 			if (random.nextDouble() >= chance) {
-				ImStillHere.LOGGER.info("Excavation of {}: not this time ({} h of work, chance {})", player.getPlainTextName(),
+				ImStillHere.LOGGER.info("Excavation of {}: not this time ({} h of work, chance {})", player.getScoreboardName(),
 						String.format(java.util.Locale.ROOT, "%.2f", hours), String.format(java.util.Locale.ROOT, "%.3f", chance));
 				return null;
 			}
@@ -169,13 +169,13 @@ public final class ExcavationEvent {
 			return fail(player, record, forced, "the brush cannot take even one block");
 		}
 		// Os sorteios de cada bloco: tabela com peso SEM reposição (cópia das quantidades da foto).
-		Map<Identifier, Integer> left = new LinkedHashMap<>();
+		Map<ResourceLocation, Integer> left = new LinkedHashMap<>();
 		place.brushables().forEach(entry -> left.merge(entry.table(), Math.max(0, entry.count()), Integer::sum));
 		Map<Item, Integer> items = new LinkedHashMap<>();
 		int rendered = 0;
 		boolean lost = false;
 		for (int block = 0; block < blocks; block++) {
-			Identifier tableId = pickTable(left, random);
+			ResourceLocation tableId = pickTable(left, random);
 			if (tableId == null) {
 				break; // a foto acabou (não chega aqui: blocks <= inPhoto)
 			}
@@ -191,7 +191,7 @@ public final class ExcavationEvent {
 			int entered = inserted < 0 ? -inserted - 1 : inserted;
 			if (entered <= 0) {
 				lost = true; // bolsa cheia e sem Baú de Expedição: o item se perde, como os drops longe
-				ImStillHere.LOGGER.info("Excavation of {}: {}x {} lost (bag full and no Expedition Chest)", player.getPlainTextName(), count, item);
+				ImStillHere.LOGGER.info("Excavation of {}: {}x {} lost (bag full and no Expedition Chest)", player.getScoreboardName(), count, item);
 				continue;
 			}
 			items.merge(item, entered, Integer::sum);
@@ -208,7 +208,7 @@ public final class ExcavationEvent {
 		Excavated excavated = new Excavated(place, items, rendered, wear);
 		announce(player, record, excavated);
 		String list = describe(items);
-		ImStillHere.LOGGER.info("Excavation of {}{}: {} block(s) of {} at {}: {}; brush wear {} point(s)", player.getPlainTextName(),
+		ImStillHere.LOGGER.info("Excavation of {}{}: {} block(s) of {} at {}: {}; brush wear {} point(s)", player.getScoreboardName(),
 				forced ? " (forced)" : "", rendered, place.id(), place.pos().pos().toShortString(), list, wear);
 		if (forced) {
 			LAST_FORCED_RESULT.put(record.uuid(), rendered + " bloco(s) de " + place.id() + " (" + place.pos().pos().toShortString()
@@ -265,7 +265,7 @@ public final class ExcavationEvent {
 	 * @return sempre {@code null} (para usar no {@code return})
 	 */
 	private static @Nullable Excavated fail(ServerPlayer player, JnpcRecord record, boolean forced, String reason) {
-		ImStillHere.LOGGER.info("Excavation of {}{}: none ({})", player.getPlainTextName(), forced ? " (forced)" : "", reason);
+		ImStillHere.LOGGER.info("Excavation of {}{}: none ({})", player.getScoreboardName(), forced ? " (forced)" : "", reason);
 		if (forced) {
 			LAST_FORCED_RESULT.put(record.uuid(), "sem escavação: " + reason);
 		}
@@ -292,13 +292,13 @@ public final class ExcavationEvent {
 	 * @param random a fonte de sorteio
 	 * @return a loot table, ou {@code null} se não sobra nenhum bloco
 	 */
-	private static @Nullable Identifier pickTable(Map<Identifier, Integer> left, RandomSource random) {
+	private static @Nullable ResourceLocation pickTable(Map<ResourceLocation, Integer> left, RandomSource random) {
 		int total = left.values().stream().mapToInt(Integer::intValue).sum();
 		if (total <= 0) {
 			return null;
 		}
 		int roll = random.nextInt(total);
-		for (Map.Entry<Identifier, Integer> entry : left.entrySet()) {
+		for (Map.Entry<ResourceLocation, Integer> entry : left.entrySet()) {
 			roll -= entry.getValue();
 			if (roll < 0) {
 				entry.setValue(entry.getValue() - 1);
@@ -322,12 +322,12 @@ public final class ExcavationEvent {
 	 * @param random  a fonte de sorteio (dá a semente do sorteio da tabela)
 	 * @return o item, ou vazio se o sorteio não deu nada (ou a tabela sumiu, mod removido)
 	 */
-	private static ItemStack rollBlock(ServerPlayer player, ServerLevel level, ExpeditionPlace place, Identifier tableId,
+	private static ItemStack rollBlock(ServerPlayer player, ServerLevel level, ExpeditionPlace place, ResourceLocation tableId,
 			ItemStack brush, RandomSource random) {
 		long rollSeed = random.nextLong(); // sempre tirado, para os blocos seguintes não mudarem se esta tabela sumir
 		LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, tableId));
 		if (table == LootTable.EMPTY) {
-			ImStillHere.LOGGER.info("Excavation of {}: loot table {} is gone (mod removed?)", player.getPlainTextName(), tableId);
+			ImStillHere.LOGGER.info("Excavation of {}: loot table {} is gone (mod removed?)", player.getScoreboardName(), tableId);
 			return ItemStack.EMPTY;
 		}
 		LootParams params = new LootParams.Builder(level)

@@ -174,6 +174,7 @@ final class ConfigCommand {
 				return switch (word) {
 					case "peaceful", "pacifico" -> ImStillHereConfig.PatrolMode.PEACEFUL;
 					case "active", "ativo" -> ImStillHereConfig.PatrolMode.ACTIVE;
+					case "aggressive", "agressivo" -> ImStillHereConfig.PatrolMode.AGGRESSIVE;
 					default -> null;
 				};
 			}

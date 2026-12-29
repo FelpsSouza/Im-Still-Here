@@ -40,6 +40,7 @@ import dev.imstillhere.ImStillHere;
 import dev.imstillhere.config.ImStillHereConfig;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import dev.imstillhere.jnpc.WorkPace;
+import java.util.function.ToIntFunction;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,7 +48,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -78,7 +79,7 @@ public class BlockBreaker {
 	 * resources/data/im_still_here/tags/block/jnpc_hand_breakable.json; o host muda por datapack.
 	 */
 	public static final TagKey<Block> HAND_BREAKABLE = TagKey.create(Registries.BLOCK,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hand_breakable"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hand_breakable"));
 
 	/** De quantos em quantos ticks o braço balança enquanto quebra (só visual). */
 	private static final int SWING_INTERVAL_TICKS = 4;
@@ -178,8 +179,31 @@ public class BlockBreaker {
 	 * @return {@code true} se começou (ou já quebrou); {@code false} se não dá (ver problem())
 	 */
 	public boolean start(BlockPos pos, boolean keepLeaves) {
+		return this.start(pos, state -> chooseTool(this.jnpc, state, keepLeaves));
+	}
+
+	/**
+	 * Começa a cortar um bloco COM TESOURA, mesmo que outra ferramenta seja mais rápida. Usado nas
+	 * vinhas: o machado as quebra mais depressa, mas só a tesoura faz a vinha cair como item.
+	 *
+	 * @param pos o bloco
+	 * @return {@code true} se começou (ou já cortou); {@code false} se não dá (ver problem())
+	 */
+	public boolean startWithShears(BlockPos pos) {
+		return this.start(pos, state -> shearsSlot(this.jnpc, true));
+	}
+
+	/**
+	 * A parte comum das duas formas de começar a quebrar.
+	 *
+	 * @param pos      o bloco
+	 * @param toolRule recebe o bloco e devolve o espaço da ferramenta ({@link #HAND} e {@link #NONE}
+	 *                 também valem)
+	 * @return {@code true} se começou (ou já quebrou)
+	 */
+	private boolean start(BlockPos pos, ToIntFunction<BlockState> toolRule) {
 		this.cancel();
-		ServerLevel level = this.jnpc.level();
+		ServerLevel level = this.jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		this.target = pos.immutable();
 		if (state.isAir()) {
@@ -188,10 +212,10 @@ public class BlockBreaker {
 		if (state.getDestroySpeed(level, pos) < 0.0F) {
 			return this.fail("bloco inquebrável");
 		}
-		if (!this.jnpc.isWithinBlockInteractionRange(pos, REACH_TOLERANCE)) {
+		if (!this.jnpc.canInteractWithBlock(pos, REACH_TOLERANCE)) {
 			return this.fail("fora do alcance do braço");
 		}
-		int slot = chooseTool(this.jnpc, state, keepLeaves);
+		int slot = toolRule.applyAsInt(state);
 		if (slot == NONE) {
 			return this.fail("sem ferramenta adequada");
 		}
@@ -225,13 +249,13 @@ public class BlockBreaker {
 		if (this.outcome != Outcome.BUSY || this.target == null || this.targetState == null) {
 			return;
 		}
-		ServerLevel level = this.jnpc.level();
+		ServerLevel level = this.jnpc.serverLevel();
 		BlockState now = level.getBlockState(this.target);
 		if (now != this.targetState) {
 			this.outcome = Outcome.DONE; // outro jogador (ou a física) quebrou/trocou o bloco
 			return;
 		}
-		if (!this.jnpc.isWithinBlockInteractionRange(this.target, REACH_TOLERANCE)) {
+		if (!this.jnpc.canInteractWithBlock(this.target, REACH_TOLERANCE)) {
 			this.sendAction(ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK);
 			this.fail("saiu do alcance do braço");
 			return;
@@ -332,6 +356,45 @@ public class BlockBreaker {
 			return null;
 		}
 		return slot == HAND ? ItemStack.EMPTY : player.getInventory().getItem(slot);
+	}
+
+	/**
+	 * Diz se o JNPC tem uma tesoura que possa usar (solta ou num cinto de ferramentas).
+	 *
+	 * @param jnpc o JNPC
+	 * @return {@code true} se tem
+	 */
+	public static boolean hasShears(ServerPlayer jnpc) {
+		return shearsSlot(jnpc, false) != NONE;
+	}
+
+	/**
+	 * Onde está a tesoura do JNPC: primeiro as soltas no inventário, depois as dos cintos de
+	 * ferramentas. Reconhecida pela tag c:tools/shear, então tesouras de mods também valem.
+	 *
+	 * @param jnpc   o JNPC
+	 * @param borrow {@code true} se pode tirá-la do cinto (quem vai cortar de verdade)
+	 * @return o espaço do inventário, {@link #IN_BELT} (só perguntando) ou {@link #NONE}
+	 */
+	private static int shearsSlot(ServerPlayer jnpc, boolean borrow) {
+		Inventory inventory = jnpc.getInventory();
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack.is(Tags.Items.TOOLS_SHEAR) && hasDurabilityLeft(stack)) {
+				return slot;
+			}
+		}
+		// Todas as tesouras do cinto valem o mesmo (velocidade 1); o limite 0 aceita qualquer uma.
+		ToolContainers.Candidate inBelt = ToolContainers.best(jnpc,
+				stack -> stack.is(Tags.Items.TOOLS_SHEAR) && hasDurabilityLeft(stack), stack -> 1.0F, 0.0F);
+		if (inBelt == null) {
+			return NONE;
+		}
+		if (!borrow) {
+			return ToolContainers.canBorrow(jnpc) ? IN_BELT : NONE;
+		}
+		int borrowed = ToolContainers.borrow(jnpc, inBelt);
+		return borrowed >= 0 ? borrowed : NONE;
 	}
 
 	/**
@@ -495,22 +558,22 @@ public class BlockBreaker {
 	private static void equip(JnpcPlayer jnpc, int slot) {
 		Inventory inventory = jnpc.getInventory();
 		if (slot == HAND) {
-			if (!inventory.getSelectedItem().isDamageableItem()) {
+			if (!inventory.getSelected().isDamageableItem()) {
 				return;
 			}
-			for (int hotbar = 0; hotbar < Inventory.SELECTION_SIZE; hotbar++) {
+			for (int hotbar = 0; hotbar < Inventory.getSelectionSize(); hotbar++) {
 				if (!inventory.getItem(hotbar).isDamageableItem()) {
-					inventory.setSelectedSlot(hotbar);
+					inventory.selected = hotbar;
 					return;
 				}
 			}
 			return;
 		}
 		if (Inventory.isHotbarSlot(slot)) {
-			inventory.setSelectedSlot(slot);
+			inventory.selected = slot;
 			return;
 		}
-		int selected = inventory.getSelectedSlot();
+		int selected = inventory.selected;
 		ItemStack inHand = inventory.getItem(selected);
 		inventory.setItem(selected, inventory.getItem(slot));
 		inventory.setItem(slot, inHand);
@@ -538,7 +601,7 @@ public class BlockBreaker {
 	 * @return {@code true} se o bloco saiu (ou mudou)
 	 */
 	public static boolean breakInstantly(JnpcPlayer jnpc, BlockPos pos, boolean keepLeaves) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) {
 			return false;
@@ -594,7 +657,7 @@ public class BlockBreaker {
 	 * @return {@code true} se ninguém recusou (e há ferramenta para o bloco)
 	 */
 	public static boolean breakAllowed(JnpcPlayer jnpc, BlockPos pos, boolean keepLeaves) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockState state = level.getBlockState(pos);
 		int slot = chooseTool(jnpc, state, keepLeaves);
 		if (slot == NONE) {
@@ -639,8 +702,8 @@ public class BlockBreaker {
 		}
 		// A face do bloco virada para os olhos do JNPC (o cliente manda a face clicada).
 		Vec3 toEyes = this.jnpc.getEyePosition().subtract(Vec3.atCenterOf(pos));
-		Direction face = Direction.getApproximateNearest(toEyes.x, toEyes.y, toEyes.z);
-		int maxY = this.jnpc.level().getMaxY();
+		Direction face = Direction.getNearest(toEyes.x, toEyes.y, toEyes.z);
+		int maxY = this.jnpc.level().getMaxBuildHeight() - 1;
 		// O último número é a "sequência" do pacote, usada só para responder ao cliente (não há).
 		this.jnpc.gameMode.handleBlockBreakAction(pos, action, face, maxY, 0);
 	}

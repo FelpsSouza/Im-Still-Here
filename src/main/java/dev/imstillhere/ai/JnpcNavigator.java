@@ -31,7 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -79,6 +79,12 @@ public class JnpcNavigator {
 	/** Quanto o JNPC precisa andar (em blocos) a cada STUCK_TICKS para não estar "preso". */
 	private static final double STUCK_MIN_PROGRESS = 0.5;
 
+	/** Quantos blocos à frente conferir antes de um pulo com corrida (ele avança uns 4 blocos no ar). */
+	private static final int HOP_LANDING_BLOCKS = 4;
+
+	/** Até quantos blocos abaixo o chão ainda serve para o pouso de um pulo (3 = queda sem dano). */
+	private static final int HOP_MAX_DROP = 3;
+
 	/** O JNPC conduzido por este navegador. */
 	private final JnpcPlayer jnpc;
 
@@ -93,8 +99,8 @@ public class JnpcNavigator {
 
 	/**
 	 * Se deve pular sem parar enquanto corre (o "correr + pular" dos jogadores, que ganha velocidade:
-	 * o pulo com sprint dá um impulso para a frente). Ligado só pela fuga de mobs da tag
-	 * {@code jnpc_sprint_jump_from} (RaiderAvoidance); cada {@link #moveTo} novo desliga.
+	 * o pulo com sprint dá um impulso para a frente). Ligado pela fuga e pelo recuo
+	 * ({@code RaiderAvoidance.sprintJumpFrom}); cada {@link #moveTo} novo desliga.
 	 */
 	private boolean sprintJump;
 
@@ -129,12 +135,34 @@ public class JnpcNavigator {
 	 * @return {@code true} se há um caminho para seguir; {@code false} se nenhum foi encontrado
 	 */
 	public boolean moveTo(BlockPos target, int accuracy, boolean sprint) {
+		return this.follow(this.findPath(target, accuracy), sprint);
+	}
+
+	/**
+	 * Só calcula um caminho, sem andar por ele. A fuga usa para comparar várias saídas antes de escolher
+	 * uma (EscapeRoutes).
+	 *
+	 * @param target   o bloco de destino
+	 * @param accuracy a que distância (em blocos) do destino já conta como "chegou"
+	 * @return o caminho (pode ser parcial), ou {@code null} se nenhum foi encontrado
+	 */
+	public @Nullable Path findPath(BlockPos target, int accuracy) {
 		Zombie pathMob = this.ghost();
 		// Coloca o fantasma onde o JNPC está e diz que ele está no chão: o navegador dos mobs
 		// recusa calcular caminho para quem está no ar (GroundPathNavigation.canUpdatePath).
-		pathMob.snapTo(this.jnpc.getX(), this.jnpc.getY(), this.jnpc.getZ(), this.jnpc.getYRot(), 0.0F);
+		pathMob.moveTo(this.jnpc.getX(), this.jnpc.getY(), this.jnpc.getZ(), this.jnpc.getYRot(), 0.0F);
 		pathMob.setOnGround(true);
-		Path newPath = pathMob.getNavigation().createPath(target, accuracy);
+		return pathMob.getNavigation().createPath(target, accuracy);
+	}
+
+	/**
+	 * Começa a andar por um caminho já calculado por {@link #findPath}.
+	 *
+	 * @param newPath o caminho, ou {@code null}
+	 * @param sprint  {@code true} para correr
+	 * @return {@code true} se há um caminho para seguir; {@code false} (e fica parado) se ele é vazio
+	 */
+	public boolean follow(@Nullable Path newPath, boolean sprint) {
 		this.stuck = false;
 		if (newPath == null || newPath.getNodeCount() == 0) {
 			this.stop();
@@ -247,8 +275,44 @@ public class JnpcNavigator {
 		// Correr + pular: no chão e correndo, pula de novo. Não pula no último nó (chegando ao destino),
 		// para não passar do ponto.
 		boolean hop = this.sprintJump && this.sprinting && this.jnpc.onGround()
-				&& this.path.getNextNodeIndex() < this.path.getNodeCount() - 1;
+				&& this.path.getNextNodeIndex() < this.path.getNodeCount() - 1 && this.canHopTowards(dx, dz);
 		this.jnpc.setJumping(climb || blocked || hop || this.jnpc.isInLiquid());
+	}
+
+	/**
+	 * Diz se dá para pular correndo nesta direção sem cair num buraco, num barranco ou na lava: olha o chão
+	 * dos próximos HOP_LANDING_BLOCKS blocos em linha reta. No ar o JNPC quase não consegue mudar de direção,
+	 * por isso a conferência vem antes do pulo. Sem chão, ele só corre pelo caminho (que faz a curva).
+	 *
+	 * @param dx direção em X
+	 * @param dz direção em Z
+	 * @return {@code true} se há chão até onde o pulo alcança, ou uma parede antes disso
+	 */
+	private boolean canHopTowards(double dx, double dz) {
+		double length = Math.sqrt(dx * dx + dz * dz);
+		if (length < 1.0E-4) {
+			return false;
+		}
+		net.minecraft.world.level.Level level = this.jnpc.level();
+		for (int step = 1; step <= HOP_LANDING_BLOCKS; step++) {
+			BlockPos feet = BlockPos.containing(this.jnpc.getX() + dx / length * step, this.jnpc.getY() + 0.01,
+					this.jnpc.getZ() + dz / length * step);
+			if (!level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+				return true; // parede: ela segura o pulo antes do que vier depois
+			}
+			boolean ground = false;
+			for (int down = 0; down <= HOP_MAX_DROP + 1 && !ground; down++) {
+				BlockPos pos = feet.below(down);
+				if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) {
+					return false;
+				}
+				ground = !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() || !level.getFluidState(pos).isEmpty();
+			}
+			if (!ground) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -306,17 +370,30 @@ public class JnpcNavigator {
 	}
 
 	/**
-	 * Devolve o mob fantasma do mundo atual do JNPC, criando-o se preciso.
+	 * Devolve o mob fantasma do mundo atual do JNPC, criando-o se preciso. Usado também pelo EdgeJump, para
+	 * perguntar ao jogo se um lugar é seguro.
 	 *
 	 * @return o zumbi fantasma (fora do mundo)
 	 */
-	private Zombie ghost() {
+	Zombie ghost() {
 		if (this.ghost == null || this.ghost.level() != this.jnpc.level()) {
 			// "new Zombie(level)" só cria o objeto Java; sem level.addFreshEntity ele não entra no mundo.
 			Zombie created = new Zombie(this.jnpc.level());
 			PathNavigation navigation = created.getNavigation();
-			navigation.setRequiredPathLength(MAX_PATH_LENGTH); // caminhos longos (raio da patrulha)
-			navigation.setCanOpenDoors(false);                 // a Fase 2 não abre portas
+			// Caminhos longos (raio da patrulha). Port para a 1.21.1: a 26.1.2 tinha setRequiredPathLength.
+			// Na 1.21.1 o alcance da busca é o atributo FOLLOW_RANGE do mob, e o número de passos que a
+			// busca pode testar foi fixado na criação (FOLLOW_RANGE de então × 16). Por isso: o alcance sobe
+			// para MAX_PATH_LENGTH e o multiplicador de passos cresce na mesma proporção, o que dá o mesmo
+			// resultado da 26.1.2 (MAX_PATH_LENGTH × 16 passos).
+			net.minecraft.world.entity.ai.attributes.AttributeInstance followRange =
+					created.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+			if (followRange != null && followRange.getValue() > 0.0) {
+				navigation.setMaxVisitedNodesMultiplier(MAX_PATH_LENGTH / (float) followRange.getValue());
+				followRange.setBaseValue(MAX_PATH_LENGTH);
+			}
+			if (navigation instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation ground) {
+				ground.setCanOpenDoors(false);             // a Fase 2 não abre portas
+			}
 			navigation.setCanFloat(true);                      // pode atravessar água nadando
 			this.ghost = created;
 		}

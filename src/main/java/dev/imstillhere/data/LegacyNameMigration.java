@@ -25,6 +25,11 @@
  *
  * QUANDO REMOVER: quando não houver mais mundos do 0.6.0-alpha em uso (por exemplo, depois do
  * lançamento da versão 1.0). Até lá, não apague: o custo é quase nenhum.
+ *
+ * PORT PARA A 1.21.1: o 0.6.0-alpha só existiu na 26.1.2, e um mundo da 26.1.2 não abre na 1.21.1. Então,
+ * na 1.21.1, esta ponte não deve encontrar nada para converter. Ela foi mantida (adaptada para compilar)
+ * para não mudar comportamento durante o port.
+ * TODO(port-1.21.1): perguntar ao usuário se esta classe pode ser removida na 1.21.1.
  */
 package dev.imstillhere.data;
 
@@ -35,7 +40,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.loading.FMLPaths;
@@ -107,8 +112,8 @@ public final class LegacyNameMigration {
 	 */
 	public static void addLegacyAliases(DeferredRegister<?> register) {
 		for (var entry : register.getEntries()) {
-			Identifier current = entry.getId();
-			register.addAlias(Identifier.fromNamespaceAndPath(LEGACY_MOD_ID, current.getPath()), current);
+			ResourceLocation current = entry.getId();
+			register.addAlias(ResourceLocation.fromNamespaceAndPath(LEGACY_MOD_ID, current.getPath()), current);
 		}
 	}
 
@@ -128,15 +133,16 @@ public final class LegacyNameMigration {
 	 * @param event o evento "o servidor está para ligar", com o servidor
 	 */
 	public static void onServerAboutToStart(ServerAboutToStartEvent event) {
-		Path dataDir = event.getServer().getWorldPath(LevelResource.DATA);
+		// 1.21.1: não há LevelResource.DATA; a pasta "data" fica na raiz do mundo. Os arquivos novos do mod
+		// ficam soltos nela, com o ID do mod na frente (ex.: im_still_here_jnpcs.dat; ver CodecSavedData).
+		Path dataDir = event.getServer().getWorldPath(LevelResource.ROOT).resolve("data");
 		Path legacyDir = dataDir.resolve(LEGACY_MOD_ID);
 		if (!Files.isDirectory(legacyDir)) {
 			return;
 		}
-		Path currentDir = dataDir.resolve(ImStillHere.MOD_ID);
 		try (Stream<Path> files = Files.list(legacyDir)) {
 			for (Path file : files.filter(Files::isRegularFile).toList()) {
-				copyIfMissing(file, currentDir.resolve(file.getFileName().toString()));
+				copyIfMissing(file, dataDir.resolve(ImStillHere.MOD_ID + "_" + file.getFileName().toString()));
 			}
 		} catch (IOException exception) {
 			ImStillHere.LOGGER.error("Could not read the legacy data folder {}", legacyDir, exception);
@@ -158,7 +164,8 @@ public final class LegacyNameMigration {
 	 * @return a pasta do mod (vazia se nenhuma das duas existir)
 	 */
 	public static CompoundTag readItemFolder(CompoundTag root, String key) {
-		return root.getCompound(key).orElseGet(() -> root.getCompoundOrEmpty(LEGACY_MOD_ID));
+		// 1.21.1: getCompound devolve uma pasta vazia (nova) quando o nome não existe.
+		return root.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND) ? root.getCompound(key) : root.getCompound(LEGACY_MOD_ID);
 	}
 
 	/**
@@ -188,7 +195,7 @@ public final class LegacyNameMigration {
 	 * @return {@code true} se tiver qualquer uma das duas
 	 */
 	public static boolean hasTag(Entity entity, String tag, String legacyTag) {
-		return entity.entityTags().contains(tag) || entity.entityTags().contains(legacyTag);
+		return entity.getTags().contains(tag) || entity.getTags().contains(legacyTag);
 	}
 
 	// ------------------------------------------------------------------------------------------

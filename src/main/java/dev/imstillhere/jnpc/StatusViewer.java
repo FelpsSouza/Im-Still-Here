@@ -69,13 +69,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -318,29 +315,33 @@ public final class StatusViewer {
 	/**
 	 * Põe o texto e a aparência no Text Display.
 	 *
-	 * <p>POR QUE PELO NBT: os métodos que mudam o texto, o fundo e o "olhar para a câmera" são privados na
-	 * 26.1.2. O caminho público é o mesmo que o /summon usa: ler os dados de um NBT ({@code Entity.load}).
-	 * Os nomes ("text", "billboard", "background", "transformation") são os do Display.java da 26.1.2.
+	 * <p>POR QUE PELO NBT: os métodos que mudam o texto, o fundo e o "olhar para a câmera" são privados no
+	 * jogo. O caminho público é o mesmo que o /summon usa: ler os dados de um NBT ({@code Entity.load}).
+	 * Os nomes e os formatos são os do Display.java da 1.21.1: "text" é o texto em JSON (o formato de
+	 * texto do jogo), "billboard" e "background" são valores simples e "transformation" é gravado pelo
+	 * próprio Codec do jogo (Transformation.EXTENDED_CODEC), o mesmo que o Display usa para ler.
 	 *
 	 * @param display o Text Display
 	 * @param text    o texto
 	 */
 	private static void configure(Display.TextDisplay display, Component text) {
 		CompoundTag tag = new CompoundTag();
-		tag.store("text", ComponentSerialization.CODEC, text);
+		tag.putString("text", Component.Serializer.toJson(text, display.registryAccess()));
 		// "center": o texto sempre vira de frente para quem olha, como o nick.
 		tag.putString("billboard", "center");
 		tag.putInt("background", BACKGROUND_COLOR);
-		CompoundTag transformation = new CompoundTag();
-		transformation.store("translation", net.minecraft.util.ExtraCodecs.VECTOR3F, new org.joml.Vector3f(0.0F, TEXT_HEIGHT_OFFSET, 0.0F));
-		transformation.store("left_rotation", net.minecraft.util.ExtraCodecs.QUATERNIONF, new org.joml.Quaternionf());
-		transformation.store("scale", net.minecraft.util.ExtraCodecs.VECTOR3F, new org.joml.Vector3f(1.0F, 1.0F, 1.0F));
-		transformation.store("right_rotation", net.minecraft.util.ExtraCodecs.QUATERNIONF, new org.joml.Quaternionf());
-		tag.put("transformation", transformation);
-		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(ImStillHere.LOGGER)) {
-			ValueInput input = TagValueInput.create(reporter, display.registryAccess(), tag);
-			display.load(input);
-		}
+		// "alignment" (alinhamento do texto): a 1.21.1 sempre tenta ler este campo e, se ele falta, escreve
+		// "Display entity Not a string" no log a cada atualização (achado no teste de 2026-12-13). "center"
+		// é o valor padrão do jogo, então nada muda na tela.
+		tag.putString("alignment", "center");
+		// Deslocamento para cima (TEXT_HEIGHT_OFFSET), sem rotação e em tamanho normal.
+		com.mojang.math.Transformation transformation = new com.mojang.math.Transformation(
+				new org.joml.Vector3f(0.0F, TEXT_HEIGHT_OFFSET, 0.0F), new org.joml.Quaternionf(),
+				new org.joml.Vector3f(1.0F, 1.0F, 1.0F), new org.joml.Quaternionf());
+		com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, transformation)
+				.ifSuccess(encoded -> tag.put("transformation", encoded));
+		// 1.21.1: a entidade lê o CompoundTag direto (a 26.1.2 usava um ValueInput).
+		display.load(tag);
 	}
 
 	/**
@@ -355,7 +356,7 @@ public final class StatusViewer {
 	 */
 	private static Component buildText(JnpcPlayer jnpc) {
 		// O nick primeiro: o jogo o esconde enquanto o texto está montado no JNPC (ver ARMADILHA no topo).
-		MutableComponent text = Component.literal(jnpc.getPlainTextName()).withStyle(ChatFormatting.WHITE);
+		MutableComponent text = Component.literal(jnpc.getScoreboardName()).withStyle(ChatFormatting.WHITE);
 		text.append(Component.literal(String.format(NUMBERS, "\n❤ Vida %.1f/%.0f", jnpc.getHealth(), jnpc.getMaxHealth()))
 				.withStyle(ChatFormatting.RED));
 		text.append(Component.literal(String.format(NUMBERS, "\nFome %d/20 · Saciedade %.1f",

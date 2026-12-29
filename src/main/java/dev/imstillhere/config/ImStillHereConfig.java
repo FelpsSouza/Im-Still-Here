@@ -41,7 +41,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -58,16 +58,18 @@ public final class ImStillHereConfig {
 
 	/**
 	 * Modo da patrulha: pacífica (só ataca para se defender) ou ativa (também ataca invasores; na
-	 * Fase 3, também colhe, replanta e caça).
+	 * Fase 3, também colhe, replanta e caça) ou agressiva (tudo o que a ativa faz, e ataca quase tudo).
 	 *
 	 * <p>No arquivo e no comando aparece em inglês ({@code PEACEFUL}, {@code ACTIVE}), como as outras
-	 * chaves. O comando também aceita as palavras do livro: {@code pacifico} e {@code ativo}.
+	 * chaves. O comando também aceita as palavras do livro: {@code pacifico}, {@code ativo} e {@code agressivo}.
 	 */
 	public enum PatrolMode {
 		/** Só realiza ações hostis para se defender. */
 		PEACEFUL,
 		/** Também ataca mobs hostis que entram no raio da patrulha. */
-		ACTIVE
+		ACTIVE,
+		/** Também ataca neutros, animais soltos, pillagers e jogadores desconhecidos (AggressiveMode). */
+		AGGRESSIVE
 	}
 
 	/** Dimensões padrão para onde o JNPC segue alguém pelo portal: mundo normal e Nether (DESIGN.md). */
@@ -298,6 +300,9 @@ public final class ImStillHereConfig {
 	 */
 	public static final ModConfigSpec.DoubleValue RISK_PACIFIC_ENCOUNTER_MULTIPLIER;
 
+	/** risk.aggressive_encounter_multiplier (2026-12-29): o mesmo, na patrulha agressiva, que procura brigas. */
+	public static final ModConfigSpec.DoubleValue RISK_AGGRESSIVE_ENCOUNTER_MULTIPLIER;
+
 	/**
 	 * risk.dragon_encounters_per_hour: lutas contra dragão por hora longe numa área TODA de dragão
 	 * (estruturas da tag jnpc_dragon_areas); a área real usa a fração dela (DangerProfile.dragonShare).
@@ -418,6 +423,28 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue FOLLOW_KEEP_DISTANCE;
 	/** follow.sprint_distance (Fase 5, etapa 7): Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo. */
 	public static final ModConfigSpec.DoubleValue FOLLOW_SPRINT_DISTANCE;
+	/** follow.aggressive_range (2026-12-29): no "seguir" agressivo, até que distância do jogador seguido (blocos) o JNPC ataca por iniciativa. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_AGGRESSIVE_RANGE;
+	/** follow.companion_by_team (regra de companheiros do "seguir", 2026-12-29): Agredido enquanto segue alguém, o JNPC trata como companheiro quem está no mesmo time (do jogo ou do FTB Teams) do jogador seguido ou do dono do JNPC. */
+	public static final ModConfigSpec.BooleanValue FOLLOW_COMPANION_BY_TEAM;
+	/** follow.companion_by_time (regra de companheiros do "seguir", 2026-12-29): Também trata como companheiro quem já passou tempo suficiente perto do jogador seguido (companion_minutes). */
+	public static final ModConfigSpec.BooleanValue FOLLOW_COMPANION_BY_TIME;
+	/** follow.companion_minutes (regra de companheiros do "seguir", 2026-12-29): Minutos somados que dois jogadores precisam passar perto um do outro para virarem companheiros. O tempo conta sempre, mesmo sem JNPC no mundo. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_MINUTES;
+	/** follow.companion_range (regra de companheiros do "seguir", 2026-12-29): Distância (blocos) que conta como "perto" para companion_minutes. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_RANGE;
+	/** follow.companion_expire_days (regra de companheiros do "seguir", 2026-12-29): Dias (do calendário) sem os dois se encontrarem até o tempo somado se perder. */
+	public static final ModConfigSpec.IntValue FOLLOW_COMPANION_EXPIRE_DAYS;
+	/** follow.companion_forgive_hits (regra de companheiros do "seguir", 2026-12-29): Quantos golpes de um companheiro o JNPC perdoa dentro de companion_forgive_seconds. No golpe seguinte, o laço pelo tempo se quebra e o JNPC fica atrás do jogador seguido, sem revidar. */
+	public static final ModConfigSpec.IntValue FOLLOW_COMPANION_FORGIVE_HITS;
+	/** follow.companion_forgive_seconds (regra de companheiros do "seguir", 2026-12-29): Janela (segundos) em que os golpes de um companheiro são somados. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_COMPANION_FORGIVE_SECONDS;
+	/** follow.stranger_warn_seconds (regra de companheiros do "seguir", 2026-12-29): O primeiro golpe de um estranho só rende um aviso. Outro golpe dentro deste tempo (segundos) conta como ataque: o JNPC luta ou foge (combat.player_min_win_chance). 0 = o estranho nunca passa do aviso. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_STRANGER_WARN_SECONDS;
+	/** follow.step_back_seconds (regra de companheiros do "seguir", 2026-12-29): Por quanto tempo (segundos) o JNPC fica atrás do jogador seguido depois de um golpe de estranho ou do limite de um companheiro. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_STEP_BACK_SECONDS;
+	/** follow.critical_hearts (regra de companheiros do "seguir", 2026-12-29): Seguindo alguém e com esta quantidade de corações ou menos, o JNPC se afasta de qualquer jogador que bata nele, até de quem segue, sem revidar. 0 = desliga. */
+	public static final ModConfigSpec.DoubleValue FOLLOW_CRITICAL_HEARTS;
 	/** potions.throw_max_distance (Fase 5, etapa 7): Distância máxima (blocos) para o JNPC jogar uma poção no alvo. */
 	public static final ModConfigSpec.DoubleValue POTIONS_THROW_MAX_DISTANCE;
 	/** potions.low_air_fraction (Fase 5, etapa 7): Fração do ar abaixo da qual o alvo debaixo d'água recebe respiração aquática (0.5 = metade das bolhas). */
@@ -449,6 +476,14 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue RAIDS_AFTER_FLEE_MAX_WAIT_SECONDS;
 	/** raids.edge_drop_blocks (Fase 5, PRIORIDADES item 7, 2026-12-08): Beira alta = queda de pelo menos tantos blocos ao lado do JNPC; fugindo numa beira assim, ele se considera encurralado. */
 	public static final ModConfigSpec.IntValue RAIDS_EDGE_DROP_BLOCKS;
+	/** raids.edge_threat_distance: a que distância (blocos) o perigo precisa estar para a beira contar. */
+	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_THREAT_DISTANCE;
+	/** raids.edge_jump_min_hearts (2026-12-29): vida mínima (corações) que precisa sobrar para o JNPC pular de uma beira alta. */
+	public static final ModConfigSpec.DoubleValue RAIDS_EDGE_JUMP_MIN_HEARTS;
+	/** raids.sprint_jump_health (2026-12-29): com esta vida ou menos (% da máxima), o JNPC foge correndo e pulando. */
+	public static final ModConfigSpec.IntValue RAIDS_SPRINT_JUMP_HEALTH;
+	/** raids.cornered_detour_seconds (2026-12-29): por quanto tempo tentar outras direções antes de se considerar encurralado. */
+	public static final ModConfigSpec.DoubleValue RAIDS_CORNERED_DETOUR_SECONDS;
 	/** combat.self_defense_range (Fase 5, etapa 7): Autodefesa: o JNPC revida um mob que o atacou só até esta distância (blocos). */
 	public static final ModConfigSpec.DoubleValue COMBAT_SELF_DEFENSE_RANGE;
 	/** combat.give_up_seconds (Fase 5, etapa 7): O JNPC desiste de um inimigo depois de tantos segundos sem conseguir acertá-lo (inalcançável, fugindo). */
@@ -475,6 +510,14 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.DoubleValue COMBAT_PLAYER_MIN_WIN_CHANCE;
 	/** combat.player_flee_seconds (Fase 5, pedido do usuário em 2026-12-08): Depois do último golpe de um jogador do qual fugiu, o JNPC continua fugindo dele por este tempo (segundos). */
 	public static final ModConfigSpec.DoubleValue COMBAT_PLAYER_FLEE_SECONDS;
+	/** combat.aggressive_attack_players (2026-12-29): no modo agressivo, atacar jogadores sem time nem laço. */
+	public static final ModConfigSpec.BooleanValue COMBAT_AGGRESSIVE_ATTACK_PLAYERS;
+	/** combat.aggressive_surprise_chance (2026-12-29): chance de atacar um jogador desconhecido sem avisar. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_SURPRISE_CHANCE;
+	/** combat.aggressive_warn_min_seconds (2026-12-29): menor tempo entre o aviso e o ataque. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_WARN_MIN_SECONDS;
+	/** combat.aggressive_warn_max_seconds (2026-12-29): maior tempo entre o aviso e o ataque. */
+	public static final ModConfigSpec.DoubleValue COMBAT_AGGRESSIVE_WARN_MAX_SECONDS;
 	/** combat.rush_distance (Fase 5, pedido do usuário em 2026-12-08): Mobs da tag jnpc_rush_targets que miram o JNPC até esta distância (blocos) são atacados de perto, correndo. */
 	public static final ModConfigSpec.DoubleValue COMBAT_RUSH_DISTANCE;
 	/** combat.long_sight_distance (Fase 5, pedido do usuário em 2026-12-08): Mobs da tag jnpc_long_sight_targets (ghast, blaze) são notados e atacados até esta distância (blocos). */
@@ -688,6 +731,8 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_GREETING_REPLY_CROUCHES;
 	/** events.greeting_reply_window_seconds: tempo (segundos) para o jogador fazer esses agachos. */
 	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_REPLY_WINDOW_SECONDS;
+	/** events.greeting_reply_wait_seconds: por quanto tempo (segundos) o JNPC ocupado guarda o cumprimento. */
+	public static final ModConfigSpec.DoubleValue EVENTS_GREETING_REPLY_WAIT_SECONDS;
 	/** events.sos_enabled: liga ou desliga o Pedido de Socorro. */
 	public static final ModConfigSpec.BooleanValue EVENTS_SOS_ENABLED;
 	/** events.sos_meet_chance: situação A, chance de emboscada quando um jogador real encontra o JNPC longe. */
@@ -740,6 +785,18 @@ public final class ImStillHereConfig {
 	public static final ModConfigSpec.IntValue EVENTS_SOS_REWARD_LEVELS;
 	/** events.sos_success_kill_fraction: jogador do JNPC entrando no meio: fração de monstros mortos que conta como sucesso. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SUCCESS_KILL_FRACTION;
+	/** events.sos_day_chance_multiplier: de dia, as chances das situações A e B são multiplicadas por isto. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_DAY_CHANCE_MULTIPLIER;
+	/** events.sos_celebrate_seconds: quanto dura a comemoração depois de um Pedido de Socorro vencido; 0 = sem ela. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CELEBRATE_SECONDS;
+	/** events.sos_celebrate_wait_seconds: quanto o JNPC espera parado depois da comemoração, antes de seguir. */
+	public static final ModConfigSpec.DoubleValue EVENTS_SOS_CELEBRATE_WAIT_SECONDS;
+	/** events.sos_celebrate_min_rockets: mínimo de foguetes sorteados na comemoração do socorro. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_CELEBRATE_MIN_ROCKETS;
+	/** events.sos_celebrate_max_rockets: máximo de foguetes sorteados na comemoração do socorro. */
+	public static final ModConfigSpec.IntValue EVENTS_SOS_CELEBRATE_MAX_ROCKETS;
+	/** events.rocket_interval_seconds: segundos entre dois foguetes nas comemorações do JNPC (eventos 1 e 9). */
+	public static final ModConfigSpec.DoubleValue EVENTS_ROCKET_INTERVAL_SECONDS;
 	/** events.sos_same_place_weight: situação B, peso de quem está num bioma ou estrutura igual ao do JNPC. */
 	public static final ModConfigSpec.DoubleValue EVENTS_SOS_SAME_PLACE_WEIGHT;
 
@@ -796,6 +853,41 @@ public final class ImStillHereConfig {
 		FOLLOW_SPRINT_DISTANCE = register(builder
 				.comment("Com o alvo mais longe que isto (blocos), o JNPC corre para alcançá-lo.")
 				.defineInRange("sprint_distance", 8.0, 2.0, 32.0));
+		FOLLOW_AGGRESSIVE_RANGE = register(builder
+				.comment("No \"seguir\" agressivo, o JNPC ataca por iniciativa o que estiver à vista a até esta distância (blocos) do jogador seguido.")
+				.defineInRange("aggressive_range", 12.0, 1.0, 64.0));
+		// Golpes de jogadores durante o "seguir" (FollowTolerance). Valores iniciais, à espera do retorno dos
+		// testes em multiplayer (decisão do usuário, 2026-12-29).
+		FOLLOW_COMPANION_BY_TEAM = register(builder
+				.comment("Agredido enquanto segue alguém, o JNPC trata como companheiro quem está no mesmo time (do jogo ou do FTB Teams) do jogador seguido ou do dono do JNPC.")
+				.define("companion_by_team", true));
+		FOLLOW_COMPANION_BY_TIME = register(builder
+				.comment("Também trata como companheiro quem já passou tempo suficiente perto do jogador seguido (companion_minutes).")
+				.define("companion_by_time", true));
+		FOLLOW_COMPANION_MINUTES = register(builder
+				.comment("Minutos somados que dois jogadores precisam passar perto um do outro para virarem companheiros. O tempo conta sempre, mesmo sem JNPC no mundo.")
+				.defineInRange("companion_minutes", 10.0, 0.0, 1440.0));
+		FOLLOW_COMPANION_RANGE = register(builder
+				.comment("Distância (blocos) que conta como \"perto\" para companion_minutes.")
+				.defineInRange("companion_range", 16.0, 1.0, 128.0));
+		FOLLOW_COMPANION_EXPIRE_DAYS = register(builder
+				.comment("Dias (do calendário) sem os dois se encontrarem até o tempo somado se perder.")
+				.defineInRange("companion_expire_days", 7, 1, 365));
+		FOLLOW_COMPANION_FORGIVE_HITS = register(builder
+				.comment("Quantos golpes de um companheiro o JNPC perdoa dentro de companion_forgive_seconds. No golpe seguinte, o laço pelo tempo se quebra e o JNPC fica atrás do jogador seguido, sem revidar.")
+				.defineInRange("companion_forgive_hits", 3, 0, 100));
+		FOLLOW_COMPANION_FORGIVE_SECONDS = register(builder
+				.comment("Janela (segundos) em que os golpes de um companheiro são somados.")
+				.defineInRange("companion_forgive_seconds", 30.0, 1.0, 600.0));
+		FOLLOW_STRANGER_WARN_SECONDS = register(builder
+				.comment("O primeiro golpe de um estranho só rende um aviso. Outro golpe dentro deste tempo (segundos) conta como ataque: o JNPC luta ou foge (combat.player_min_win_chance). 0 = o estranho nunca passa do aviso.")
+				.defineInRange("stranger_warn_seconds", 10.0, 0.0, 600.0));
+		FOLLOW_STEP_BACK_SECONDS = register(builder
+				.comment("Por quanto tempo (segundos) o JNPC fica atrás do jogador seguido depois de um golpe de estranho ou do limite de um companheiro.")
+				.defineInRange("step_back_seconds", 5.0, 0.0, 120.0));
+		FOLLOW_CRITICAL_HEARTS = register(builder
+				.comment("Seguindo alguém e com esta quantidade de corações ou menos, o JNPC se afasta de qualquer jogador que bata nele, até de quem segue, sem revidar. 0 = desliga.")
+				.defineInRange("critical_hearts", 3.0, 0.0, 20.0));
 		builder.pop();
 
 		builder.comment("Apoio com poções de arremesso durante o \"seguir\". Só poções com efeitos benéficos.").push("potions");
@@ -815,7 +907,7 @@ public final class ImStillHereConfig {
 
 		builder.comment("Tarefa \"patrulhar\" (patrol [raio] [peaceful|active]) e a volta para a base.").push("patrol");
 		PATROL_DEFAULT_MODE = register(builder
-				.comment("Modo da patrulha quando o livro não diz o modo. PEACEFUL: só se defende. ACTIVE: também ataca invasores.")
+				.comment("Modo da patrulha quando o livro não diz o modo. PEACEFUL: só se defende. ACTIVE: também ataca invasores. AGGRESSIVE: ataca tudo à vista, menos fazenda, times e amigos.")
 				.defineEnum("default_mode", PatrolMode.ACTIVE));
 		PATROL_MAX_RADIUS = register(builder
 				.comment("Maior raio de patrulha aceito no livro (blocos). Um número maior é reduzido a este, com aviso.")
@@ -889,6 +981,15 @@ public final class ImStillHereConfig {
 		RAIDS_CORNERED_AFTER_SECONDS = register(builder
 				.comment("Segundos seguidos com um pillager perto, fugindo, para o JNPC se considerar encurralado e se defender.")
 				.defineInRange("cornered_after_seconds", 2.0, 0.0, 30.0));
+		RAIDS_EDGE_JUMP_MIN_HEARTS = register(builder
+				.comment("Encurralado numa beira alta, sem outra saída e com poucas chances de vencer (abaixo de combat.player_min_win_chance), o JNPC pula se o dano da queda deixar pelo menos esta vida (em corações) e o chão embaixo for seguro. Um valor maior que a vida dele desliga o pulo.")
+				.defineInRange("edge_jump_min_hearts", 1.5, 0.5, 1024.0));
+		RAIDS_SPRINT_JUMP_HEALTH = register(builder
+				.comment("Com esta vida ou menos (% da vida máxima), o JNPC foge e recua correndo e pulando, para ganhar velocidade; acima disso, só corre. Vale para qualquer perigo, jogadores inclusive. Dos mobs da tag jnpc_sprint_jump_from ele sempre foge pulando. 0 = só desses mobs.")
+				.defineInRange("sprint_jump_health", 60, 0, 100));
+		RAIDS_CORNERED_DETOUR_SECONDS = register(builder
+				.comment("Passado o cornered_after_seconds com o perigo ainda perto, o JNPC tenta fugir em outras direções por mais estes segundos antes de se considerar encurralado. Sem nenhuma saída, ele não espera este tempo. 0 = não tenta.")
+				.defineInRange("cornered_detour_seconds", 4.0, 0.0, 60.0));
 		RAIDS_CORNERED_SECONDS = register(builder
 				.comment("Por quantos segundos o JNPC encurralado luta antes de tentar fugir de novo.")
 				.defineInRange("cornered_seconds", 10.0, 1.0, 120.0));
@@ -901,6 +1002,9 @@ public final class ImStillHereConfig {
 		RAIDS_EDGE_DROP_BLOCKS = register(builder
 				.comment("Fugindo, se ao lado do JNPC há uma queda de pelo menos tantos blocos (uma beira alta), ele se considera encurralado e se defende ali, em vez de arriscar cair (um golpe ou uma flecha o empurraria). 0 = desligado.")
 				.defineInRange("edge_drop_blocks", 4, 0, 64));
+		RAIDS_EDGE_THREAT_DISTANCE = register(builder
+				.comment("Beira alta na fuga: só conta como encurralado com o perigo a até estes blocos (16 cobre o alcance do arco dos esqueletos e da besta dos pillagers).")
+				.defineInRange("edge_threat_distance", 16.0, 0.0, 128.0));
 		builder.pop();
 
 		builder.comment("Combate do JNPC (autodefesa, patrulha ativa e defesa no seguir): distâncias de luta, creeper, arco e escudo.").push("combat");
@@ -946,6 +1050,18 @@ public final class ImStillHereConfig {
 		COMBAT_PLAYER_FLEE_SECONDS = register(builder
 				.comment("Depois do último golpe de um jogador do qual fugiu, o JNPC continua fugindo dele (enquanto o jogador estiver a até raids.flee_distance) por este tempo (segundos).")
 				.defineInRange("player_flee_seconds", 30.0, 1.0, 600.0));
+		COMBAT_AGGRESSIVE_ATTACK_PLAYERS = register(builder
+				.comment("true: no modo agressivo (seguir e patrulha), o JNPC também ataca jogadores desconhecidos (sem time nem laço de amizade), se o PvP estiver ligado e a chance de vencer bastar (player_min_win_chance).")
+				.define("aggressive_attack_players", true));
+		COMBAT_AGGRESSIVE_SURPRISE_CHANCE = register(builder
+				.comment("Chance (0 a 1) de o JNPC agressivo atacar um jogador desconhecido sem avisar. Nas outras vezes ele avisa e espera.")
+				.defineInRange("aggressive_surprise_chance", 0.25, 0.0, 1.0));
+		COMBAT_AGGRESSIVE_WARN_MIN_SECONDS = register(builder
+				.comment("Menor tempo (segundos) entre o aviso e o ataque; o tempo é sorteado até aggressive_warn_max_seconds.")
+				.defineInRange("aggressive_warn_min_seconds", 3.0, 0.0, 600.0));
+		COMBAT_AGGRESSIVE_WARN_MAX_SECONDS = register(builder
+				.comment("Maior tempo (segundos) entre o aviso e o ataque.")
+				.defineInRange("aggressive_warn_max_seconds", 10.0, 0.0, 600.0));
 		COMBAT_RUSH_DISTANCE = register(builder
 				.comment("Mobs da tag jnpc_rush_targets (padrão: a cocatriz do Ice and Fire, cujo olhar fere de longe e para de perto) que têm o JNPC como alvo, a até esta distância (blocos) e à vista, viram alvo da autodefesa: o JNPC corre até eles e luta de espada, nunca de arco.")
 				.defineInRange("rush_distance", 48.0, 4.0, 128.0));
@@ -1117,6 +1233,9 @@ public final class ImStillHereConfig {
 				.comment("Na patrulha pacífica longe, as lutas esperadas são multiplicadas por isto: ele foge das brigas, mas um encontro",
 						"raro ainda acontece (0.25 = um quarto das lutas). 0 = nenhuma luta; 1 = como as outras tarefas.")
 				.defineInRange("pacific_encounter_multiplier", 0.25, 0.0, 1.0));
+		RISK_AGGRESSIVE_ENCOUNTER_MULTIPLIER = register(builder
+				.comment("Na patrulha agressiva longe, as lutas esperadas são multiplicadas por isto (ele procura briga). 1 = como a ativa.")
+				.defineInRange("aggressive_encounter_multiplier", 1.5, 0.0, 10.0));
 		RISK_DRAGON_ENCOUNTERS_PER_HOUR = register(builder
 				.comment("Lutas contra dragão por hora longe numa área toda de dragão (estruturas da tag im_still_here:jnpc_dragon_areas,",
 						"ex.: ninhos e cavernas do Ice and Fire). A área real usa a fração dela. 0 = nenhuma. A luta usa a mesma conta",
@@ -1342,6 +1461,24 @@ public final class ImStillHereConfig {
 		EVENTS_SOS_SAME_PLACE_WEIGHT = register(builder
 				.comment("Situação B: peso, no sorteio do jogador, de quem está num bioma ou estrutura igual ao do lugar do JNPC (os outros pesam 1).")
 				.defineInRange("sos_same_place_weight", 3.0, 1.0, 100.0));
+		EVENTS_SOS_DAY_CHANCE_MULTIPLIER = register(builder
+				.comment("De dia (relógio do mundo), as chances das situações A e B são multiplicadas por este valor, em qualquer lugar. 0.5 = metade da noite; 1 = igual à noite; 0 = nunca de dia.")
+				.defineInRange("sos_day_chance_multiplier", 0.5, 0.0, 1.0));
+		EVENTS_SOS_CELEBRATE_SECONDS = register(builder
+				.comment("Pedido de Socorro vencido com um ajudante a até 64 blocos: quanto dura a comemoração do JNPC, em segundos (saltos, chifre, foguetes e o agradecimento). 0 = sem comemoração.")
+				.defineInRange("sos_celebrate_seconds", 4.0, 0.0, 30.0));
+		EVENTS_SOS_CELEBRATE_WAIT_SECONDS = register(builder
+				.comment("Depois da comemoração do socorro: segundos que o JNPC fica parado antes de voltar à tarefa ou ir embora.")
+				.defineInRange("sos_celebrate_wait_seconds", 3.0, 0.0, 60.0));
+		EVENTS_SOS_CELEBRATE_MIN_ROCKETS = register(builder
+				.comment("Comemoração do socorro: mínimo de foguetes (sorteado entre o mínimo e o máximo; solta menos se tiver menos; os foguetes são gastos).")
+				.defineInRange("sos_celebrate_min_rockets", 1, 0, 64));
+		EVENTS_SOS_CELEBRATE_MAX_ROCKETS = register(builder
+				.comment("Comemoração do socorro: máximo de foguetes. Com 0 no mínimo e no máximo, só o chifre.")
+				.defineInRange("sos_celebrate_max_rockets", 3, 0, 64));
+		EVENTS_ROCKET_INTERVAL_SECONDS = register(builder
+				.comment("Comemorações do JNPC (Retorno triunfal e Pedido de Socorro): segundos entre um foguete e o seguinte. 0.25 imita o atraso de um jogador humano. O jogo anda em passos de 0.05 s.")
+				.defineInRange("rocket_interval_seconds", 0.25, 0.05, 5.0));
 		// Mapa do tesouro (evento 3): valores decididos pelo usuário em 2026-12-10 (PROXIMOS_PASSOS.md, evento 3).
 		// O raio da busca do tesouro fica na loot table im_still_here:events/treasure_map (search_radius), não aqui.
 		EVENTS_TREASURE_MAP_ENABLED = register(builder
@@ -1526,6 +1663,9 @@ public final class ImStillHereConfig {
 		EVENTS_GREETING_REPLY_WINDOW_SECONDS = register(builder
 				.comment("Saudação: em quantos segundos os agachos do jogador precisam acontecer para contar como cumprimento.")
 				.defineInRange("greeting_reply_window_seconds", 2.0, 0.5, 10.0));
+		EVENTS_GREETING_REPLY_WAIT_SECONDS = register(builder
+				.comment("Saudação: se o JNPC está comendo ou fora do chão quando o jogador o cumprimenta, por quantos segundos ele guarda o cumprimento para responder quando terminar (0 = não guarda).")
+				.defineInRange("greeting_reply_wait_seconds", 10.0, 0.0, 60.0));
 		builder.pop();
 
 		builder.comment("Radar (FERRAMENTA DE DEBUG, fora do release): para ver o que os JNPCs longe dos jogadores estão fazendo. O servidor grava um arquivo com a posição e o estado dos JNPCs, lido pela página tools/radar/radar.html do repositório, fora do jogo. Arquivo: <mundo>/im_still_here/radar/radar.json.").push("radar");
@@ -1621,6 +1761,6 @@ public final class ImStillHereConfig {
 	 * @return true se for um id válido
 	 */
 	private static boolean isIdentifier(Object value) {
-		return value instanceof String text && Identifier.tryParse(text) != null;
+		return value instanceof String text && ResourceLocation.tryParse(text) != null;
 	}
 }

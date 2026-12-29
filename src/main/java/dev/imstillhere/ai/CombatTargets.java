@@ -18,7 +18,7 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.piglin.Piglin;
 import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Npc;
@@ -53,7 +53,7 @@ public final class CombatTargets {
 			return false; // jogadores, golems (de ferro, de neve...) e aldeões nunca
 		}
 		// OwnableEntity: entidade que pode ter jogador (lobo, gato, papagaio...). Com jogador = pet de alguém.
-		if (entity instanceof OwnableEntity ownable && ownable.getOwnerReference() != null) {
+		if (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
 			return false;
 		}
 		return entity instanceof Enemy;
@@ -80,7 +80,7 @@ public final class CombatTargets {
 		if (entity == null || !entity.isAlive() || entity.isRemoved() || entity instanceof Player || entity instanceof Npc) {
 			return false;
 		}
-		if (entity instanceof OwnableEntity ownable && ownable.getOwnerReference() != null) {
+		if (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
 			return false;
 		}
 		// getTarget: o alvo que a IA do mob escolheu. Bravo com o JNPC = está atrás dele.
@@ -119,7 +119,7 @@ public final class CombatTargets {
 		if (!isInitiativeTarget(entity)) {
 			return false;
 		}
-		if (entity instanceof Piglin piglin && PiglinAi.isWearingSafeArmor(jnpc) && piglin.getTarget() != jnpc) {
+		if (entity instanceof Piglin piglin && PiglinAi.isWearingGold(jnpc) && piglin.getTarget() != jnpc) {
 			return false; // ouro vestido: piglin neutro, não provocar
 		}
 		return !(entity instanceof NeutralMob neutral) || neutral.isAngry();

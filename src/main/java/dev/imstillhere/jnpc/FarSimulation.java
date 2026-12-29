@@ -55,6 +55,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -110,13 +111,25 @@ public final class FarSimulation {
 			if (record == null || record.isTraveling()) {
 				continue; // sem ficha (não deveria acontecer) ou já saindo para viajar
 			}
-			if (hasRealPlayerNear(jnpc.level(), jnpc.chunkPosition(), simulationDistance)) {
+			if (hasRealPlayerNear(jnpc.serverLevel(), jnpc.chunkPosition(), simulationDistance)) {
+				SECONDS_ALONE.remove(jnpc.getUUID());
+				continue;
+			}
+			// Seguindo alguém que atravessou um portal: o alvo já está na outra dimensão, e o JNPC vai até o
+			// portal e espera a travessia (4 s no portal do Nether). Sem esta exceção, ele ficava "sozinho" e
+			// virava dados no meio do caminho, antes de atravessar (achado no teste do port para a 1.21.1,
+			// 2026-12-13: com o servidor atrasado, os 5 s de far.vanish_delay venciam os 4 s do portal).
+			if (jnpc.brain() != null && jnpc.brain().behavior() instanceof dev.imstillhere.ai.FollowBehavior follow
+					&& follow.isGoingThroughPortal()) {
 				SECONDS_ALONE.remove(jnpc.getUUID());
 				continue;
 			}
 			int alone = SECONDS_ALONE.merge(jnpc.getUUID(), 1, Integer::sum);
 			if (alone >= vanishDelay) {
 				SECONDS_ALONE.remove(jnpc.getUUID());
+				if (travelsTheRestHome(server, jnpc)) {
+					continue;
+				}
 				goFar(server, data, jnpc, record);
 			}
 		}
@@ -131,7 +144,7 @@ public final class FarSimulation {
 			if (level == null) {
 				continue; // dimensão que não existe mais (mod removido): a ficha fica até o jogador entrar
 			}
-			if (hasRealPlayerNear(level, ChunkPos.containing(pos.pos()), simulationDistance)) {
+			if (hasRealPlayerNear(level, new ChunkPos(pos.pos()), simulationDistance)) {
 				if (comeBack(server, data, record, "a real player came near")) {
 					// Fase 6, evento 1 (situação A): o encontro pode virar um Pedido de Socorro.
 					dev.imstillhere.event.SosEvents.onMeet(server, record);
@@ -159,6 +172,37 @@ public final class FarSimulation {
 				meetOnTheWay(server, data, record, level, point, nearby);
 			}
 		}
+	}
+
+	/**
+	 * O JNPC que ficou sozinho estava andando para casa? Então o resto do caminho vira uma viagem comum
+	 * (correção de 2026-12-28, com as pendências do evento 9).
+	 *
+	 * <p>POR QUÊ: antes ele virava dados no meio da caminhada. Ali ninguém mais o levava até a base: a
+	 * expedição ficava "voltando" para sempre, a conta longe saía sem fim previsto, e as linhas seguintes do
+	 * livro só continuavam quando um jogador chegava perto. A viagem já resolve tudo isso (a hora da chegada
+	 * fica na ficha) e, se alguém aparecer no caminho, ele volta ao mundo e termina a pé (meetOnTheWay).
+	 *
+	 * <p>EXCEÇÃO: com um Pedido de Socorro (emboscada em curso, ou a situação B, em que ele volta ao lugar de
+	 * antes), quem decide é o goFar. O pedido de viagem ficaria na fila até a emboscada acabar, com o JNPC
+	 * parado e sem ninguém por perto.
+	 *
+	 * @param server o servidor
+	 * @param jnpc   o JNPC que ficou sozinho
+	 * @return {@code true} se a viagem foi pedida (o JnpcManager o tira do mundo); {@code false} = vira dados
+	 *         ali mesmo, como sempre
+	 */
+	private static boolean travelsTheRestHome(MinecraftServer server, JnpcPlayer jnpc) {
+		if (jnpc.brain() == null || !(jnpc.brain().behavior() instanceof dev.imstillhere.ai.ReturnHomeBehavior walking)) {
+			return false;
+		}
+		if (dev.imstillhere.event.SosEvents.hasActiveAmbush(server, jnpc.getUUID())
+				|| dev.imstillhere.event.SosEvents.restoreFor(server, jnpc.getUUID()).isPresent()) {
+			return false;
+		}
+		ImStillHere.LOGGER.info("JNPC of {} was left alone while walking home: it travels the rest of the way", jnpc.getScoreboardName());
+		jnpc.brain().travelHome(walking.resumeIndex());
+		return true;
 	}
 
 	/**
@@ -253,7 +297,13 @@ public final class FarSimulation {
 		}
 		JnpcRecord back = record.withoutFar();
 		data.put(back);
-		if (JnpcManager.spawn(server, back, record, Vec3.atBottomCenterOf(ground))) {
+		// Correção de 2026-12-13: avisa ANTES do nascimento que ele está no caminho, para o cérebro não dar a
+		// expedição por encerrada ali (ver ExpeditionBehavior.returningAwayFromHome). Apagado logo depois,
+		// caso ninguém o tenha lido.
+		dev.imstillhere.ai.ExpeditionBehavior.expectMetOnTheWay(record.uuid());
+		boolean spawned = JnpcManager.spawn(server, back, record, Vec3.atBottomCenterOf(ground));
+		dev.imstillhere.ai.ExpeditionBehavior.clearMetOnTheWay(record.uuid());
+		if (spawned) {
 			if (server.getPlayerList().getPlayer(record.uuid()) instanceof JnpcPlayer jnpc && jnpc.brain() != null) {
 				// Termina a viagem a pé: anda para a base e não some por prazo enquanto houver alguém perto.
 				jnpc.brain().goHomeOnFoot(record.taskIndex());
@@ -325,8 +375,9 @@ public final class FarSimulation {
 
 	/**
 	 * Chão para o JNPC nascer no lugar de uma expedição (Fase 5): o próprio ponto, se for seguro (o lugar
-	 * que o jogador pisou costuma ser); senão o chão seguro mais perto (o das terras desconhecidas foi
-	 * sorteado sem conhecer o terreno). Sem chão achado, fica o ponto (o mesmo que antes).
+	 * que o jogador pisou costuma ser); senão o chão seguro ao lado, quase na mesma altura ({@link #sideStep});
+	 * senão o chão seguro mais perto (o das terras desconhecidas foi sorteado sem conhecer o terreno). Sem
+	 * chão achado, fica o ponto (o mesmo que antes).
 	 *
 	 * <p>Chamado pelo JnpcManager.spawn, depois de o chunk do ponto ser carregado.
 	 *
@@ -339,13 +390,48 @@ public final class FarSimulation {
 		if (isSafeFeet(level, feet)) {
 			return position;
 		}
-		BlockPos ground = safeGround(level, feet);
+		BlockPos ground = sideStep(level, feet);
+		if (ground == null) {
+			ground = safeGround(level, feet);
+		}
 		return ground == null ? position : Vec3.atBottomCenterOf(ground);
+	}
+
+	/** Até quantos blocos para o lado o {@link #sideStep} procura. 3 tira o JNPC de um portal comum. */
+	private static final int SIDE_STEP_RADIUS = 3;
+
+	/**
+	 * O chão seguro ao lado de um ponto, no máximo 1 bloco acima ou abaixo: o passo que um jogador daria para
+	 * sair de dentro do portal. Vem antes do {@link #safeGround}, que olha a coluna inteira primeiro e punha o
+	 * JNPC em pé em cima da moldura do portal (visto no teste de 2026-12-28).
+	 *
+	 * @param level a dimensão
+	 * @param feet  o ponto
+	 * @return os pés no chão achado, ou {@code null}
+	 */
+	private static @Nullable BlockPos sideStep(ServerLevel level, BlockPos feet) {
+		BlockPos best = null;
+		// betweenClosed: todos os blocos da caixa. O jogo reaproveita o mesmo objeto a cada passo, por isso o
+		// immutable() ao guardar.
+		for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-SIDE_STEP_RADIUS, -1, -SIDE_STEP_RADIUS),
+				feet.offset(SIDE_STEP_RADIUS, 1, SIDE_STEP_RADIUS))) {
+			if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+				continue; // chunk não carregado: não carrega aqui
+			}
+			if ((best == null || pos.distSqr(feet) < best.distSqr(feet)) && isSafeFeet(level, pos)) {
+				best = pos.immutable();
+			}
+		}
+		return best;
 	}
 
 	/**
 	 * Diz se dá para ficar de pé com os pés neste bloco: chão firme embaixo, pés e cabeça sem colisão e
-	 * sem líquido. Limitação: não olha blocos que machucam por cima (ex.: bloco de magma).
+	 * sem líquido, e nenhum portal no lugar do corpo. Limitação: não olha blocos que machucam por cima (ex.: bloco de magma).
+	 *
+	 * <p>PORTAL (correção de 2026-12-28): o portal não tem colisão, então passava por "espaço livre". O primeiro
+	 * bioma do Nether costuma ser gravado bem ali, onde o jogador chega: o JNPC nascia dentro do portal e, alguns
+	 * segundos depois, era levado para a outra dimensão no meio da expedição.
 	 *
 	 * @param level a dimensão
 	 * @param feet  o bloco dos pés
@@ -354,7 +440,11 @@ public final class FarSimulation {
 	public static boolean isSafeFeet(ServerLevel level, BlockPos feet) {
 		BlockPos below = feet.below();
 		BlockPos head = feet.above();
-		if (!level.isInsideBuildHeight(below.getY()) || !level.isInsideBuildHeight(head.getY())) {
+		if (level.isOutsideBuildHeight(below.getY()) || level.isOutsideBuildHeight(head.getY())) {
+			return false;
+		}
+		// Portal: a interface do jogo para todo bloco que leva a outro lugar (portal do Nether, do Fim e de mods).
+		if (level.getBlockState(feet).getBlock() instanceof Portal || level.getBlockState(head).getBlock() instanceof Portal) {
 			return false;
 		}
 		return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
@@ -394,23 +484,31 @@ public final class FarSimulation {
 			// Fase 6, evento 1 (situação B): o JNPC apareceu num Pedido de Socorro perto de um jogador e agora
 			// volta a ser dados NO LUGAR DE ANTES, com o perigo e o rendimento de lá (decisão do usuário). O
 			// lugar de verdade fica no .dat até ele voltar: a volta e o login usam a posição guardada.
-			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(restore.get().work());
-			ImStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getPlainTextName(),
+			// EXCEÇÃO: numa expedição, a anotação é refeita, porque a conta de antes do pedido já rendeu uma parte
+			// (blocos, animais e baús) e a guardada ainda tem o lugar cheio. Ela só usa a foto do lugar, então
+			// não importa onde o JNPC está agora.
+			WorkProfile work = restore.get().work();
+			dev.imstillhere.data.ExpeditionState expedition = jnpc.getData(dev.imstillhere.data.ModAttachments.EXPEDITION_STATE);
+			if (expedition.active() && expedition.line() == work.line()) {
+				work = ExpeditionPlaces.workProfile(jnpc, work.line());
+			}
+			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(work);
+			ImStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getScoreboardName(),
 					restore.get().farPos().pos().toShortString());
 		} else {
 			// Perigo da área (etapa 3): olhado agora, enquanto os chunks em volta do JNPC estão carregados.
 			DangerProfile danger = DangerScanner.scan(jnpc, record.taskIndex());
-			ImStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getPlainTextName(), danger.summary());
+			ImStillHere.LOGGER.info("Danger around the JNPC of {}: {}", jnpc.getScoreboardName(), danger.summary());
 			// Rendimento possível da tarefa (etapa 6): os blocos-alvo da área, anotados pelo mesmo motivo.
 			WorkProfile work = WorkScanner.scan(jnpc, record.taskIndex());
-			ImStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getPlainTextName(), work.summary());
+			ImStillHere.LOGGER.info("Far work of the JNPC of {}: {}", jnpc.getScoreboardName(), work.summary());
 			far = record.withFar(pos, now).withDanger(danger).withWork(work);
 		}
 		long endsAt = FarClock.predictEnd(jnpc, far, now);
 		if (endsAt > 0L && endsAt <= now) {
 			// O fim já passou e o JNPC não saiu (não deveria acontecer): sem previsão, para ele não ficar
 			// voltando e saindo em ciclo. Ele volta quando alguém chegar perto ou o jogador entrar.
-			ImStillHere.LOGGER.warn("JNPC of {}: its far session should already have ended; no end predicted", jnpc.getPlainTextName());
+			ImStillHere.LOGGER.warn("JNPC of {}: its far session should already have ended; no end predicted", jnpc.getScoreboardName());
 			endsAt = 0L;
 		}
 		data.put(far.withFarEndsAt(endsAt));
@@ -421,7 +519,7 @@ public final class FarSimulation {
 		jnpc.markLeavingForFar();
 		ImStillHere.LOGGER.info("JNPC of {} has no real player nearby: leaving the world as data at {} in {} ({})",
 				// O lugar da ficha (far.farPos): depois de um Pedido de Socorro da situação B é o lugar de antes.
-				jnpc.getPlainTextName(), far.farPos().orElse(pos).pos().toShortString(), far.farPos().orElse(pos).dimension().identifier(),
+				jnpc.getScoreboardName(), far.farPos().orElse(pos).pos().toShortString(), far.farPos().orElse(pos).dimension().location(),
 				endsAt > 0L ? "predicted end in " + (endsAt - now) / 1200L + " min" : "no end predicted");
 		jnpc.connection.disconnect(Component.literal("Longe dos jogadores"));
 	}

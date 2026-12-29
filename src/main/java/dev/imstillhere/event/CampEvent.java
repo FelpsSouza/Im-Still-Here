@@ -47,7 +47,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameRules;
 
 /**
  * O Acampamento. Só métodos estáticos e o planejador usado pelo FarClock.
@@ -239,7 +239,7 @@ public final class CampEvent {
 		if (level == null || level.dimensionType().hasFixedTime()) {
 			return null;
 		}
-		boolean advanceTime = player.level().getGameRules().get(GameRules.ADVANCE_TIME);
+		boolean advanceTime = player.level().getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
 		long seed = record.farSince() ^ record.uuid().getMostSignificantBits() ^ SEED_SALT;
 		return new Planner(seed, clockAtStart, advanceTime, gate.forced(), slots);
 	}

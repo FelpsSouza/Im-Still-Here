@@ -12,8 +12,11 @@ package dev.imstillhere.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * O andamento de uma expedição.
@@ -27,12 +30,15 @@ import net.minecraft.core.GlobalPos;
  *                    mundo (ExpeditionCatalog), não da lista do dono; mais risco e mais recompensa
  * @param mapRolled   {@code true} quando o Mapa do tesouro desta expedição já foi resolvido (Fase 6,
  *                    evento 3: um baú deu mapa novo ou o complemento já foi sorteado)
+ * @param minedBlocks   quantos blocos de cada tipo já renderam nesta expedição (ver {@link #withHarvested})
+ * @param huntedAnimals quantos animais de cada tipo já renderam nesta expedição
  */
 public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optional<GlobalPos> destination, Phase phase, long worked,
-		boolean unknown, boolean mapRolled) {
+		boolean unknown, boolean mapRolled, Map<ResourceLocation, Integer> minedBlocks, Map<ResourceLocation, Integer> huntedAnimals) {
 
 	/** Nenhuma expedição em curso. */
-	public static final ExpeditionState NONE = new ExpeditionState(-1, Optional.empty(), Optional.empty(), Phase.GOING, 0L, false, false);
+	public static final ExpeditionState NONE = new ExpeditionState(-1, Optional.empty(), Optional.empty(), Phase.GOING, 0L, false, false,
+			Map.of(), Map.of());
 
 	/** As fases de uma expedição. */
 	public enum Phase {
@@ -44,6 +50,9 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 		RETURNING
 	}
 
+	/** Codec de "quantos de cada tipo": um mapa de ID para número. */
+	private static final Codec<Map<ResourceLocation, Integer>> COUNTS = Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT);
+
 	/** Codec: como o andamento é gravado no .dat. A fase vai como texto ("GOING", "DONE", "RETURNING"). */
 	public static final Codec<ExpeditionState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.INT.fieldOf("line").forGetter(ExpeditionState::line),
@@ -54,7 +63,10 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 			// Opcional: andamentos gravados antes deste campo existir abrem como "não desconhecida".
 			Codec.BOOL.optionalFieldOf("unknown", false).forGetter(ExpeditionState::unknown),
 			// Fase 6, evento 3: opcional, andamentos antigos abrem como "mapa ainda não sorteado".
-			Codec.BOOL.optionalFieldOf("map_rolled", false).forGetter(ExpeditionState::mapRolled)
+			Codec.BOOL.optionalFieldOf("map_rolled", false).forGetter(ExpeditionState::mapRolled),
+			// 2026-12-29: opcionais, andamentos antigos abrem como "nada rendeu ainda".
+			COUNTS.lenientOptionalFieldOf("mined_blocks", Map.of()).forGetter(ExpeditionState::minedBlocks),
+			COUNTS.lenientOptionalFieldOf("hunted_animals", Map.of()).forGetter(ExpeditionState::huntedAnimals)
 	).apply(instance, ExpeditionState::new));
 
 	/** @return {@code true} se há uma expedição em curso */
@@ -69,7 +81,8 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 	 * @return a cópia
 	 */
 	public ExpeditionState withPhase(Phase next) {
-		return new ExpeditionState(this.line, this.place, this.destination, next, this.worked, this.unknown, this.mapRolled);
+		return new ExpeditionState(this.line, this.place, this.destination, next, this.worked, this.unknown, this.mapRolled,
+				this.minedBlocks, this.huntedAnimals);
 	}
 
 	/**
@@ -79,7 +92,8 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 	 * @return a cópia
 	 */
 	public ExpeditionState withWorked(long ticks) {
-		return new ExpeditionState(this.line, this.place, this.destination, this.phase, ticks, this.unknown, this.mapRolled);
+		return new ExpeditionState(this.line, this.place, this.destination, this.phase, ticks, this.unknown, this.mapRolled,
+				this.minedBlocks, this.huntedAnimals);
 	}
 
 	/**
@@ -90,6 +104,36 @@ public record ExpeditionState(int line, Optional<ExpeditionPlace> place, Optiona
 	 * @return a cópia
 	 */
 	public ExpeditionState withMapRolled() {
-		return new ExpeditionState(this.line, this.place, this.destination, this.phase, this.worked, this.unknown, true);
+		return new ExpeditionState(this.line, this.place, this.destination, this.phase, this.worked, this.unknown, true,
+				this.minedBlocks, this.huntedAnimals);
+	}
+
+	/**
+	 * A mesma expedição com mais blocos e animais já aproveitados.
+	 *
+	 * <p>POR QUE CONTAR (decisão do usuário, 2026-12-29): longe, nada é quebrado no mundo, então a foto do
+	 * lugar nunca diminui. Quando um jogador visita o lugar, a conta longe acaba e outra começa depois; sem
+	 * esta contagem, cada conta usava a foto inteira e os mesmos minérios rendiam várias vezes.
+	 *
+	 * @param blocks  os blocos que renderam na conta que acabou
+	 * @param animals os animais que renderam na conta que acabou
+	 * @return a cópia, com os números somados
+	 */
+	public ExpeditionState withHarvested(Map<ResourceLocation, Integer> blocks, Map<ResourceLocation, Integer> animals) {
+		return new ExpeditionState(this.line, this.place, this.destination, this.phase, this.worked, this.unknown, this.mapRolled,
+				sum(this.minedBlocks, blocks), sum(this.huntedAnimals, animals));
+	}
+
+	/**
+	 * Soma duas contagens por tipo.
+	 *
+	 * @param before a contagem de antes
+	 * @param more   o que somar
+	 * @return um mapa novo, que não pode ser mudado
+	 */
+	private static Map<ResourceLocation, Integer> sum(Map<ResourceLocation, Integer> before, Map<ResourceLocation, Integer> more) {
+		Map<ResourceLocation, Integer> total = new HashMap<>(before);
+		more.forEach((id, count) -> total.merge(id, count, Integer::sum));
+		return Map.copyOf(total);
 	}
 }

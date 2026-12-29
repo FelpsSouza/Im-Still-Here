@@ -57,7 +57,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,15 +89,15 @@ public final class ExpeditionPlaces {
 	 * (ver data/im_still_here/tags/block/jnpc_expedition_blocks.json). O host muda por datapack.
 	 */
 	public static final TagKey<Block> EXPEDITION_BLOCKS = TagKey.create(Registries.BLOCK,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_blocks"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_blocks"));
 
 	/** Biomas que não são desbloqueados (tag de bioma, vazia por padrão). */
 	public static final TagKey<Biome> IGNORED_BIOMES = TagKey.create(Registries.BIOME,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_ignored"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_ignored"));
 
 	/** Estruturas que não são desbloqueadas (tag de estrutura, vazia por padrão). */
 	public static final TagKey<Structure> IGNORED_STRUCTURES = TagKey.create(Registries.STRUCTURE,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_ignored"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_expedition_ignored"));
 
 	/** Chave do texto do aviso de desbloqueio (traduzido no cliente; o cliente pode escondê-lo). */
 	public static final String UNLOCK_MESSAGE_KEY = "im_still_here.notice.expedition_unlocked";
@@ -156,7 +156,7 @@ public final class ExpeditionPlaces {
 		if (player.tickCount % interval != 0) {
 			return;
 		}
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		BlockPos pos = player.blockPosition();
 		// Bioma onde estão os pés do jogador. unwrapKey: o ID do bioma no registro (vazio = bioma sem nome).
 		// A foto precisa dos chunks em volta carregados: logo depois de um teleporte (ou entrando no
@@ -166,18 +166,18 @@ public final class ExpeditionPlaces {
 		}
 		Holder<Biome> biome = level.getBiome(pos);
 		if (!biome.is(IGNORED_BIOMES)) {
-			biome.unwrapKey().ifPresent(key -> unlock(player, ExpeditionPlace.BIOME, key.identifier(), null));
+			biome.unwrapKey().ifPresent(key -> unlock(player, ExpeditionPlace.BIOME, key.location(), null));
 		}
 		// Estruturas: as que o chunk do jogador guarda como "referência" (o mesmo que o DangerScanner usa
 		// para as áreas de dragão). Conta se o jogador está DENTRO da caixa da estrutura.
-		Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-		for (StructureStart start : level.structureManager().startsForStructure(ChunkPos.containing(pos), structure -> true)) {
+		Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+		for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(pos), structure -> true)) {
 			BoundingBox box = currentBox(start);
 			if (!box.isInside(pos)) {
 				continue;
 			}
 			Holder<Structure> holder = registry.wrapAsHolder(start.getStructure());
-			Identifier id = registry.getKey(start.getStructure());
+			ResourceLocation id = registry.getKey(start.getStructure());
 			if (id != null && !holder.is(IGNORED_STRUCTURES)) {
 				// Primeiro a contagem dos blocos suspeitos das fotos já conhecidas (evento 7); depois o
 				// desbloqueio, que tira uma foto inteira só se o lugar é novo (e já com a contagem).
@@ -248,7 +248,7 @@ public final class ExpeditionPlaces {
 	 * @param id     o ID
 	 * @param box    a caixa da estrutura (para os baús), ou {@code null} num bioma
 	 */
-	private static void unlock(ServerPlayer player, String kind, Identifier id, @Nullable BoundingBox box) {
+	private static void unlock(ServerPlayer player, String kind, ResourceLocation id, @Nullable BoundingBox box) {
 		List<ExpeditionPlace> places = player.getData(ModAttachments.EXPEDITION_PLACES);
 		GlobalPos here = GlobalPos.of(player.level().dimension(), player.blockPosition());
 		int sameRegion = 0;
@@ -290,7 +290,7 @@ public final class ExpeditionPlaces {
 		}
 		player.setData(ModAttachments.EXPEDITION_PLACES, List.copyOf(updated));
 		ImStillHere.LOGGER.info("{} unlocked expedition {} {} at {} ({}; {} block type(s), {} animal type(s), {} chest table(s), {} suspicious block table(s))",
-				player.getPlainTextName(), kind, id, here.pos().toShortString(), place.danger().summary(), place.blocks().size(),
+				player.getScoreboardName(), kind, id, here.pos().toShortString(), place.danger().summary(), place.blocks().size(),
 				place.animals().size(), place.chests().size(), place.brushables().size());
 		if (!known) {
 			// Só a primeira vez de cada região: um segundo lugar do mesmo bioma não precisa de aviso.
@@ -312,8 +312,8 @@ public final class ExpeditionPlaces {
 	 * @param box    a caixa da estrutura, ou {@code null}
 	 * @return o lugar
 	 */
-	private static ExpeditionPlace snapshot(ServerPlayer player, String kind, Identifier id, @Nullable BoundingBox box) {
-		ServerLevel level = player.level();
+	private static ExpeditionPlace snapshot(ServerPlayer player, String kind, ResourceLocation id, @Nullable BoundingBox box) {
+		ServerLevel level = player.serverLevel();
 		BlockPos pos = player.blockPosition();
 		int radius = ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get();
 		// Ao ar livre, o perigo é olhado perto da superfície (como na patrulha); embaixo da terra (uma
@@ -361,8 +361,8 @@ public final class ExpeditionPlaces {
 		// A caixa de busca: a da estrutura, esticada para baixo (ver CHEST_SEARCH_MARGIN_BELOW).
 		BoundingBox box = new BoundingBox(structureBox.minX(), structureBox.minY() - CHEST_SEARCH_MARGIN_BELOW,
 				structureBox.minZ(), structureBox.maxX(), structureBox.maxY(), structureBox.maxZ());
-		Map<Identifier, Integer> counts = new HashMap<>();
-		Map<Identifier, Integer> brushables = new HashMap<>();
+		Map<ResourceLocation, Integer> counts = new HashMap<>();
+		Map<ResourceLocation, Integer> brushables = new HashMap<>();
 		int chunks = 0;
 		for (int chunkX = box.minX() >> 4; chunkX <= box.maxX() >> 4; chunkX++) {
 			for (int chunkZ = box.minZ() >> 4; chunkZ <= box.maxZ() >> 4; chunkZ++) {
@@ -388,13 +388,13 @@ public final class ExpeditionPlaces {
 					if (isBrushable(blockEntity)) {
 						ResourceKey<LootTable> brushable = brushableTableOf(level, blockEntity);
 						if (brushable != null) {
-							brushables.merge(brushable.identifier(), 1, Integer::sum);
+							brushables.merge(brushable.location(), 1, Integer::sum);
 						}
 						continue;
 					}
 					ResourceKey<LootTable> table = lootTableOf(blockEntity);
 					if (table != null) {
-						counts.merge(table.identifier(), 1, Integer::sum);
+						counts.merge(table.location(), 1, Integer::sum);
 					}
 				}
 			}
@@ -409,7 +409,7 @@ public final class ExpeditionPlaces {
 	 * @param counts a contagem
 	 * @return a lista ordenada
 	 */
-	private static List<WorkProfile.LootCount> sortedCounts(Map<Identifier, Integer> counts) {
+	private static List<WorkProfile.LootCount> sortedCounts(Map<ResourceLocation, Integer> counts) {
 		List<WorkProfile.LootCount> result = new ArrayList<>();
 		counts.forEach((table, count) -> result.add(new WorkProfile.LootCount(table, count)));
 		result.sort(Comparator.comparing(entry -> entry.table().toString()));
@@ -442,8 +442,8 @@ public final class ExpeditionPlaces {
 	 * @return a chave da loot table, ou null se não é um bloco suspeito natural ainda não escavado
 	 */
 	private static @Nullable ResourceKey<LootTable> brushableTableOf(ServerLevel level, @Nullable BlockEntity blockEntity) {
-		if (!isBrushable(blockEntity) || blockEntity.getPersistentData().getBooleanOr(PLACED_MARK, false)
-				|| blockEntity.getPersistentData().getBooleanOr(LegacyNameMigration.LEGACY_PLACED_MARK, false)) {
+		if (!isBrushable(blockEntity) || blockEntity.getPersistentData().getBoolean(PLACED_MARK)
+				|| blockEntity.getPersistentData().getBoolean(LegacyNameMigration.LEGACY_PLACED_MARK)) {
 			return null;
 		}
 		if (!(blockEntity instanceof BrushableBlockEntity)) {
@@ -453,8 +453,10 @@ public final class ExpeditionPlaces {
 			return lootTableOf(blockEntity);
 		}
 		CompoundTag tag = blockEntity.saveCustomOnly(level.registryAccess());
-		return tag.getString(BRUSHABLE_LOOT_TABLE_FIELD)
-				.map(Identifier::tryParse)
+		// 1.21.1: getString devolve "" quando o campo não existe (a 26.1.2 devolvia um Optional).
+		return java.util.Optional.of(tag.getString(BRUSHABLE_LOOT_TABLE_FIELD))
+				.filter(text -> !text.isEmpty())
+				.map(ResourceLocation::tryParse)
 				.map(id -> ResourceKey.create(Registries.LOOT_TABLE, id))
 				.orElse(null);
 	}
@@ -516,8 +518,8 @@ public final class ExpeditionPlaces {
 	 * @param id     o id da estrutura
 	 * @param box    a caixa atual da estrutura
 	 */
-	private static void refreshBrushables(ServerPlayer player, Identifier id, BoundingBox box) {
-		ServerLevel level = player.level();
+	private static void refreshBrushables(ServerPlayer player, ResourceLocation id, BoundingBox box) {
+		ServerLevel level = player.serverLevel();
 		GlobalPos here = GlobalPos.of(level.dimension(), player.blockPosition());
 		long now = level.getServer().overworld().getGameTime();
 		long interval = (long) (ImStillHereConfig.EXPEDITION_PHOTO_REFRESH_MINUTES.get() * 60.0 * 20.0);
@@ -541,7 +543,7 @@ public final class ExpeditionPlaces {
 		for (ExpeditionPlace place : catalogStale) {
 			catalog.updateBrushables(place, brushables, scannedAt);
 		}
-		ImStillHere.LOGGER.info("{} refreshed the suspicious blocks of {} at {}: {}", player.getPlainTextName(), id,
+		ImStillHere.LOGGER.info("{} refreshed the suspicious blocks of {} at {}: {}", player.getScoreboardName(), id,
 				here.pos().toShortString(), brushables.isEmpty() ? "none" : brushables.stream()
 						.map(entry -> entry.count() + "x " + entry.table()).collect(java.util.stream.Collectors.joining(", ")));
 	}
@@ -635,7 +637,7 @@ public final class ExpeditionPlaces {
 	 * @param target o texto
 	 * @return {@code true} se combina
 	 */
-	private static boolean matches(Identifier id, String target) {
+	private static boolean matches(ResourceLocation id, String target) {
 		return id.toString().equals(target) || id.getPath().equals(target);
 	}
 
@@ -648,12 +650,12 @@ public final class ExpeditionPlaces {
 	 * @return {@code true} se existe
 	 */
 	public static boolean exists(ServerLevel level, String target) {
-		for (Identifier id : level.registryAccess().lookupOrThrow(Registries.BIOME).keySet()) {
+		for (ResourceLocation id : level.registryAccess().registryOrThrow(Registries.BIOME).keySet()) {
 			if (matches(id, target)) {
 				return true;
 			}
 		}
-		for (Identifier id : level.registryAccess().lookupOrThrow(Registries.STRUCTURE).keySet()) {
+		for (ResourceLocation id : level.registryAccess().registryOrThrow(Registries.STRUCTURE).keySet()) {
 			if (matches(id, target)) {
 				return true;
 			}
@@ -804,7 +806,7 @@ public final class ExpeditionPlaces {
 	 */
 	private static boolean entryMatches(ServerLevel level, ExpeditionPlace place, String key) {
 		boolean isTag = key.startsWith("#");
-		Identifier id = Identifier.tryParse(isTag ? key.substring(1) : key);
+		ResourceLocation id = ResourceLocation.tryParse(isTag ? key.substring(1) : key);
 		if (id == null) {
 			return false;
 		}
@@ -812,11 +814,11 @@ public final class ExpeditionPlaces {
 			return id.equals(place.id());
 		}
 		if (place.isStructure()) {
-			Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-			return registry.get(place.id()).map(holder -> holder.is(TagKey.create(Registries.STRUCTURE, id))).orElse(false);
+			Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+			return registry.getHolder(place.id()).map(holder -> holder.is(TagKey.create(Registries.STRUCTURE, id))).orElse(false);
 		}
-		Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
-		return registry.get(place.id()).map(holder -> holder.is(TagKey.create(Registries.BIOME, id))).orElse(false);
+		Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
+		return registry.getHolder(place.id()).map(holder -> holder.is(TagKey.create(Registries.BIOME, id))).orElse(false);
 	}
 
 	/**
@@ -843,7 +845,8 @@ public final class ExpeditionPlaces {
 	 * dificuldade e a recompensa do lugar. Terras desconhecidas com lugar sorteado do catálogo: o mesmo,
 	 * vezes expedition.unknown_difficulty_multiplier e expedition.unknown_reward_multiplier. Terras
 	 * desconhecidas sem lugar (catálogo vazio): nada anotado além da linha (as lutas de lá já rendem em
-	 * dobro, risk.unknown_reward_multiplier).
+	 * dobro, risk.unknown_reward_multiplier). O que já rendeu nesta expedição, antes de uma visita de um
+	 * jogador, é descontado.
 	 *
 	 * @param player o JNPC
 	 * @param line   a linha do livro
@@ -855,7 +858,7 @@ public final class ExpeditionPlaces {
 			return new WorkProfile(line, List.of(), List.of());
 		}
 		ExpeditionPlace place = current(player, state);
-		float difficulty = difficulty(player.level(), place);
+		float difficulty = difficulty(player.serverLevel(), place);
 		float reward = reward(place, difficulty);
 		if (state.unknown()) {
 			// Terras desconhecidas: o JNPC não conhece o lugar sorteado. Mais lutas e mais recompensa, por
@@ -865,7 +868,37 @@ public final class ExpeditionPlaces {
 		}
 		long now = player.level().getServer().overworld().getGameTime();
 		List<WorkProfile.LootCount> chests = place.lootReadyAt() <= now ? place.chests() : List.of();
-		return new WorkProfile(line, place.blocks(), place.animals(), chests, difficulty, reward);
+		// Desconta o que já rendeu nesta expedição (ExpeditionState.withHarvested explica o porquê).
+		List<WorkProfile.BlockCount> blocks = new ArrayList<>();
+		for (WorkProfile.BlockCount entry : place.blocks()) {
+			int left = entry.count() - state.minedBlocks().getOrDefault(entry.block(), 0);
+			if (left > 0) {
+				blocks.add(new WorkProfile.BlockCount(entry.block(), left));
+			}
+		}
+		List<WorkProfile.AnimalCount> animals = new ArrayList<>();
+		for (WorkProfile.AnimalCount entry : place.animals()) {
+			int left = entry.count() - state.huntedAnimals().getOrDefault(entry.animal(), 0);
+			if (left > 0) {
+				animals.add(new WorkProfile.AnimalCount(entry.animal(), left));
+			}
+		}
+		return new WorkProfile(line, List.copyOf(blocks), List.copyOf(animals), chests, difficulty, reward);
+	}
+
+	/**
+	 * Anota na expedição em curso o que uma conta longe rendeu, para a próxima conta descontar (FarWork chama
+	 * isto no fim da conta da expedição).
+	 *
+	 * @param player  quem recebeu (o JNPC que voltou ou o jogador que entrou)
+	 * @param blocks  quantos blocos de cada tipo renderam
+	 * @param animals quantos animais de cada tipo renderam
+	 */
+	static void markHarvested(ServerPlayer player, Map<ResourceLocation, Integer> blocks, Map<ResourceLocation, Integer> animals) {
+		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
+		if (state.active() && !(blocks.isEmpty() && animals.isEmpty())) {
+			player.setData(ModAttachments.EXPEDITION_STATE, state.withHarvested(blocks, animals));
+		}
 	}
 
 	/**
@@ -888,15 +921,23 @@ public final class ExpeditionPlaces {
 	}
 
 	/**
-	 * Diz se o JNPC está no lugar da expedição (mesma dimensão, a menos de expedition.scan_radius blocos).
+	 * Diz se o JNPC está no lugar da expedição: mesma dimensão e, na horizontal, a menos de 2 x
+	 * expedition.scan_radius blocos.
+	 *
+	 * <p>POR QUE SÓ NA HORIZONTAL (correção de 2026-12-28): o lugar pode ter sido gravado dentro de uma caverna,
+	 * e o JNPC nasce no chão da superfície (FarSimulation.groundForExpedition), às vezes dezenas de blocos acima.
+	 * Contando a altura, ele "não tinha chegado": partia de novo para o mesmo lugar a cada 2 s, enquanto houvesse
+	 * um jogador perto, e cada partida zerava o trabalho feito.
 	 *
 	 * @param player      o JNPC
 	 * @param destination o destino
 	 * @return {@code true} se está lá
 	 */
 	public static boolean atDestination(ServerPlayer player, GlobalPos destination) {
-		return player.level().dimension().equals(destination.dimension())
-				&& player.blockPosition().closerThan(destination.pos(), ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get() * 2.0);
+		double dx = player.getBlockX() - destination.pos().getX();
+		double dz = player.getBlockZ() - destination.pos().getZ();
+		double limit = ImStillHereConfig.EXPEDITION_SCAN_RADIUS.get() * 2.0;
+		return player.level().dimension().equals(destination.dimension()) && dx * dx + dz * dz < limit * limit;
 	}
 
 	/**
@@ -1008,7 +1049,7 @@ public final class ExpeditionPlaces {
 			JnpcDeath.sendHome(player);
 			// A posição vai no log: a linha "logged in ... at (x, y, z)" do jogo é a de ANTES deste teleporte
 			// (a do .dat, no lugar da expedição), o que já confundiu um teste (2026-12-12).
-			ImStillHere.LOGGER.info("{} logged in during an expedition: sent home to {}", player.getPlainTextName(),
+			ImStillHere.LOGGER.info("{} logged in during an expedition: sent home to {}", player.getScoreboardName(),
 					player.blockPosition().toShortString());
 		}
 	}
@@ -1022,7 +1063,7 @@ public final class ExpeditionPlaces {
 	 * @return o texto
 	 */
 	public static String describe(ServerPlayer player, ExpeditionPlace place) {
-		float difficulty = difficulty(player.level(), place);
+		float difficulty = difficulty(player.serverLevel(), place);
 		ServerLevel level = player.level().getServer().getLevel(place.pos().dimension());
 		String where = level == null ? "dimensão removida"
 				: (long) distance(HomePoint.of(player), level, place.pos().pos()) + " blocos da base";

@@ -44,7 +44,7 @@ public class JnpcFoodData extends FoodData {
 	 * @param player o jogador jogador da barra (o JNPC)
 	 */
 	@Override
-	public void tick(ServerPlayer player) {
+	public void tick(net.minecraft.world.entity.player.Player player) {
 		int before = this.getFoodLevel();
 		super.tick(player);
 		int floor = Math.min(before, ImStillHereConfig.HUNGER_STARVING_LEVEL.get());

@@ -121,7 +121,7 @@ public class HuntWork {
 		}
 		this.prey = found;
 		brain.navigator().stop();
-		ImStillHere.LOGGER.info("JNPC of {} is hunting {} at {}", jnpc.getPlainTextName(), found.getName().getString(),
+		ImStillHere.LOGGER.info("JNPC of {} is hunting {} at {}", jnpc.getScoreboardName(), found.getName().getString(),
 				found.blockPosition().toShortString());
 		return true;
 	}
@@ -141,7 +141,7 @@ public class HuntWork {
 		if (!last.isAlive()) {
 			this.huntedCount++;
 			brain.startHuntInterval();
-			ImStillHere.LOGGER.info("JNPC of {} hunted {} ({} so far)", brain.jnpc().getPlainTextName(),
+			ImStillHere.LOGGER.info("JNPC of {} hunted {} ({} so far)", brain.jnpc().getScoreboardName(),
 					last.getName().getString(), this.huntedCount);
 		} else {
 			int count = this.escapes.merge(last.getUUID(), 1, Integer::sum);
@@ -153,7 +153,7 @@ public class HuntWork {
 			// Motivos comuns: o animal fugiu para fora do raio (a distância da base ajuda a ver), outra
 			// luta passou na frente, ou o JNPC não conseguiu acertar em 10 s.
 			ImStillHere.LOGGER.info("JNPC of {} gave up hunting {} at {} ({} blocks from the base, escape {} of {}{})",
-					brain.jnpc().getPlainTextName(), last.getName().getString(), last.blockPosition().toShortString(),
+					brain.jnpc().getScoreboardName(), last.getName().getString(), last.blockPosition().toShortString(),
 					Math.round(brain.home().horizontalDistanceTo(last)), count, ImStillHereConfig.HUNT_MAX_ESCAPES.get(), count >= ImStillHereConfig.HUNT_MAX_ESCAPES.get() ? ", now ignored" : "");
 		}
 	}
@@ -178,7 +178,7 @@ public class HuntWork {
 		// Primeiro o filtro barato (tag, proteções, ignorados), depois o caro.
 		List<Animal> animals = jnpc.level().getEntitiesOfClass(Animal.class, area, animal ->
 				animal.isAlive()
-						&& animal.is(HuntRules.HUNTABLE)
+						&& animal.getType().is(HuntRules.HUNTABLE)
 						&& this.target.matches(animal)
 						&& !this.ignored.contains(animal.getUUID())
 						&& home.horizontalDistanceTo(animal) <= radius

@@ -21,8 +21,8 @@
  *  - clicar em outro baú troca o escolhido; clicar de novo no mesmo baú desmarca.
  *
  * CAPABILITY (NeoForge): um "serviço" que um bloco, entidade ou item oferece a outros mods por um nome
- * comum. Capabilities.Item.BLOCK é o serviço "inventário de itens de um bloco": quem tem (de qualquer
- * mod) devolve um ResourceHandler<ItemResource>, com o qual se põem e tiram itens. O baú duplo já
+ * comum. Capabilities.ItemHandler.BLOCK é o serviço "inventário de itens de um bloco": quem tem (de qualquer
+ * mod) devolve um IItemHandler (espaços numerados), com o qual se põem e tiram itens. O baú duplo já
  * vem combinado num inventário só.
  *
  * ORDEM DO OUVINTE: ele é registrado com prioridade BAIXA (EventPriority.LOW, em ImStillHere). Os mods
@@ -33,8 +33,9 @@
  * DOS DOIS LADOS: o evento roda no cliente e no servidor (o cliente prevê o clique). Só o servidor
  * decide e grava; o cliente só cancela o clique para a tela do livro não abrir por cima.
  *
- * TRANSAÇÃO (NeoForge): as mudanças feitas num inventário dentro de uma transação só valem no
- * commit(). Se algo der errado antes (erro, servidor caindo no meio), nada muda: tudo ou nada.
+ * SEM TRANSAÇÃO (port para a 1.21.1): na 26.1.2 o depósito era feito numa transação (tudo ou nada). O
+ * IItemHandler da 1.21.1 não tem transações: cada pilha entra na hora, e a sobra volta para a bolsa
+ * (ver moveBag).
  *
  * CONEXÕES: onRightClickBlock ligado em ImStillHere; grava no livro pelo ToDoListBook; consulta o
  * OverflowChests; deposit é chamado pelo DepositBehavior e troca a ExpeditionBag do JNPC.
@@ -55,11 +56,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.TriState;
+import net.neoforged.neoforge.common.util.TriState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -75,10 +76,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -93,7 +92,7 @@ public final class ExpeditionChest {
 	 * carvão iria para o espaço do combustível; num funil, os itens iriam embora.
 	 */
 	public static final TagKey<Block> REFUSED = TagKey.create(Registries.BLOCK,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_chest_refused"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_chest_refused"));
 
 	/** Construtor privado: a classe só tem métodos estáticos. */
 	private ExpeditionChest() {
@@ -130,7 +129,7 @@ public final class ExpeditionChest {
 			return;
 		}
 		cancel(event);
-		if (serverLevel.getCapability(Capabilities.Item.BLOCK, pos, null) == null) {
+		if (serverLevel.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) == null) {
 			return; // não guarda itens: nada acontece (nem mensagem)
 		}
 		choose(serverPlayer, serverLevel, pos, book);
@@ -157,7 +156,7 @@ public final class ExpeditionChest {
 	private static void choose(ServerPlayer player, ServerLevel level, BlockPos pos, ItemStack book) {
 		String problem = storageProblem(level, pos);
 		if (problem != null) {
-			player.sendOverlayMessage(Component.literal("Não dá para usar como Baú de Expedição: " + problem + "."));
+			player.displayClientMessage(Component.literal("Não dá para usar como Baú de Expedição: " + problem + "."), true);
 			return;
 		}
 		Optional<UUID> owner = ToDoListBook.getOwner(book);
@@ -181,14 +180,14 @@ public final class ExpeditionChest {
 			ToDoListBook.clearExpeditionChest(book);
 			player.sendSystemMessage(Component.literal("Baú de Expedição desmarcado. Sem ele, seu personagem guarda o que "
 					+ "coletar na bolsa e você recebe tudo quando entrar."));
-			ImStillHere.LOGGER.info("{} cleared the expedition chest at {}", player.getPlainTextName(), pos.toShortString());
+			ImStillHere.LOGGER.info("{} cleared the expedition chest at {}", player.getScoreboardName(), pos.toShortString());
 			return;
 		}
 		ToDoListBook.setExpeditionChest(book, chest);
 		player.sendSystemMessage(Component.literal("Baú de Expedição definido em " + pos.toShortString()
 				+ ". Seu personagem vai guardar nele o que coletar. (Clique de novo no mesmo baú para desmarcar.)"));
-		ImStillHere.LOGGER.info("{} chose the expedition chest at {} in {}", player.getPlainTextName(), pos.toShortString(),
-				level.dimension().identifier());
+		ImStillHere.LOGGER.info("{} chose the expedition chest at {} in {}", player.getScoreboardName(), pos.toShortString(),
+				level.dimension().location());
 	}
 
 	/**
@@ -203,7 +202,7 @@ public final class ExpeditionChest {
 	 * @return o motivo da recusa, ou {@code null} se serve
 	 */
 	public static @Nullable String storageProblem(ServerLevel level, BlockPos pos) {
-		if (level.getCapability(Capabilities.Item.BLOCK, pos, null) == null) {
+		if (level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) == null) {
 			return "este bloco não guarda itens";
 		}
 		if (level.getBlockState(pos).is(REFUSED)) {
@@ -298,7 +297,7 @@ public final class ExpeditionChest {
 	 * @return o resultado
 	 */
 	public static Result deposit(JnpcPlayer jnpc, BlockPos pos, boolean temporary, Map<Item, Integer> keep) {
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		String problem = temporary ? (level.getBlockEntity(pos) == null ? "o baú temporário não existe mais" : null)
 				: storageProblem(level, pos);
 		if (problem != null) {
@@ -310,7 +309,7 @@ public final class ExpeditionChest {
 
 		// A face do baú virada para o JNPC (como se ele clicasse no lado que está vendo).
 		Vec3 center = Vec3.atCenterOf(pos);
-		Direction face = Direction.getApproximateNearest(jnpc.getEyePosition().subtract(center));
+		Direction face = Direction.getNearest(jnpc.getEyePosition().subtract(center));
 		BlockHitResult hit = new BlockHitResult(center.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5),
 				face, pos, false);
 		AbstractContainerMenu before = jnpc.containerMenu;
@@ -353,23 +352,37 @@ public final class ExpeditionChest {
 		if (problem != null) {
 			return new Result("o Baú de Expedição não existe mais (" + problem + ")", 0, 0);
 		}
-		String access = accessProblem(player, level, pos);
-		if (access != null) {
-			return new Result(access, 0, 0);
-		}
-		Vec3 center = Vec3.atCenterOf(pos);
 		Direction face = Direction.UP; // longe não há "lado virado para ele": entra por cima, como num funil
-		BlockHitResult hit = new BlockHitResult(center.add(0.0, 0.5, 0.0), face, pos, false);
-		PlayerInteractEvent.RightClickBlock event = CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
-		// Cancelado (mod de claim) ou "não use o bloco" (TriState.FALSE): recusado.
-		if (event.isCanceled() || event.getUseBlock() == TriState.FALSE) {
-			return new Result("o clique no baú foi recusado (área protegida ou bloqueado)", 0, 0);
+		try {
+			String access = accessProblem(player, level, pos);
+			if (access != null) {
+				return new Result(access, 0, 0);
+			}
+			Vec3 center = Vec3.atCenterOf(pos);
+			BlockHitResult hit = new BlockHitResult(center.add(0.0, 0.5, 0.0), face, pos, false);
+			PlayerInteractEvent.RightClickBlock event = CommonHooks.onRightClickBlock(player, InteractionHand.MAIN_HAND, pos, hit);
+			// Cancelado (mod de claim) ou "não use o bloco" (TriState.FALSE): recusado.
+			if (event.isCanceled() || event.getUseBlock() == TriState.FALSE) {
+				return new Result("o clique no baú foi recusado (área protegida ou bloqueado)", 0, 0);
+			}
+		} catch (RuntimeException e) {
+			// O JNPC que volta de longe ainda não tem conexão: um mod que mande um pacote direto para ele neste
+			// evento daria erro e derrubaria o servidor. Na dúvida, a permissão é recusada. SEGURO: nenhum item
+			// saiu da bolsa ainda (isso só acontece no moveBag, fora deste bloco).
+			ImStillHere.LOGGER.warn("Expedition chest permission check of {} at {} failed; treating it as refused",
+					player.getScoreboardName(), pos.toShortString(), e);
+			return new Result("não foi possível conferir a permissão do baú", 0, 0);
 		}
 		return moveBag(player, level, pos, face, keep, false);
 	}
 
 	/**
-	 * Passa a bolsa para o baú (a parte comum dos dois depósitos), numa transação só.
+	 * Passa a bolsa para o baú (a parte comum dos dois depósitos).
+	 *
+	 * <p>Port para a 1.21.1: o IItemHandler não tem transações; cada pilha entra no baú na hora. A conta
+	 * fica certa porque o que entra é medido pela SOBRA que insertItemStacked devolve: o que não coube
+	 * volta para a bolsa, e a bolsa é regravada logo depois do laço, no mesmo tick (sem chance de outro
+	 * código mexer no meio). ARMADILHA: não ponha nada entre o laço e o ExpeditionBag.set.
 	 *
 	 * @param player jogador da bolsa (o JNPC ou o jogador)
 	 * @param level  a dimensão do baú
@@ -381,9 +394,9 @@ public final class ExpeditionChest {
 	 */
 	private static Result moveBag(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, Map<Item, Integer> keep,
 			boolean temporary) {
-		ResourceHandler<ItemResource> handler = level.getCapability(Capabilities.Item.BLOCK, pos, face);
+		IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, face);
 		if (handler == null) {
-			handler = level.getCapability(Capabilities.Item.BLOCK, pos, null); // o bloco inteiro
+			handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null); // o bloco inteiro
 		}
 		if (handler == null) {
 			return new Result("o baú não aceita itens", 0, 0);
@@ -393,8 +406,7 @@ public final class ExpeditionChest {
 		int deposited = 0;
 		int kept = 0;
 		Map<Item, Integer> toKeep = new HashMap<>(keep);
-		// try-with-resources: a transação é fechada sozinha no fim; sem commit(), tudo é desfeito.
-		try (Transaction transaction = Transaction.openRoot()) {
+		{
 			for (ItemStack original : bag.items()) {
 				// Parte reservada desta pilha: fica na bolsa sem tentar o baú.
 				int hold = Math.min(original.getCount(), toKeep.getOrDefault(original.getItem(), 0));
@@ -407,15 +419,15 @@ public final class ExpeditionChest {
 					}
 				}
 				ItemStack stack = original.copyWithCount(original.getCount() - hold);
-				// ItemResource: "qual item" (tipo + componentes, como encantamentos), sem a quantidade.
-				// insertStacking completa primeiro as pilhas iguais que já estão no baú.
-				int inserted = ResourceHandlerUtil.insertStacking(handler, ItemResource.of(stack), stack.getCount(), transaction);
+				// insertItemStacked completa primeiro as pilhas iguais que já estão no baú e devolve a sobra
+				// (o que não coube). A pilha passada é uma cópia: a bolsa só muda no ExpeditionBag.set abaixo.
+				ItemStack rest = ItemHandlerHelper.insertItemStacked(handler, stack, false);
+				int inserted = stack.getCount() - rest.getCount();
 				deposited += inserted;
-				if (inserted < stack.getCount()) {
-					left.add(stack.copyWithCount(stack.getCount() - inserted));
+				if (!rest.isEmpty()) {
+					left.add(rest);
 				}
 			}
-			transaction.commit();
 		}
 		ExpeditionBag.set(player, new ExpeditionBag(left, bag.xp()));
 		// Diário de Expedição (Fase 6, evento 2): todo depósito passa por aqui (ao vivo e pela conta longe). O baú

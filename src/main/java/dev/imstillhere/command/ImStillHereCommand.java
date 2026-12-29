@@ -105,7 +105,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -207,7 +207,7 @@ public final class ImStillHereCommand {
 	 */
 	private static LiteralArgumentBuilder<CommandSourceStack> buildRoot(String name) {
 		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(name)
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("list")
 						.executes(context -> list(context.getSource())))
 				.then(Commands.literal("clear")
@@ -366,13 +366,13 @@ public final class ImStillHereCommand {
 										.then(Commands.argument("target", StringArgumentType.word())
 												.suggests((context, builder) -> SharedSuggestionProvider.suggest(
 														context.getSource().getServer().getPlayerList().getPlayers().stream()
-																.filter(player -> !(player instanceof JnpcPlayer)).map(ServerPlayer::getPlainTextName), builder))
+																.filter(player -> !(player instanceof JnpcPlayer)).map(ServerPlayer::getScoreboardName), builder))
 												.executes(context -> debugSosFar(context, StringArgumentType.getString(context, "target")))))))
 				// Expedição (Fase 5): lugares desbloqueados e andamento de um jogador online ou de um JNPC no mundo.
 				.then(Commands.literal("places")
 						.then(Commands.argument(PLAYER_ARGUMENT, StringArgumentType.word())
 								.suggests((context, builder) -> SharedSuggestionProvider.suggest(
-										context.getSource().getServer().getPlayerList().getPlayers().stream().map(ServerPlayer::getPlainTextName), builder))
+										context.getSource().getServer().getPlayerList().getPlayers().stream().map(ServerPlayer::getScoreboardName), builder))
 								.executes(ImStillHereCommand::debugPlaces)
 								.then(Commands.literal("clear")
 										.executes(context -> {
@@ -387,7 +387,7 @@ public final class ImStillHereCommand {
 											// aceita um lugar novo longe dos que já tem; ver ExpeditionPlaces.unlock).
 											dev.imstillhere.data.ExpeditionCatalog.get(context.getSource().getServer()).clear();
 											context.getSource().sendSuccess(() -> Component.literal("Lugares e expedição de "
-													+ target.getPlainTextName() + " apagados, e o catálogo do mundo também."), true);
+													+ target.getScoreboardName() + " apagados, e o catálogo do mundo também."), true);
 											return 1;
 										})))));
 		// /ish <área> <chave> [valor]: as áreas da config (follow, potions, patrol, raids).
@@ -440,14 +440,14 @@ public final class ImStillHereCommand {
 			ServerPlayer player = server.getPlayerList().getPlayer(record.uuid());
 			String state;
 			if (player instanceof JnpcPlayer jnpc) {
-				state = "no mundo em " + jnpc.blockPosition().toShortString() + " (" + jnpc.level().dimension().identifier() + "), "
+				state = "no mundo em " + jnpc.blockPosition().toShortString() + " (" + jnpc.level().dimension().location() + "), "
 						+ (jnpc.brain() != null ? jnpc.brain().describe() : "parado");
 			} else if (record.isTraveling()) {
 				state = travelText(record) + ", chega em " + Math.max(0L, (record.arrivalAtMillis() - now) / 1000L) + " s";
 			} else if (record.isFar()) {
 				// Minutos pelo relógio do mundo: 1200 ticks por minuto.
 				state = "longe (só dados) em " + record.farPos().orElseThrow().pos().toShortString() + " ("
-						+ record.farPos().orElseThrow().dimension().identifier() + ") há "
+						+ record.farPos().orElseThrow().dimension().location() + ") há "
 						+ Math.max(0L, (gameTime - record.farSince()) / 1200L) + " min";
 			} else {
 				state = "registrado, fora do mundo (use /ish clear)";
@@ -460,7 +460,7 @@ public final class ImStillHereCommand {
 		}
 		for (DeadJnpc dead : data.deadList()) {
 			lines.add(dead.name() + ": morto em " + dead.deathPos().pos().toShortString() + " ("
-					+ dead.deathPos().dimension().identifier() + ")" + (dead.killer().isEmpty() ? "" : " por " + dead.killer())
+					+ dead.deathPos().dimension().location() + ")" + (dead.killer().isEmpty() ? "" : " por " + dead.killer())
 					+ " há " + (now - dead.diedAtMillis()) / 60_000L + " min (pode ressuscitar)");
 		}
 		if (lines.isEmpty()) {
@@ -611,7 +611,7 @@ public final class ImStillHereCommand {
 	 * @return 1 se saiu um mapa com alvo, 0 se não
 	 */
 	private static int debugTreasureMapHere(CommandSourceStack source, ServerPlayer player) {
-		dev.imstillhere.event.TreasureMaps.Found found = dev.imstillhere.event.TreasureMaps.roll(player.level(), player.position(),
+		dev.imstillhere.event.TreasureMaps.Found found = dev.imstillhere.event.TreasureMaps.roll(player.serverLevel(), player.position(),
 				player.getLuck(), System.nanoTime());
 		for (ItemStack stack : found.items()) {
 			if (!player.getInventory().add(stack) && !stack.isEmpty()) {
@@ -973,7 +973,7 @@ public final class ImStillHereCommand {
 			return 0;
 		}
 		source.sendSuccess(() -> Component.literal("Pedido de Socorro (longe) criado para o JNPC de " + name + " perto de "
-				+ target.getPlainTextName() + "."), true);
+				+ target.getScoreboardName() + "."), true);
 		return 1;
 	}
 
@@ -1025,7 +1025,7 @@ public final class ImStillHereCommand {
 		brain.resumeAt(0);
 		// resumeAt só grava a linha quando ela muda; o cérebro novo começa em 0, então grava aqui.
 		JnpcManager.saveTaskIndex(jnpc, brain.taskIndex());
-		source.sendSuccess(() -> Component.literal(jnpc.getPlainTextName() + ": " + brain.describe()), false);
+		source.sendSuccess(() -> Component.literal(jnpc.getScoreboardName() + ": " + brain.describe()), false);
 		return 1;
 	}
 
@@ -1045,7 +1045,7 @@ public final class ImStillHereCommand {
 		}
 		int value = IntegerArgumentType.getInteger(context, VALUE_ARGUMENT);
 		found.get().getFoodData().setFoodLevel(value);
-		source.sendSuccess(() -> Component.literal(found.get().getPlainTextName() + ": fome agora é " + value + "."), true);
+		source.sendSuccess(() -> Component.literal(found.get().getScoreboardName() + ": fome agora é " + value + "."), true);
 		return 1;
 	}
 
@@ -1109,7 +1109,7 @@ public final class ImStillHereCommand {
 		int radius = ImStillHereConfig.PATROL_PEN_RADIUS.get();
 		List<Animal> animals = jnpc.level().getEntitiesOfClass(Animal.class, jnpc.getBoundingBox().inflate(radius), Animal::isAlive);
 		source.sendSuccess(() -> Component.literal(animals.size() + " animal(is) a até " + radius + " blocos de "
-				+ jnpc.getPlainTextName() + ":"), false);
+				+ jnpc.getScoreboardName() + ":"), false);
 		for (Animal animal : animals) {
 			String problem = HuntRules.problem(animal);
 			String line = "- " + animal.getType().getDescription().getString() + " em " + animal.blockPosition().toShortString()
@@ -1132,13 +1132,13 @@ public final class ImStillHereCommand {
 			return 0;
 		}
 		ExpeditionBag bag = ExpeditionBag.of(found.get());
-		source.sendSuccess(() -> Component.literal("Bolsa de " + found.get().getPlainTextName() + ": " + bag.items().size() + "/"
+		source.sendSuccess(() -> Component.literal("Bolsa de " + found.get().getScoreboardName() + ": " + bag.items().size() + "/"
 				+ ImStillHereConfig.GATHER_BAG_SLOTS.get() + " espaços, " + bag.totalItems() + " itens, " + bag.xp() + " de XP"), false);
 		for (ItemStack stack : bag.items()) {
 			source.sendSuccess(() -> Component.literal("- " + stack.getCount() + "x " + stack.getHoverName().getString()), false);
 		}
 		String chest = ToDoListBook.findExpeditionChest(found.get())
-				.map(pos -> pos.pos().toShortString() + " (" + pos.dimension().identifier() + ")")
+				.map(pos -> pos.pos().toShortString() + " (" + pos.dimension().location() + ")")
 				.orElse("nenhum");
 		source.sendSuccess(() -> Component.literal("Baú de Expedição: " + chest), false);
 		List<String> notices = found.get().getData(ModAttachments.OWNER_NOTICES.get());
@@ -1164,7 +1164,7 @@ public final class ImStillHereCommand {
 			return 0;
 		}
 		found.get().brain().debugFailNextDeposit();
-		source.sendSuccess(() -> Component.literal("O próximo depósito do JNPC de " + found.get().getPlainTextName() + " vai falhar."), true);
+		source.sendSuccess(() -> Component.literal("O próximo depósito do JNPC de " + found.get().getScoreboardName() + " vai falhar."), true);
 		return 1;
 	}
 
@@ -1215,7 +1215,7 @@ public final class ImStillHereCommand {
 		jnpc.setData(ModAttachments.WORK_SESSION_START.get(), start == 0L ? -1L : start);
 		int percent = WorkPace.percentOfPlayer(jnpc, now);
 		source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
-				"Sessão de %s: %.1f h; ritmo agora %d%% de um jogador.", jnpc.getPlainTextName(), hours, percent)), true);
+				"Sessão de %s: %.1f h; ritmo agora %d%% de um jogador.", jnpc.getScoreboardName(), hours, percent)), true);
 		return 1;
 	}
 
@@ -1235,7 +1235,7 @@ public final class ImStillHereCommand {
 			return 0;
 		}
 		String id = StringArgumentType.getString(context, ITEM_ARGUMENT);
-		Identifier key = Identifier.tryParse(id);
+		ResourceLocation key = ResourceLocation.tryParse(id);
 		Optional<Item> item = key == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(key);
 		if (item.isEmpty() || item.get() == Items.AIR) {
 			source.sendFailure(Component.literal("Item desconhecido: " + id + "."));
@@ -1246,7 +1246,7 @@ public final class ImStillHereCommand {
 		int asked = stack.getCount();
 		ExpeditionBag.insert(found.get(), stack); // insert diminui a pilha pelo que coube
 		int added = asked - stack.getCount();
-		source.sendSuccess(() -> Component.literal(added + "x " + id + " na bolsa de " + found.get().getPlainTextName() + "."), true);
+		source.sendSuccess(() -> Component.literal(added + "x " + id + " na bolsa de " + found.get().getScoreboardName() + "."), true);
 		return added > 0 ? 1 : 0;
 	}
 
@@ -1266,7 +1266,7 @@ public final class ImStillHereCommand {
 		ServerPlayer player = EntityArgument.getPlayer(context, PLAYER_ARGUMENT);
 		int slot = IntegerArgumentType.getInteger(context, SLOT_ARGUMENT);
 		String id = StringArgumentType.getString(context, ITEM_ARGUMENT);
-		Identifier key = Identifier.tryParse(id);
+		ResourceLocation key = ResourceLocation.tryParse(id);
 		Optional<Item> item = key == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(key);
 		if (item.isEmpty() || item.get() == Items.AIR) {
 			source.sendFailure(Component.literal("Item desconhecido: " + id + "."));
@@ -1276,26 +1276,22 @@ public final class ImStillHereCommand {
 			source.sendFailure(Component.literal("O espaço " + slot + " está vazio."));
 			return 0;
 		}
-		net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> handler =
-				net.neoforged.neoforge.transfer.access.ItemAccess.forPlayerSlot(player, slot)
-						.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Item.ITEM);
+		// Capability de item pedida à própria pilha do inventário (1.21.1): ver o cabeçalho do ContainerFood.
+		net.neoforged.neoforge.items.IItemHandler handler = player.getInventory().getItem(slot)
+				.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ITEM);
 		if (handler == null) {
 			source.sendFailure(Component.literal("O item do espaço " + slot + " não tem inventário."));
 			return 0;
 		}
 		int count = IntegerArgumentType.getInteger(context, COUNT_ARGUMENT);
-		int inserted;
-		try (net.neoforged.neoforge.transfer.transaction.Transaction transaction =
-				net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
-			inserted = net.neoforged.neoforge.transfer.ResourceHandlerUtil.insertStacking(handler,
-					net.neoforged.neoforge.transfer.item.ItemResource.of(item.get()), count, transaction);
-			transaction.commit();
-		}
-		int added = inserted;
+		// insertItemStacked completa primeiro as pilhas iguais e devolve o que NÃO coube (a sobra).
+		ItemStack rest = net.neoforged.neoforge.items.ItemHandlerHelper.insertItemStacked(handler,
+				new ItemStack(item.get(), count), false);
+		int added = count - rest.getCount();
 		// O número de espaços ajuda a ver uma mochila nunca aberta (0 espaços: o armazenamento ainda não existe).
-		int size = handler.size();
+		int size = handler.getSlots();
 		source.sendSuccess(() -> Component.literal(added + "x " + id + " dentro do item do espaço " + slot + " de "
-				+ player.getPlainTextName() + " (o item tem " + size + " espaço(s))."), true);
+				+ player.getScoreboardName() + " (o item tem " + size + " espaço(s))."), true);
 		return added > 0 ? 1 : 0;
 	}
 
@@ -1336,7 +1332,7 @@ public final class ImStillHereCommand {
 		}
 		List<BlockPos> chests = OverflowChests.place(player, stacks);
 		context.getSource().sendSuccess(() -> Component.literal(chests.isEmpty()
-				? "Sem lugar livre: as pilhas caíram aos pés de " + player.getPlainTextName() + "."
+				? "Sem lugar livre: as pilhas caíram aos pés de " + player.getScoreboardName() + "."
 				: "Baú de sobra criado em " + chests.getFirst().toShortString() + "."), true);
 		return chests.isEmpty() ? 0 : 1;
 	}
@@ -1377,7 +1373,7 @@ public final class ImStillHereCommand {
 		for (Item item : DEBUG_TOOLS) {
 			ItemStack stack = new ItemStack(item);
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(DEBUG_TOOL_PREFIX + debugToolName(item)));
-			stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+			stack.set(DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(true)); // true: mostra "Inquebrável" na dica
 			stack.enchant(efficiency, DEBUG_TOOL_EFFICIENCY);
 			// Inventário cheio: o que não coube cai no chão, aos pés do jogador (como o /give).
 			if (!player.getInventory().add(stack)) {
@@ -1387,7 +1383,7 @@ public final class ImStillHereCommand {
 		}
 		int count = given;
 		context.getSource().sendSuccess(() -> Component.literal(count + " ferramentas Debug entregues a "
-				+ player.getPlainTextName() + " (inquebráveis)."), true);
+				+ player.getScoreboardName() + " (inquebráveis)."), true);
 		return count;
 	}
 
@@ -1425,14 +1421,14 @@ public final class ImStillHereCommand {
 				continue;
 			}
 			if (unbreakable) {
-				stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
+				stack.set(DataComponents.UNBREAKABLE, new net.minecraft.world.item.component.Unbreakable(true)); // true: mostra "Inquebrável" na dica
 			} else {
 				stack.remove(DataComponents.UNBREAKABLE);
 			}
 			changed++;
 		}
 		int count = changed;
-		context.getSource().sendSuccess(() -> Component.literal(count + " ferramenta(s) Debug de " + player.getPlainTextName()
+		context.getSource().sendSuccess(() -> Component.literal(count + " ferramenta(s) Debug de " + player.getScoreboardName()
 				+ (unbreakable ? " agora inquebráveis." : " agora gastam durabilidade.")), true);
 		return count;
 	}
@@ -1449,14 +1445,14 @@ public final class ImStillHereCommand {
 	 */
 	private static int debugSleep(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = EntityArgument.getPlayer(context, PLAYER_ARGUMENT);
-		BlockPos bed = BlockPosArgument.getLoadedBlockPos(context, player.level(), POSITION_ARGUMENT);
+		BlockPos bed = BlockPosArgument.getLoadedBlockPos(context, player.serverLevel(), POSITION_ARGUMENT);
 		// Either: "um ou outro". Esquerda = o motivo da recusa (não é noite, monstros perto...); direita = deitou.
 		var result = player.startSleepInBed(bed);
 		if (result.left().isPresent()) {
 			context.getSource().sendFailure(Component.literal("O jogo recusou: " + result.left().get() + "."));
 			return 0;
 		}
-		context.getSource().sendSuccess(() -> Component.literal(player.getPlainTextName() + " deitou na cama em "
+		context.getSource().sendSuccess(() -> Component.literal(player.getScoreboardName() + " deitou na cama em "
 				+ bed.toShortString() + "."), true);
 		return 1;
 	}
@@ -1482,7 +1478,7 @@ public final class ImStillHereCommand {
 		}
 		JnpcPlayer jnpc = found.get();
 		if (jnpc.level() != source.getLevel()) {
-			source.sendFailure(Component.literal(jnpc.getPlainTextName() + " está em outra dimensão (" + jnpc.level().dimension().identifier() + ")."));
+			source.sendFailure(Component.literal(jnpc.getScoreboardName() + " está em outra dimensão (" + jnpc.level().dimension().location() + ")."));
 			return 0;
 		}
 		JnpcBrain brain = jnpc.brain();
@@ -1492,10 +1488,10 @@ public final class ImStillHereCommand {
 			brain.combat().clear();
 			brain.navigator().stop();
 		}
-		jnpc.snapTo(target.x, target.y, target.z);
+		jnpc.moveTo(target.x, target.y, target.z);
 		jnpc.setDeltaMovement(Vec3.ZERO);
 		jnpc.resetFallDistance();
-		source.sendSuccess(() -> Component.literal(jnpc.getPlainTextName() + " trazido para "
+		source.sendSuccess(() -> Component.literal(jnpc.getScoreboardName() + " trazido para "
 				+ BlockPos.containing(target).toShortString() + "."), true);
 		return 1;
 	}
@@ -1520,7 +1516,7 @@ public final class ImStillHereCommand {
 			source.sendFailure(Component.literal("Sem caminho até " + target.toShortString() + "."));
 			return 0;
 		}
-		source.sendSuccess(() -> Component.literal(jnpc.get().getPlainTextName() + " andando até " + target.toShortString() + "."), false);
+		source.sendSuccess(() -> Component.literal(jnpc.get().getScoreboardName() + " andando até " + target.toShortString() + "."), false);
 		return 1;
 	}
 
@@ -1541,14 +1537,14 @@ public final class ImStillHereCommand {
 		}
 		JnpcPlayer jnpc = found.get();
 		// A posição é lida na dimensão do JNPC (o console sempre "está" no Overworld).
-		BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, jnpc.level(), POSITION_ARGUMENT);
+		BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, jnpc.serverLevel(), POSITION_ARGUMENT);
 		String blockName = jnpc.level().getBlockState(pos).getBlock().getName().getString();
 		String problem = jnpc.brain().debugBreak(pos);
 		if (problem != null) {
 			source.sendFailure(Component.literal("Não dá para quebrar " + blockName + ": " + problem + "."));
 			return 0;
 		}
-		source.sendSuccess(() -> Component.literal("JNPC de " + jnpc.getPlainTextName() + " quebrando " + blockName
+		source.sendSuccess(() -> Component.literal("JNPC de " + jnpc.getScoreboardName() + " quebrando " + blockName
 				+ " em " + pos.toShortString() + " (resultado no log)."), false);
 		return 1;
 	}
@@ -1579,7 +1575,7 @@ public final class ImStillHereCommand {
 			return 0;
 		}
 		// A posição é lida na dimensão do jogador (o console sempre "está" no Overworld).
-		ServerLevel level = player.level();
+		ServerLevel level = player.serverLevel();
 		BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, level, POSITION_ARGUMENT);
 		String problem = ExpeditionChest.storageProblem(level, pos);
 		if (problem != null) {
@@ -1678,9 +1674,9 @@ public final class ImStillHereCommand {
 			// Estruturas que o chunk do centro guarda (ajuda a conferir a área de dragão).
 			java.util.List<String> structures = new java.util.ArrayList<>();
 			net.minecraft.core.Registry<net.minecraft.world.level.levelgen.structure.Structure> registry =
-					area.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+					area.level().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
 			for (net.minecraft.world.level.levelgen.structure.StructureStart start : area.level().structureManager()
-					.startsForStructure(net.minecraft.world.level.ChunkPos.containing(area.center()), structure -> true)) {
+					.startsForStructure(new net.minecraft.world.level.ChunkPos(area.center()), structure -> true)) {
 				structures.add(registry.getKey(start.getStructure()) + " " + start.getBoundingBox());
 			}
 			String structureText = structures.isEmpty() ? "nenhuma" : String.join("; ", structures);
@@ -1734,7 +1730,7 @@ public final class ImStillHereCommand {
 		// Uma ficha "de mentira" como se ele saísse agora: mesma conta da saída para longe.
 		JnpcRecord far = record.get().withFar(net.minecraft.core.GlobalPos.of(jnpc.level().dimension(), jnpc.blockPosition()), now)
 				.withDanger(unknown ? DangerProfile.UNKNOWN : DangerScanner.scan(jnpc, record.get().taskIndex()));
-		FarClock.Result result = FarClock.simulate(jnpc, far, (long) (minutes * 1200.0), jnpc.level().getOverworldClockTime());
+		FarClock.Result result = FarClock.simulate(jnpc, far, (long) (minutes * 1200.0), jnpc.level().getDayTime());
 		FarCombat.Summary fights = result.fights();
 		source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
 				"Simulação de %.0f min de %s (perigo: %s): %d min calculados, vida %.1f, fome %d, comeu %d, fim: %s",
@@ -1751,7 +1747,7 @@ public final class ImStillHereCommand {
 		}
 		// Números de UMA luta contra cada monstro, com a arma e a armadura de agora. Não dependem do
 		// sorteio: servem para comparar equipamentos (troque um item e rode de novo).
-		FarCombat.Plan plan = FarCombat.plan(jnpc, far, jnpc.level().getOverworldClockTime());
+		FarCombat.Plan plan = FarCombat.plan(jnpc, far, jnpc.level().getDayTime());
 		if (plan != null) {
 			for (FarCombat.Foe foe : plan.foes()) {
 				source.sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
@@ -1833,7 +1829,7 @@ public final class ImStillHereCommand {
 			ServerPlayer player = server.getPlayerList().getPlayer(record.uuid());
 			long minutes = (now - record.createdAtMillis()) / 60_000L;
 			String where = player instanceof JnpcPlayer jnpc
-					? jnpc.blockPosition().toShortString() + " em " + jnpc.level().dimension().identifier()
+					? jnpc.blockPosition().toShortString() + " em " + jnpc.level().dimension().location()
 							+ ", " + (jnpc.brain() != null ? jnpc.brain().describe() : "parado")
 							+ ", bolsa " + ExpeditionBag.of(jnpc).items().size() + "/" + ImStillHereConfig.GATHER_BAG_SLOTS.get()
 							// Fase 5, etapa 4: ritmo de trabalho (eficiência e cansaço) e horas de sessão.
@@ -1853,7 +1849,7 @@ public final class ImStillHereCommand {
 							// Fase 4: só dados, longe de todos os jogadores; volta quando alguém chegar perto.
 							// Minutos pelo relógio do mundo (20 ticks por segundo, 1200 por minuto).
 							? "longe, só dados, em " + record.farPos().orElseThrow().pos().toShortString() + " em "
-									+ record.farPos().orElseThrow().dimension().identifier() + " há "
+									+ record.farPos().orElseThrow().dimension().location() + " há "
 									+ Math.max(0L, (server.overworld().getGameTime() - record.farSince()) / 1200L) + " min"
 									// Fim previsto pelo FarClock (fome ou bolsa cheia), em minutos de servidor ligado.
 									+ (record.farEndsAt() > 0L
@@ -1884,7 +1880,7 @@ public final class ImStillHereCommand {
 			return "viajando para casa";
 		}
 		return record.farPos()
-				.map(to -> "viajando para " + to.pos().toShortString() + " (" + to.dimension().identifier() + ")")
+				.map(to -> "viajando para " + to.pos().toShortString() + " (" + to.dimension().location() + ")")
 				.orElse("viajando");
 	}
 

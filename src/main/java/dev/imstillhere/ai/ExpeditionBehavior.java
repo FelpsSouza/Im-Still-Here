@@ -40,8 +40,11 @@ import dev.imstillhere.jnpc.JnpcManager;
 import dev.imstillhere.jnpc.JnpcPlayer;
 import dev.imstillhere.journal.JournalRecorder;
 import dev.imstillhere.task.JnpcTask;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.GlobalPos;
 
 /**
@@ -88,7 +91,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			if (state.phase() == ExpeditionState.Phase.DONE) {
 				jnpc.setData(ModAttachments.EXPEDITION_STATE, state.withPhase(ExpeditionState.Phase.RETURNING));
 				JournalRecorder.onExpeditionWorkDone(jnpc, state.worked()); // log da expedição (Diário)
-				ImStillHere.LOGGER.info("JNPC of {} finished its expedition; going home", jnpc.getPlainTextName());
+				ImStillHere.LOGGER.info("JNPC of {} finished its expedition; going home", jnpc.getScoreboardName());
 				return new ReturnHomeBehavior(index + 1);
 			}
 			if (state.phase() == ExpeditionState.Phase.GOING && state.destination().isPresent()
@@ -114,7 +117,7 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 				// O livro é conferido ao ser editado (ToDoListBook), mas um livro antigo, ou um lugar que
 				// saiu da lista (limite expedition.max_places), cai aqui: vira terras desconhecidas.
 				ImStillHere.LOGGER.info("JNPC of {}: expedition target \"{}\" is not unlocked; going to unknown lands",
-						jnpc.getPlainTextName(), task.target());
+						jnpc.getScoreboardName(), task.target());
 			} else {
 				place = Optional.of(ExpeditionPlaces.nearest(jnpc, found));
 				unknown = false;
@@ -126,12 +129,13 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 			place = ExpeditionPlaces.pickUnknown(jnpc);
 		}
 		GlobalPos destination = place.map(ExpeditionPlace::pos).orElseGet(() -> ExpeditionPlaces.unknownDestination(jnpc));
-		ExpeditionState going = new ExpeditionState(index, place, Optional.of(destination), ExpeditionState.Phase.GOING, 0L, unknown, false);
+		ExpeditionState going = new ExpeditionState(index, place, Optional.of(destination), ExpeditionState.Phase.GOING, 0L, unknown, false,
+				java.util.Map.of(), java.util.Map.of());
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, going);
 		// Diário de Expedição (Fase 6): começa o log desta expedição, com a distância do destino até a base.
 		JournalRecorder.onExpeditionStarted(jnpc, going, destination, ExpeditionPlaces.distanceFromHome(jnpc, destination));
-		ImStillHere.LOGGER.info("JNPC of {} leaves on an expedition to {} at {} in {}", jnpc.getPlainTextName(), where(going),
-				destination.pos().toShortString(), destination.dimension().identifier());
+		ImStillHere.LOGGER.info("JNPC of {} leaves on an expedition to {} at {} in {}", jnpc.getScoreboardName(), where(going),
+				destination.pos().toShortString(), destination.dimension().location());
 		// A viagem acontece no fim do tick (JnpcManager): tirar um jogador do mundo no meio do tick dele
 		// é arriscado. Até lá, este comportamento não faz nada.
 		JnpcManager.requestExpedition(jnpc, destination);
@@ -174,21 +178,110 @@ public final class ExpeditionBehavior implements JnpcBehavior {
 	}
 
 	/**
-	 * Chegada em casa depois de uma expedição (chamado pelo JnpcBrain.resumeAt, antes de qualquer
-	 * tarefa): encerra a expedição e diz se a bolsa deve ser guardada agora.
+	 * Folga base (blocos, na horizontal, mesma dimensão) para o JNPC que volta de uma expedição contar como
+	 * "em casa" ao reaparecer no mundo. A ela se soma o dobro do espalhamento do spawn (ver
+	 * {@link #returningAwayFromHome}). Mais longe que isso, ele ainda está no caminho e anda até a base.
+	 * Para mudar: edite este valor (não está na config porque é uma margem técnica, não uma regra de jogo).
+	 */
+	private static final double HOME_FINISH_DISTANCE = 16.0;
+
+	/**
+	 * JNPCs que acabaram de ser encontrados no caminho de casa (FarSimulation.meetOnTheWay avisa ANTES de
+	 * fazê-los nascer). Nesse caso sabemos que ele está no caminho, seja qual for a distância: o aviso é lido
+	 * e apagado no primeiro {@link #returningAwayFromHome}. Só na memória: um reinício no meio não importa,
+	 * porque o aviso dura um instante (entre o pedido e o nascimento, no mesmo tick).
+	 */
+	private static final Set<UUID> MET_ON_THE_WAY = new HashSet<>();
+
+	/**
+	 * Avisa que o JNPC vai nascer no meio da viagem para casa, encontrado por um jogador (chamado pelo
+	 * FarSimulation.meetOnTheWay logo antes do JnpcManager.spawn).
+	 *
+	 * @param uuid o JNPC
+	 */
+	public static void expectMetOnTheWay(UUID uuid) {
+		MET_ON_THE_WAY.add(uuid);
+	}
+
+	/**
+	 * Apaga o aviso de {@link #expectMetOnTheWay} se ninguém o leu (o JNPC não nasceu, ou nasceu sem
+	 * expedição voltando).
+	 *
+	 * @param uuid o JNPC
+	 */
+	public static void clearMetOnTheWay(UUID uuid) {
+		MET_ON_THE_WAY.remove(uuid);
+	}
+
+	/**
+	 * Diz se o JNPC voltava de uma expedição e ainda está LONGE da base (chamado pelo JnpcBrain.chooseTask,
+	 * antes do {@link #finishReturn}). Acontece quando ele reaparece no meio do caminho: um jogador o
+	 * encontrou na viagem para casa (FarSimulation), ou ele virou dados andando para casa e voltou ao mundo
+	 * ali. Nesses casos a expedição ainda não acabou: ele precisa andar até a base primeiro.
+	 *
+	 * <p>Correção de 2026-12-13 (achado no teste do port para a 1.21.1, mas o código era o mesmo na 26.1.2):
+	 * antes, ao reaparecer no caminho, ele se dava por "em casa" ali mesmo e ia direto guardar a bolsa. A
+	 * chegada à base nunca era avisada, e o Retorno triunfal (evento 9) nunca acontecia nesse caso.
+	 *
+	 * <p>Como saber se ele está longe? Três casos, nesta ordem:
+	 * <ol>
+	 *   <li>acabou de chegar pela volta para casa (ReturnHomeBehavior, {@code reachedHome}): está em casa;</li>
+	 *   <li>foi encontrado no caminho ({@link #expectMetOnTheWay}): está longe;</li>
+	 *   <li>nos outros (voltou ao mundo depois de virar dados, ou chegou da viagem): pela distância. ARMADILHA:
+	 *       sem cama, a base é o spawn do mundo com o espalhamento do jogo (gamerule spawnRadius, 10 blocos no
+	 *       padrão), e cada cálculo da base sorteia um ponto diferente nesse quadrado. Dois sorteios podem
+	 *       ficar a quase 3 vezes o raio um do outro; por isso a folga é {@link #HOME_FINISH_DISTANCE} mais o
+	 *       dobro do raio (achado no teste: com só 16 blocos, um JNPC que acabara de chegar à base "estava
+	 *       longe" e andou de novo).</li>
+	 * </ol>
+	 *
+	 * @param brain       o cérebro
+	 * @param reachedHome {@code true} se o resumeAt veio da chegada da volta para casa
+	 * @return {@code true} se há uma expedição voltando e o JNPC ainda está no caminho
+	 */
+	static boolean returningAwayFromHome(JnpcBrain brain, boolean reachedHome) {
+		JnpcPlayer jnpc = brain.jnpc();
+		boolean met = MET_ON_THE_WAY.remove(jnpc.getUUID());
+		ExpeditionState state = jnpc.getData(ModAttachments.EXPEDITION_STATE);
+		if (!state.active() || state.phase() != ExpeditionState.Phase.RETURNING || reachedHome) {
+			return false;
+		}
+		if (met) {
+			return true;
+		}
+		HomePoint home = brain.home();
+		double margin = HOME_FINISH_DISTANCE + 2.0 * jnpc.server.getSpawnRadius(home.level());
+		return home.horizontalDistanceTo(jnpc) > margin;
+	}
+
+	/**
+	 * A linha do livro da expedição que está voltando para casa (para o cérebro retomar a SEGUINTE).
 	 *
 	 * @param brain o cérebro
-	 * @return {@code true} se havia uma expedição voltando (o cérebro então guarda a bolsa)
+	 * @return a linha, ou -1 se não há expedição voltando
 	 */
-	static boolean finishReturn(JnpcBrain brain) {
+	static int returningLine(JnpcBrain brain) {
+		ExpeditionState state = brain.jnpc().getData(ModAttachments.EXPEDITION_STATE);
+		return state.active() && state.phase() == ExpeditionState.Phase.RETURNING ? state.line() : -1;
+	}
+
+	/**
+	 * Chegada em casa depois de uma expedição (chamado pelo JnpcBrain.resumeAt, antes de qualquer
+	 * tarefa): encerra a expedição e diz qual linha do livro ela ocupava, para o cérebro guardar a bolsa e
+	 * seguir da linha seguinte.
+	 *
+	 * @param brain o cérebro
+	 * @return a linha da expedição que voltou, ou -1 se não havia expedição voltando
+	 */
+	static int finishReturn(JnpcBrain brain) {
 		JnpcPlayer jnpc = brain.jnpc();
 		ExpeditionState state = jnpc.getData(ModAttachments.EXPEDITION_STATE);
 		if (!state.active() || state.phase() != ExpeditionState.Phase.RETURNING) {
-			return false;
+			return -1;
 		}
 		jnpc.setData(ModAttachments.EXPEDITION_STATE, ExpeditionState.NONE);
 		JournalRecorder.onExpeditionHome(jnpc); // log da expedição (Diário): voltou para casa
-		ImStillHere.LOGGER.info("JNPC of {} is back home from its expedition to {}", jnpc.getPlainTextName(), where(state));
-		return true;
+		ImStillHere.LOGGER.info("JNPC of {} is back home from its expedition to {}", jnpc.getScoreboardName(), where(state));
+		return state.line();
 	}
 }

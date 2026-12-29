@@ -25,7 +25,7 @@ package dev.imstillhere.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Anotação do rendimento possível da tarefa longe.
@@ -66,11 +66,11 @@ public record WorkProfile(int line, List<BlockCount> blocks, List<AnimalCount> a
 	 * @param table o ID da loot table (ex.: minecraft:chests/simple_dungeon)
 	 * @param count quantos baús fechados a usavam
 	 */
-	public record LootCount(Identifier table, int count) {
+	public record LootCount(ResourceLocation table, int count) {
 
 		/** Codec de um item. */
 		public static final Codec<LootCount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("table").forGetter(LootCount::table),
+				ResourceLocation.CODEC.fieldOf("table").forGetter(LootCount::table),
 				Codec.INT.fieldOf("count").forGetter(LootCount::count)
 		).apply(instance, LootCount::new));
 	}
@@ -82,11 +82,11 @@ public record WorkProfile(int line, List<BlockCount> blocks, List<AnimalCount> a
 	 *              um mod removido não quebre a leitura da ficha (ele só é ignorado)
 	 * @param count quantos foram achados
 	 */
-	public record BlockCount(Identifier block, int count) {
+	public record BlockCount(ResourceLocation block, int count) {
 
 		/** Codec de um item: os nomes ("block", "count") são os que aparecem no arquivo. */
 		public static final Codec<BlockCount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("block").forGetter(BlockCount::block),
+				ResourceLocation.CODEC.fieldOf("block").forGetter(BlockCount::block),
 				Codec.INT.fieldOf("count").forGetter(BlockCount::count)
 		).apply(instance, BlockCount::new));
 	}
@@ -97,11 +97,11 @@ public record WorkProfile(int line, List<BlockCount> blocks, List<AnimalCount> a
 	 * @param animal o ID do tipo de entidade (ex.: minecraft:cow)
 	 * @param count  quantos podem ser caçados
 	 */
-	public record AnimalCount(Identifier animal, int count) {
+	public record AnimalCount(ResourceLocation animal, int count) {
 
 		/** Codec de um item. */
 		public static final Codec<AnimalCount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("animal").forGetter(AnimalCount::animal),
+				ResourceLocation.CODEC.fieldOf("animal").forGetter(AnimalCount::animal),
 				Codec.INT.fieldOf("count").forGetter(AnimalCount::count)
 		).apply(instance, AnimalCount::new));
 	}

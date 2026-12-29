@@ -26,20 +26,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import dev.imstillhere.data.CodecJsonReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Leitor do arquivo de apelidos de animais e o mapa "apelido → alvo" já lido.
  */
-public final class HuntTargetAliases extends SimpleJsonResourceReloadListener<TargetAliases.AliasFile> {
+public final class HuntTargetAliases extends CodecJsonReloadListener<TargetAliases.AliasFile> {
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hunt_targets");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_hunt_targets");
 
 	/** Pasta dos arquivos dentro de data/&lt;namespace&gt;/. */
 	private static final String FOLDER = "jnpc_hunt_targets";
@@ -60,8 +60,8 @@ public final class HuntTargetAliases extends SimpleJsonResourceReloadListener<Ta
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new HuntTargetAliases());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new HuntTargetAliases());
 	}
 
 	/**
@@ -72,10 +72,10 @@ public final class HuntTargetAliases extends SimpleJsonResourceReloadListener<Ta
 	 * @param profiler        medidor de desempenho do jogo (não usado aqui)
 	 */
 	@Override
-	protected void apply(Map<Identifier, TargetAliases.AliasFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+	protected void apply(Map<ResourceLocation, TargetAliases.AliasFile> files, ResourceManager resourceManager, ProfilerFiller profiler) {
 		Map<String, String> merged = new HashMap<>();
 		// Ordem alfabética dos arquivos: "quem vence" num apelido repetido é sempre o mesmo.
-		for (Map.Entry<Identifier, TargetAliases.AliasFile> file : new TreeMap<>(files).entrySet()) {
+		for (Map.Entry<ResourceLocation, TargetAliases.AliasFile> file : new TreeMap<>(files).entrySet()) {
 			for (Map.Entry<String, String> entry : file.getValue().aliases().entrySet()) {
 				merged.put(TargetAliases.normalize(entry.getKey()), entry.getValue().trim());
 			}

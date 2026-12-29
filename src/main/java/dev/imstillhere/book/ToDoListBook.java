@@ -124,7 +124,7 @@ public final class ToDoListBook {
 		if (!stack.is(Items.WRITABLE_BOOK) && !stack.is(Items.WRITTEN_BOOK)) {
 			return false;
 		}
-		return modData(stack).getBooleanOr(MARK_KEY, false);
+		return modData(stack).getBoolean(MARK_KEY);
 	}
 
 	/**
@@ -134,7 +134,10 @@ public final class ToDoListBook {
 	 * @return o UUID do jogador, ou vazio se o livro ainda não tem jogador
 	 */
 	public static Optional<UUID> getOwner(ItemStack stack) {
-		Optional<String> text = modData(stack).getString(OWNER_KEY);
+		// 1.21.1: CompoundTag.getString devolve "" quando o campo não existe (a 26.1.2 devolvia um Optional).
+		CompoundTag modData = modData(stack);
+		Optional<String> text = modData.contains(OWNER_KEY, net.minecraft.nbt.Tag.TAG_STRING)
+				? Optional.of(modData.getString(OWNER_KEY)) : Optional.empty();
 		if (text.isEmpty()) {
 			return Optional.empty();
 		}
@@ -167,14 +170,19 @@ public final class ToDoListBook {
 	/**
 	 * Lê o Baú de Expedição gravado no livro.
 	 *
-	 * <p>{@code read} usa o codec: se a marca estiver estragada (editada à mão), devolve vazio em vez
-	 * de dar erro.
+	 * <p>A leitura usa o codec: se a marca estiver estragada (editada à mão), devolve vazio em vez de dar
+	 * erro. (Na 1.21.1 o CompoundTag não tem read/store com codec, como a 26.1.2; a conta é feita aqui, no
+	 * mesmo formato.)
 	 *
 	 * @param stack o To Do List
 	 * @return dimensão e posição do baú, ou vazio se nenhum foi escolhido
 	 */
 	public static Optional<GlobalPos> getExpeditionChest(ItemStack stack) {
-		return modData(stack).read(CHEST_KEY, GlobalPos.CODEC);
+		CompoundTag modData = modData(stack);
+		if (!modData.contains(CHEST_KEY)) {
+			return Optional.empty();
+		}
+		return GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, modData.get(CHEST_KEY)).result();
 	}
 
 	/**
@@ -186,7 +194,7 @@ public final class ToDoListBook {
 	public static void setExpeditionChest(ItemStack stack, GlobalPos chest) {
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, root -> {
 			CompoundTag modData = LegacyNameMigration.takeItemFolder(root, DATA_KEY);
-			modData.store(CHEST_KEY, GlobalPos.CODEC, chest);
+			GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, chest).ifSuccess(encoded -> modData.put(CHEST_KEY, encoded));
 			root.put(DATA_KEY, modData);
 		});
 	}
@@ -282,8 +290,8 @@ public final class ToDoListBook {
 	public static List<JnpcTask> readTasks(Player player) {
 		return findOwnedBook(player)
 				.map(book -> {
-					TaskParser.Result result = TaskParser.parse(readPages(book), player.getPlainTextName());
-					ImStillHere.LOGGER.info("JNPC of {} read {} task(s) from the book: {}{}", player.getPlainTextName(), result.tasks().size(),
+					TaskParser.Result result = TaskParser.parse(readPages(book), player.getScoreboardName());
+					ImStillHere.LOGGER.info("JNPC of {} read {} task(s) from the book: {}{}", player.getScoreboardName(), result.tasks().size(),
 							result.tasks().stream().map(JnpcTask::describe).toList(),
 							result.problems().isEmpty() ? "" : "; refused lines: " + result.problems());
 					return result.tasks();
@@ -300,7 +308,7 @@ public final class ToDoListBook {
 	 */
 	public static List<JnpcTask> readTasksQuietly(Player player) {
 		return findOwnedBook(player)
-				.map(book -> TaskParser.parse(readPages(book), player.getPlainTextName()).tasks())
+				.map(book -> TaskParser.parse(readPages(book), player.getScoreboardName()).tasks())
 				.orElse(List.of());
 	}
 
@@ -334,7 +342,7 @@ public final class ToDoListBook {
 		player.setData(ModAttachments.BOOK_RECEIVED, true);
 		player.sendSystemMessage(Component.literal("Você recebeu o To Do List. Escreva nele as tarefas do seu personagem "
 				+ "para quando você sair: uma por linha, como \"patrulhar 16\", \"patrulhar 16 ativo\" ou \"seguir Bob\"."));
-		ImStillHere.LOGGER.info("Gave the To Do List book to {}", player.getPlainTextName());
+		ImStillHere.LOGGER.info("Gave the To Do List book to {}", player.getScoreboardName());
 	}
 
 	/**
@@ -359,7 +367,7 @@ public final class ToDoListBook {
 		}
 
 		checkExpeditions(player, stack);
-		TaskParser.Result result = TaskParser.parse(readPages(stack), player.getPlainTextName());
+		TaskParser.Result result = TaskParser.parse(readPages(stack), player.getScoreboardName());
 		for (String problem : result.problems()) {
 			player.sendSystemMessage(Component.literal("To Do List, " + problem).withStyle(style -> style.withColor(ERROR_COLOR)));
 		}
@@ -439,7 +447,7 @@ public final class ToDoListBook {
 					continue; // terras desconhecidas, ou lugar desbloqueado
 				}
 				String where = "página " + (pageIndex + 1) + ", linha " + (lineIndex + 1);
-				String reason = ExpeditionPlaces.exists(player.level(), target)
+				String reason = ExpeditionPlaces.exists(player.serverLevel(), target)
 						? "você ainda não desbloqueou \"" + target + "\" para expedições (pise lá primeiro)"
 						: "\"" + target + "\" não é um bioma nem uma estrutura deste servidor (use o ID, ex.: minecraft:dark_forest)";
 				player.sendSystemMessage(Component.literal("To Do List, " + where + ": " + reason
@@ -457,6 +465,10 @@ public final class ToDoListBook {
 				filtered.add(Filterable.passThrough(page));
 			}
 			stack.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent(filtered));
+			// ARMADILHA: o jogo só reenvia um item ao cliente se ele mudou desde o ÚLTIMO ENVIO. Corrigir a mesma
+			// linha pela segunda vez dá um livro igual ao já enviado, e o cliente ficaria com o texto errado que o
+			// jogador acabou de digitar (no criativo, ele ainda o devolveria ao servidor). Por isso o reenvio de tudo.
+			player.inventoryMenu.sendAllDataToRemote();
 		}
 	}
 }

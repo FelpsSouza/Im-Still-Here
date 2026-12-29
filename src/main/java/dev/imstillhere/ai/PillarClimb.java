@@ -52,7 +52,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -79,7 +79,7 @@ public final class PillarClimb {
 	 * cascalho cairiam).
 	 */
 	public static final TagKey<Item> PILLAR_BLOCKS = TagKey.create(Registries.ITEM,
-			Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_pillar_blocks"));
+			ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "jnpc_pillar_blocks"));
 
 	/** Até quantos blocos para os lados do alvo a coluna da torre pode ficar (5x5 em volta dele). */
 	private static final int COLUMN_SPREAD = 2;
@@ -256,7 +256,7 @@ public final class PillarClimb {
 	 */
 	private static int inventoryMaterialCount(JnpcPlayer jnpc) {
 		int count = 0;
-		for (ItemStack stack : jnpc.getInventory().getNonEquipmentItems()) {
+		for (ItemStack stack : jnpc.getInventory().items) {
 			if (isMaterial(jnpc, stack)) {
 				count += stack.getCount();
 			}
@@ -280,7 +280,7 @@ public final class PillarClimb {
 		if (!state.isAir() && !state.canBeReplaced()) {
 			return Planting.Result.REFUSED;
 		}
-		NonNullList<ItemStack> items = jnpc.getInventory().getNonEquipmentItems();
+		NonNullList<ItemStack> items = jnpc.getInventory().items;
 		for (ItemStack stack : items) {
 			if (!isMaterial(jnpc, stack)) {
 				continue;
@@ -322,7 +322,7 @@ public final class PillarClimb {
 		if (!fromBag.isEmpty()) {
 			return new Taken(fromBag, false);
 		}
-		for (ItemStack stack : jnpc.getInventory().getNonEquipmentItems()) {
+		for (ItemStack stack : jnpc.getInventory().items) {
 			if (isMaterial(jnpc, stack)) {
 				ItemStack one = stack.split(1);
 				jnpc.getInventory().setChanged();
@@ -453,7 +453,7 @@ public final class PillarClimb {
 		if (max <= 0) {
 			return plans;
 		}
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		double reach = jnpc.blockInteractionRange() - REACH_MARGIN;
 		for (int dx = -COLUMN_SPREAD; dx <= COLUMN_SPREAD; dx++) {
 			for (int dz = -COLUMN_SPREAD; dz <= COLUMN_SPREAD; dz++) {
@@ -568,7 +568,7 @@ public final class PillarClimb {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		int max = Math.min(this.limit, this.placed.size() + materialCount(jnpc));
 		// Começa da altura atual: os lugares abaixo são os blocos da própria torre (ver heightFor).
-		int height = heightFor(jnpc.level(), this.column, target, this.placed.size(), max, jnpc.blockInteractionRange() - REACH_MARGIN,
+		int height = heightFor(jnpc.serverLevel(), this.column, target, this.placed.size(), max, jnpc.blockInteractionRange() - REACH_MARGIN,
 				CollisionContext.of(jnpc));
 		return height > this.placed.size() ? height : 0;
 	}
@@ -610,7 +610,7 @@ public final class PillarClimb {
 			this.problem = "sem caminho até " + this.column.toShortString();
 			return false;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} building a {}-block pillar at {}", jnpc.getPlainTextName(), this.wantedHeight,
+		ImStillHere.LOGGER.info("JNPC of {} building a {}-block pillar at {}", jnpc.getScoreboardName(), this.wantedHeight,
 				this.column.toShortString());
 		return true;
 	}
@@ -699,7 +699,7 @@ public final class PillarClimb {
 	 */
 	private void startClimbing() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		jnpc.snapTo(this.column.getX() + 0.5, jnpc.getY(), this.column.getZ() + 0.5);
+		jnpc.moveTo(this.column.getX() + 0.5, jnpc.getY(), this.column.getZ() + 0.5);
 		jnpc.setDeltaMovement(Vec3.ZERO);
 		this.state = State.CLIMBING;
 		this.ticks = 0;
@@ -713,7 +713,7 @@ public final class PillarClimb {
 	 */
 	private Status tickClimbing() {
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		if (!this.isOverColumn()) {
 			return this.fail("saiu de cima da coluna ao subir");
 		}
@@ -764,7 +764,7 @@ public final class PillarClimb {
 		if (this.placed.isEmpty()) {
 			return this.fail(reason);
 		}
-		ImStillHere.LOGGER.info("JNPC of {} stopped the pillar at {} block(s): {}", jnpc.getPlainTextName(), this.placed.size(), reason);
+		ImStillHere.LOGGER.info("JNPC of {} stopped the pillar at {} block(s): {}", jnpc.getScoreboardName(), this.placed.size(), reason);
 		this.wantedHeight = this.placed.size();
 		this.state = State.READY;
 		return jnpc.onGround() ? Status.READY : Status.WORKING;
@@ -798,7 +798,7 @@ public final class PillarClimb {
 			} else {
 				// Não quebrou (luta, recusa): desfaz o resto na hora, para não deixar torre no mundo.
 				ImStillHere.LOGGER.info("JNPC of {} could not break pillar block at {} ({}): removing the rest directly",
-						jnpc.getPlainTextName(), top.toShortString(), breaker.problem());
+						jnpc.getScoreboardName(), top.toShortString(), breaker.problem());
 				this.removeAll();
 				return Status.DONE;
 			}
@@ -821,7 +821,7 @@ public final class PillarClimb {
 		this.breakingItem = jnpc.level().getBlockState(top).getBlock().asItem();
 		if (!breaker.start(top)) {
 			ImStillHere.LOGGER.info("JNPC of {} could not start breaking pillar block at {} ({}): removing the rest directly",
-					jnpc.getPlainTextName(), top.toShortString(), breaker.problem());
+					jnpc.getScoreboardName(), top.toShortString(), breaker.problem());
 			this.removeAll();
 			return Status.DONE;
 		}
@@ -831,7 +831,7 @@ public final class PillarClimb {
 
 	/** Torre desmontada pelo caminho normal: volta ao estado sem torre. */
 	private void finishDescent() {
-		ImStillHere.LOGGER.info("JNPC of {} took the pillar at {} down", this.brain.jnpc().getPlainTextName(), this.column.toShortString());
+		ImStillHere.LOGGER.info("JNPC of {} took the pillar at {} down", this.brain.jnpc().getScoreboardName(), this.column.toShortString());
 		this.reset();
 	}
 
@@ -843,7 +843,7 @@ public final class PillarClimb {
 	 */
 	private Status fail(String reason) {
 		this.problem = reason;
-		ImStillHere.LOGGER.info("JNPC of {} pillar failed at {}: {}", this.brain.jnpc().getPlainTextName(), this.column.toShortString(), reason);
+		ImStillHere.LOGGER.info("JNPC of {} pillar failed at {}: {}", this.brain.jnpc().getScoreboardName(), this.column.toShortString(), reason);
 		this.removeAll();
 		return Status.FAILED;
 	}
@@ -858,7 +858,7 @@ public final class PillarClimb {
 		if (this.state == State.IDLE) {
 			return;
 		}
-		ImStillHere.LOGGER.info("JNPC of {} pillar at {} undone ({} block(s)): {}", this.brain.jnpc().getPlainTextName(),
+		ImStillHere.LOGGER.info("JNPC of {} pillar at {} undone ({} block(s)): {}", this.brain.jnpc().getScoreboardName(),
 				this.column.toShortString(), this.placed.size(), reason);
 		this.brain.navigator().stop();
 		this.removeAll();
@@ -872,7 +872,7 @@ public final class PillarClimb {
 		JnpcPlayer jnpc = this.brain.jnpc();
 		boolean wasOnTop = !this.placed.isEmpty() && this.isOverColumn() && jnpc.getY() > this.column.getY();
 		for (int i = this.placed.size() - 1; i >= 0; i--) {
-			takeBack(jnpc, jnpc.level(), this.placed.get(i));
+			takeBack(jnpc, jnpc.serverLevel(), this.placed.get(i));
 		}
 		if (wasOnTop) {
 			dropToGround(jnpc, this.column);
@@ -907,7 +907,7 @@ public final class PillarClimb {
 			return;
 		}
 		JnpcPlayer jnpc = this.brain.jnpc();
-		ServerLevel level = jnpc.level();
+		ServerLevel level = jnpc.serverLevel();
 		BlockPos lowest = null;
 		for (int i = blocks.size() - 1; i >= 0; i--) {
 			GlobalPos global = blocks.get(i);
@@ -923,7 +923,7 @@ public final class PillarClimb {
 			dropToGround(jnpc, lowest);
 		}
 		clearBorrowed(jnpc);
-		ImStillHere.LOGGER.info("JNPC of {} undid a pillar of {} block(s) left by a crash", jnpc.getPlainTextName(), blocks.size());
+		ImStillHere.LOGGER.info("JNPC of {} undid a pillar of {} block(s) left by a crash", jnpc.getScoreboardName(), blocks.size());
 		JnpcManager.savePillarBlocks(jnpc, List.of());
 	}
 
@@ -960,7 +960,7 @@ public final class PillarClimb {
 	private static void dropToGround(JnpcPlayer jnpc, BlockPos feet) {
 		// snapTo (e não teleportTo): o teleporte do jogador espera a confirmação de um cliente, que o
 		// JNPC não tem.
-		jnpc.snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+		jnpc.moveTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
 		jnpc.setDeltaMovement(Vec3.ZERO);
 		jnpc.resetFallDistance();
 	}

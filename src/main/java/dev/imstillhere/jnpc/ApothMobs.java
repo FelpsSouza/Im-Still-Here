@@ -3,12 +3,12 @@
  *
  * O Apotheosis faz alguns monstros nascerem mais fortes:
  *  - ELITES: um monstro comum (ex.: esqueleto) que, com uma chance pequena ao nascer, vira uma versão
- *    reforçada (mais vida, mais dano). Arquivos em data/<ns>/apotheosis/apothic_elites/.
+ *    reforçada (mais vida, mais dano). Arquivos em data/<ns>/apothic_elites/.
  *  - INVASORES: chefes com nome, equipamento e bônus pela RARIDADE (incomum, rara, épica, mítica).
  *    Cada nascimento natural de monstro tem uma chance de virar um invasor, e essa chance depende do
  *    NÍVEL DE MUNDO do jogador (Haven, Frontier, Ascent, Summit, Pinnacle). Depois de um invasor há
- *    uma espera antes do próximo. Arquivos em data/<ns>/apotheosis/apothic_invaders/, as raridades em
- *    data/<ns>/apotheosis/rarities/ e as chances em data/apotheosis/data_maps/dimension_type/
+ *    uma espera antes do próximo. Arquivos em data/<ns>/apothic_invaders/, as raridades em
+ *    data/<ns>/rarities/ e as chances em data/apotheosis/data_maps/dimension_type/
  *    invader_spawn_rules.json.
  *
  * Longe, o JNPC não tem monstros de verdade em volta (veja FarCombat). Para as lutas esperadas
@@ -31,7 +31,7 @@
  * dos monstros não entram.
  *
  * Quem usa: FarCombat.plan (prepara as variantes) e FarCombat.Plan.fight (sorteia). Registrado em
- * ImStillHere (evento AddServerReloadListenersEvent: lido ao abrir o mundo e a cada /reload).
+ * ImStillHere (evento AddReloadListenerEvent: lido ao abrir o mundo e a cada /reload).
  */
 package dev.imstillhere.jnpc;
 
@@ -59,12 +59,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ExtraCodecs;
@@ -79,7 +78,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.conditions.ICondition;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
@@ -93,27 +92,38 @@ import org.jetbrains.annotations.Nullable;
 public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Data> {
 
 	/** Nome deste leitor no NeoForge (aparece no log se algo der errado). */
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, "apotheosis_mobs");
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, "apotheosis_mobs");
 
-	/** Pasta dos elites dentro de data/&lt;namespace&gt;/ (formato do Apotheosis 26.1.2-9.0.3). */
-	private static final String ELITES_FOLDER = "apotheosis/apothic_elites";
+	/**
+	 * Pasta dos elites dentro de data/&lt;namespace&gt;/ (formato do Apotheosis 1.21.1-8.7.0, o do ATM 10).
+	 *
+	 * <p>ARMADILHA do port: no Apotheosis da 26.1.2 (9.0.3) as pastas ficavam dentro de uma pasta
+	 * "apotheosis/" (data/&lt;ns&gt;/apotheosis/apothic_elites/). Na 1.21.1 não há essa pasta a mais
+	 * (data/&lt;ns&gt;/apothic_elites/). Com o caminho errado nada é lido e as lutas longe ficam só com
+	 * monstros comuns, sem erro no log: o sinal é a falta da linha "Loaded Apotheosis far-fight data".
+	 * Achado no teste com os mods do ATM 10 (2026-12-13).
+	 */
+	private static final String ELITES_FOLDER = "apothic_elites";
 
-	/** Pasta dos invasores. */
-	private static final String INVADERS_FOLDER = "apotheosis/apothic_invaders";
+	/** Pasta dos invasores (data/&lt;ns&gt;/apothic_invaders/). */
+	private static final String INVADERS_FOLDER = "apothic_invaders";
 
-	/** Pasta das raridades (pesos de cada raridade por nível de mundo). */
-	private static final String RARITIES_FOLDER = "apotheosis/rarities";
+	/** Pasta das raridades, com os pesos de cada raridade por nível de mundo (data/&lt;ns&gt;/rarities/). */
+	private static final String RARITIES_FOLDER = "rarities";
+
+	/** Valor do campo "type" de um arquivo de raridade do Apotheosis (ver o uso em {@link #prepare}). */
+	private static final String RARITY_TYPE = "apotheosis:rarity";
 
 	/**
 	 * O "data map" das chances de invasor por tipo de dimensão. Data map: um arquivo do NeoForge que
 	 * prende valores extras a cada item de um registro (aqui, a cada tipo de dimensão). Mods e datapacks
 	 * podem ter várias cópias dele; são lidas em ordem e as de cima substituem as de baixo.
 	 */
-	private static final Identifier SPAWN_RULES = Identifier.fromNamespaceAndPath("apotheosis",
+	private static final ResourceLocation SPAWN_RULES = ResourceLocation.fromNamespaceAndPath("apotheosis",
 			"data_maps/dimension_type/invader_spawn_rules.json");
 
 	/** O attachment (dado extra preso ao jogador) com o nível de mundo dele, pelo nome. */
-	private static final Identifier WORLD_TIER = Identifier.fromNamespaceAndPath("apotheosis", "world_tier");
+	private static final ResourceLocation WORLD_TIER = ResourceLocation.fromNamespaceAndPath("apotheosis", "world_tier");
 
 	/** Chave dos pesos que valem para qualquer nível de mundo (forma curta dos arquivos). */
 	private static final String ANY_TIER = "*";
@@ -146,7 +156,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param amount    o valor (a média, se o arquivo traz mínimo e máximo)
 	 * @param operation como somar (valor fixo, porcentagem da base ou do total)
 	 */
-	public record Modifier(Identifier attribute, double amount, AttributeModifier.Operation operation) {
+	public record Modifier(ResourceLocation attribute, double amount, AttributeModifier.Operation operation) {
 	}
 
 	/**
@@ -160,7 +170,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param weights    peso de escolha por nível de mundo (nível ausente ou 0 = não aparece; "*" = todos)
 	 * @param modifiers  os bônus
 	 */
-	public record Elite(Identifier id, String name, Set<String> entities, double chance, Set<Identifier> dimensions,
+	public record Elite(ResourceLocation id, String name, Set<String> entities, double chance, Set<ResourceLocation> dimensions,
 			Map<String, Integer> weights, List<Modifier> modifiers) {
 	}
 
@@ -174,8 +184,8 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param stats      bônus por raridade (ID da raridade → bônus)
 	 * @param bonusLoot  loot tables extras sorteadas quando ele é derrotado
 	 */
-	public record Invader(Identifier id, Identifier entity, Set<Identifier> dimensions, Map<String, Integer> weights,
-			Map<Identifier, List<Modifier>> stats, List<Identifier> bonusLoot) {
+	public record Invader(ResourceLocation id, ResourceLocation entity, Set<ResourceLocation> dimensions, Map<String, Integer> weights,
+			Map<ResourceLocation, List<Modifier>> stats, List<ResourceLocation> bonusLoot) {
 	}
 
 	/**
@@ -185,7 +195,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param sortIndex a ordem (maior = mais rara)
 	 * @param weights   peso por nível de mundo
 	 */
-	public record Rarity(Identifier id, int sortIndex, Map<String, Integer> weights) {
+	public record Rarity(ResourceLocation id, int sortIndex, Map<String, Integer> weights) {
 	}
 
 	/**
@@ -206,7 +216,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param rules          tipo de dimensão → regra de invasores
 	 * @param configCooldown a espera do config do Apotheosis, em ticks
 	 */
-	public record Data(List<Elite> elites, List<Invader> invaders, List<Rarity> rarities, Map<Identifier, SpawnRule> rules,
+	public record Data(List<Elite> elites, List<Invader> invaders, List<Rarity> rarities, Map<ResourceLocation, SpawnRule> rules,
 			int configCooldown) {
 		/** Nada lido (sem o Apotheosis). */
 		static final Data EMPTY = new Data(List.of(), List.of(), List.of(), Map.of(), DEFAULT_COOLDOWN_TICKS);
@@ -226,7 +236,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param modifiers os bônus a pôr na cópia do monstro
 	 * @param bonusLoot loot tables extras (só invasores)
 	 */
-	public record Variant(String label, Identifier entity, double weight, List<Modifier> modifiers, List<Identifier> bonusLoot) {
+	public record Variant(String label, ResourceLocation entity, double weight, List<Modifier> modifiers, List<ResourceLocation> bonusLoot) {
 	}
 
 	/** Cria o leitor. Chamado a cada recarga. */
@@ -238,8 +248,8 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 *
 	 * @param event o evento
 	 */
-	public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
-		event.addListener(ID, new ApothMobs());
+	public static void onAddReloadListeners(AddReloadListenerEvent event) {
+		event.addListener(new ApothMobs());
 	}
 
 	// ------------------------------------------------------------------------------------------
@@ -258,9 +268,9 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	protected Data prepare(ResourceManager manager, ProfilerFiller profiler) {
 		// "Conditional ops": entende o campo "neoforge:conditions" (ex.: "só se o mod X estiver
 		// carregado"); arquivos com condição falsa são pulados, como o NeoForge faz com os do Apotheosis.
-		DynamicOps<JsonElement> ops = this.makeConditionalOps(JsonOps.INSTANCE);
+		DynamicOps<JsonElement> ops = this.makeConditionalOps();
 		List<Elite> elites = new ArrayList<>();
-		for (Map.Entry<Identifier, JsonElement> file : scan(manager, ELITES_FOLDER, ops).entrySet()) {
+		for (Map.Entry<ResourceLocation, JsonElement> file : scan(manager, ELITES_FOLDER, ops).entrySet()) {
 			try {
 				elites.add(parseElite(file.getKey(), file.getValue().getAsJsonObject()));
 			} catch (RuntimeException e) {
@@ -268,7 +278,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 			}
 		}
 		List<Invader> invaders = new ArrayList<>();
-		for (Map.Entry<Identifier, JsonElement> file : scan(manager, INVADERS_FOLDER, ops).entrySet()) {
+		for (Map.Entry<ResourceLocation, JsonElement> file : scan(manager, INVADERS_FOLDER, ops).entrySet()) {
 			try {
 				invaders.add(parseInvader(file.getKey(), file.getValue().getAsJsonObject()));
 			} catch (RuntimeException e) {
@@ -276,9 +286,15 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 			}
 		}
 		List<Rarity> rarities = new ArrayList<>();
-		for (Map.Entry<Identifier, JsonElement> file : scan(manager, RARITIES_FOLDER, ops).entrySet()) {
+		for (Map.Entry<ResourceLocation, JsonElement> file : scan(manager, RARITIES_FOLDER, ops).entrySet()) {
 			try {
 				JsonObject json = file.getValue().getAsJsonObject();
+				// "rarities" é um nome de pasta genérico: outro mod pode ter uma pasta igual com outro
+				// formato. Os arquivos do Apotheosis dizem o tipo ("apotheosis:rarity"); um tipo diferente
+				// é de outro mod e fica de fora. Sem o campo, o arquivo é lido (datapacks antigos).
+				if (json.has("type") && !RARITY_TYPE.equals(json.get("type").getAsString())) {
+					continue;
+				}
 				rarities.add(new Rarity(file.getKey(), json.has("sort_index") ? json.get("sort_index").getAsInt() : 0,
 						tierWeights(json.getAsJsonObject("weights"))));
 			} catch (RuntimeException e) {
@@ -314,10 +330,10 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param ops     o leitor de JSON com condições
 	 * @return arquivo (namespace:caminho sem a pasta) → JSON
 	 */
-	private static Map<Identifier, JsonElement> scan(ResourceManager manager, String folder, DynamicOps<JsonElement> ops) {
-		Map<Identifier, JsonElement> result = new HashMap<>();
+	private static Map<ResourceLocation, JsonElement> scan(ResourceManager manager, String folder, DynamicOps<JsonElement> ops) {
+		Map<ResourceLocation, JsonElement> result = new HashMap<>();
 		// O mesmo método que o jogo usa para as pastas de datapack (pula arquivos com condição falsa).
-		SimpleJsonResourceReloadListener.scanDirectory(manager, FileToIdConverter.json(folder), ops, ExtraCodecs.JSON, result);
+		dev.imstillhere.data.CodecJsonReloadListener.scanDirectory(manager, FileToIdConverter.json(folder), ops, ExtraCodecs.JSON, result);
 		return result;
 	}
 
@@ -328,7 +344,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param json o conteúdo
 	 * @return o elite
 	 */
-	private static Elite parseElite(Identifier id, JsonObject json) {
+	private static Elite parseElite(ResourceLocation id, JsonObject json) {
 		// "entities" pode ser uma lista ou um texto só; cada texto é um tipo ou uma tag ("#...").
 		Set<String> entities = new HashSet<>();
 		JsonElement list = json.get("entities");
@@ -353,17 +369,17 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param json o conteúdo
 	 * @return o invasor
 	 */
-	private static Invader parseInvader(Identifier id, JsonObject json) {
+	private static Invader parseInvader(ResourceLocation id, JsonObject json) {
 		JsonObject basic = json.getAsJsonObject("basic_data");
-		Map<Identifier, List<Modifier>> stats = new HashMap<>();
+		Map<ResourceLocation, List<Modifier>> stats = new HashMap<>();
 		for (Map.Entry<String, JsonElement> rarity : json.getAsJsonObject("stats").entrySet()) {
-			stats.put(Identifier.parse(rarity.getKey()), modifiers(rarity.getValue().getAsJsonObject()));
+			stats.put(ResourceLocation.parse(rarity.getKey()), modifiers(rarity.getValue().getAsJsonObject()));
 		}
-		List<Identifier> bonusLoot = new ArrayList<>();
+		List<ResourceLocation> bonusLoot = new ArrayList<>();
 		if (basic != null && basic.has("bonus_loot")) {
-			basic.getAsJsonArray("bonus_loot").forEach(e -> bonusLoot.add(Identifier.parse(e.getAsString())));
+			basic.getAsJsonArray("bonus_loot").forEach(e -> bonusLoot.add(ResourceLocation.parse(e.getAsString())));
 		}
-		return new Invader(id, Identifier.parse(json.get("entity").getAsString()), dimensions(basic),
+		return new Invader(id, ResourceLocation.parse(json.get("entity").getAsString()), dimensions(basic),
 				basic != null ? tierWeights(basic.getAsJsonObject("weights")) : Map.of(), Map.copyOf(stats), List.copyOf(bonusLoot));
 	}
 
@@ -373,12 +389,12 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param basic o bloco "basic_data" (ou {@code null})
 	 * @return as dimensões (vazio = todas)
 	 */
-	private static Set<Identifier> dimensions(@Nullable JsonObject basic) {
-		Set<Identifier> result = new HashSet<>();
+	private static Set<ResourceLocation> dimensions(@Nullable JsonObject basic) {
+		Set<ResourceLocation> result = new HashSet<>();
 		if (basic != null && basic.has("constraints")) {
 			JsonObject constraints = basic.getAsJsonObject("constraints");
 			if (constraints.has("dimensions")) {
-				constraints.getAsJsonArray("dimensions").forEach(e -> result.add(Identifier.parse(e.getAsString())));
+				constraints.getAsJsonArray("dimensions").forEach(e -> result.add(ResourceLocation.parse(e.getAsString())));
 			}
 		}
 		return Set.copyOf(result);
@@ -431,7 +447,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 			JsonObject modifier = element.getAsJsonObject();
 			AttributeModifier.Operation operation = operation(modifier.get("operation").getAsString());
 			if (operation != null) {
-				result.add(new Modifier(Identifier.parse(modifier.get("attribute").getAsString()), average(modifier.get("value")), operation));
+				result.add(new Modifier(ResourceLocation.parse(modifier.get("attribute").getAsString()), average(modifier.get("value")), operation));
 			}
 		}
 		return List.copyOf(result);
@@ -478,8 +494,8 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param ops     o leitor de JSON com condições
 	 * @return tipo de dimensão → regra
 	 */
-	private static Map<Identifier, SpawnRule> readRules(ResourceManager manager, DynamicOps<JsonElement> ops) {
-		Map<Identifier, SpawnRule> rules = new HashMap<>();
+	private static Map<ResourceLocation, SpawnRule> readRules(ResourceManager manager, DynamicOps<JsonElement> ops) {
+		Map<ResourceLocation, SpawnRule> rules = new HashMap<>();
 		for (Resource resource : manager.getResourceStack(SPAWN_RULES)) {
 			try (Reader reader = resource.openAsReader()) {
 				JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
@@ -503,7 +519,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 						chances.put(tier.getKey(), tier.getValue().getAsDouble());
 					}
 					int cooldown = value.has("cooldown") ? value.get("cooldown").getAsInt() : -1;
-					rules.put(Identifier.parse(entry.getKey()), new SpawnRule(Map.copyOf(chances), cooldown));
+					rules.put(ResourceLocation.parse(entry.getKey()), new SpawnRule(Map.copyOf(chances), cooldown));
 				}
 			} catch (IOException | RuntimeException e) {
 				ImStillHere.LOGGER.warn("Could not read the Apotheosis invader spawn rules from {}: {}", resource.sourcePackId(), e.toString());
@@ -558,7 +574,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @return o nível ("haven", "frontier"...); {@link #DEFAULT_TIER} sem o Apotheosis ou sem escolha
 	 */
 	public static String tier(ServerPlayer player) {
-		AttachmentType<?> type = NeoForgeRegistries.ATTACHMENT_TYPES.getValue(WORLD_TIER);
+		AttachmentType<?> type = NeoForgeRegistries.ATTACHMENT_TYPES.get(WORLD_TIER);
 		if (type == null) {
 			return DEFAULT_TIER;
 		}
@@ -577,14 +593,14 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param entity o tipo de monstro
 	 * @return {@code true} se vale
 	 */
-	private static boolean matches(Elite elite, Identifier entity) {
+	private static boolean matches(Elite elite, ResourceLocation entity) {
 		for (String value : elite.entities()) {
 			if (value.startsWith("#")) {
-				TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(value.substring(1)));
+				TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(value.substring(1)));
 				if (BuiltInRegistries.ENTITY_TYPE.getOptional(entity).map(type -> type.builtInRegistryHolder().is(tag)).orElse(false)) {
 					return true;
 				}
-			} else if (Identifier.parse(value).equals(entity)) {
+			} else if (ResourceLocation.parse(value).equals(entity)) {
 				return true;
 			}
 		}
@@ -601,9 +617,9 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param tier   o nível de mundo
 	 * @return as opções (vazio = nenhum); o peso já vem multiplicado pela chance (veja {@link #eliteChance})
 	 */
-	public static List<Variant> elitesFor(Identifier entity, ServerLevel level, String tier) {
+	public static List<Variant> elitesFor(ResourceLocation entity, ServerLevel level, String tier) {
 		List<Variant> result = new ArrayList<>();
-		Identifier dimension = level.dimension().identifier();
+		ResourceLocation dimension = level.dimension().location();
 		for (Elite elite : data.elites()) {
 			int weight = weight(elite.weights(), tier);
 			if (weight > 0 && matches(elite, entity) && (elite.dimensions().isEmpty() || elite.dimensions().contains(dimension))) {
@@ -622,10 +638,10 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param tier   o nível de mundo
 	 * @return a chance (0 a 1)
 	 */
-	public static double eliteChance(Identifier entity, ServerLevel level, String tier) {
+	public static double eliteChance(ResourceLocation entity, ServerLevel level, String tier) {
 		double weights = 0.0;
 		double weighted = 0.0;
-		Identifier dimension = level.dimension().identifier();
+		ResourceLocation dimension = level.dimension().location();
 		for (Elite elite : data.elites()) {
 			int weight = weight(elite.weights(), tier);
 			if (weight > 0 && matches(elite, entity) && (elite.dimensions().isEmpty() || elite.dimensions().contains(dimension))) {
@@ -643,7 +659,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @return a regra, ou {@code null} se a dimensão não tem invasores
 	 */
 	private static @Nullable SpawnRule rule(ServerLevel level) {
-		return level.dimensionTypeRegistration().unwrapKey().map(key -> data.rules().get(key.identifier())).orElse(null);
+		return level.dimensionTypeRegistration().unwrapKey().map(key -> data.rules().get(key.location())).orElse(null);
 	}
 
 	/**
@@ -685,7 +701,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 */
 	public static List<Variant> invadersFor(ServerLevel level, String tier) {
 		List<Variant> result = new ArrayList<>();
-		Identifier dimension = level.dimension().identifier();
+		ResourceLocation dimension = level.dimension().location();
 		double rarityTotal = 0.0;
 		for (Rarity rarity : data.rarities()) {
 			rarityTotal += weight(rarity.weights(), tier);
@@ -699,14 +715,14 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 				continue;
 			}
 			// Junta as raridades do nível que caem na mesma raridade do invasor (depois de "prender").
-			Map<Identifier, Double> shares = new HashMap<>();
+			Map<ResourceLocation, Double> shares = new HashMap<>();
 			for (Rarity rarity : data.rarities()) {
 				int rarityWeight = weight(rarity.weights(), tier);
 				if (rarityWeight > 0) {
 					shares.merge(clamp(invader, rarity), rarityWeight / rarityTotal, Double::sum);
 				}
 			}
-			for (Map.Entry<Identifier, Double> share : shares.entrySet()) {
+			for (Map.Entry<ResourceLocation, Double> share : shares.entrySet()) {
 				result.add(new Variant("invader " + invader.entity() + " (" + share.getKey() + ")", invader.entity(),
 						weight * share.getValue(), invader.stats().get(share.getKey()), invader.bonusLoot()));
 			}
@@ -722,7 +738,7 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	 * @param rarity  a raridade sorteada
 	 * @return a raridade que ele tem
 	 */
-	private static Identifier clamp(Invader invader, Rarity rarity) {
+	private static ResourceLocation clamp(Invader invader, Rarity rarity) {
 		if (invader.stats().containsKey(rarity.id())) {
 			return rarity.id();
 		}
@@ -773,13 +789,13 @@ public final class ApothMobs extends SimplePreparableReloadListener<ApothMobs.Da
 	public static void boost(LivingEntity mob, List<Modifier> modifiers) {
 		int index = 0;
 		for (Modifier modifier : modifiers) {
-			Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.get(modifier.attribute()).orElse(null);
+			Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(modifier.attribute()).orElse(null);
 			AttributeInstance instance = attribute == null ? null : mob.getAttribute(attribute);
 			if (instance == null) {
 				continue;
 			}
 			instance.addTransientModifier(new AttributeModifier(
-					Identifier.fromNamespaceAndPath(ImStillHere.MOD_ID, BOOST_ID_PREFIX + index++), modifier.amount(), modifier.operation()));
+					ResourceLocation.fromNamespaceAndPath(ImStillHere.MOD_ID, BOOST_ID_PREFIX + index++), modifier.amount(), modifier.operation()));
 		}
 		mob.setHealth(mob.getMaxHealth());
 	}

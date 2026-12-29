@@ -1,4 +1,4 @@
-# Guia do Código — I'm Still Here (NeoForge 26.1.2)
+# Guia do Código — I'm Still Here (NeoForge 1.21.1)
 
 Atualizado no **fechamento da Fase 4 em NeoForge** (2026-12-06), com as seções da Fase 5 e da Fase 6 (eventos 1 a 4, até 2026-12-10). Fases 1 a 3: livro To Do List, patrulhar, seguir com portais,
 viagem para casa, combate, poções, fuga de pillagers, Mau Presságio, configuração do host, a fome real, a bolsa de
@@ -8,7 +8,9 @@ Fase 4: a **simulação longe** (o JNPC sem jogador real por perto vira "só dad
 esperadas, a morte e a punição, o rendimento da tarefa longe, a viagem para casa com fome, risco e encontro no
 caminho, o Baú de Expedição longe e o arco ou a besta.
 
-O mod está sendo **reconstruído em NeoForge 26.1.2**, fase por fase. A versão anterior (Fabric 1.21.11, Fases 1 a 3)
+O mod roda em **NeoForge na Minecraft 1.21.1** (a versão do All The Mods 10) desde o port de 2026-12-13 (`docs/PLANO_PORT_1.21.1.md`).
+As Fases 1 a 6 foram feitas antes em NeoForge 26.1.2; esse código está na tag `v0.6.0-mc26.1.2`. Onde a API da 1.21.1 é diferente,
+os comentários do código explicam a forma da 1.21.1 (procure "Port para a 1.21.1"). A versão Fabric (1.21.11, Fases 1 a 3)
 e o guia dela continuam na tag `v0.3.0-mc1.21.11`: `git show v0.3.0-mc1.21.11:GUIA_DO_CODIGO.md`.
 
 Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
@@ -21,10 +23,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 
 | Arquivo | Para que serve |
 |---|---|
-| `build.gradle` | Receita de build (veio do MDK oficial do NeoForge 26.1.2). Define as execuções de teste (`runServer`, `runClient`, `runClientAlice`, `runClientBob`, `runClientWatcher`) e liga o teclado ao console do servidor. |
-| `gradle.properties` | **Versões** (Minecraft 26.1.2, NeoForge 26.1.2.130) e dados do mod: id, nome, licença, versão, pacote. |
+| `build.gradle` | Receita de build (veio do MDK oficial do NeoForge para a 1.21.1; Java 21). Define as execuções de teste (`runServer`, `runClient`, `runClientAlice`, `runClientBob`, `runClientWatcher`) e liga o teclado ao console do servidor. |
+| `gradle.properties` | **Versões** (Minecraft 1.21.1, NeoForge 21.1.268, mapeamento Parchment dos nomes de parâmetros) e dados do mod: id, nome, licença, versão, pacote. |
 | `settings.gradle` | Nome do projeto e onde o Gradle busca plugins. |
-| `gradle/gradle-daemon-jvm.properties` | Diz ao Gradle para rodar com **Java 25** (exigido pela 26.1.2). Não é preciso definir `JAVA_HOME`. |
+| `gradle/gradle-daemon-jvm.properties` | Diz ao Gradle para rodar com **Java 25** (ficou da 26.1.2; o mod em si é compilado com Java 21). Não é preciso definir `JAVA_HOME`. |
 | `gradlew` / `gradlew.bat` | Rodam o Gradle sem instalar nada (`./gradlew build`). |
 | `LICENSE` | Licença **Apache 2.0** (desde 2026-12-09; antes era CC0). Permite copiar e criar derivados, desde que levem o `NOTICE`, marquem o que mudaram e não usem o nome do mod como se fossem o oficial. Se trocar, mude junto o `mod_license` do `gradle.properties`. |
 | `NOTICE` | Aviso de autoria do **mod original**. A Apache 2.0 obriga todo derivado a carregar esse texto. O `build.gradle` coloca o `LICENSE` e o `NOTICE` dentro do `.jar` (pasta `META-INF`). |
@@ -40,9 +42,10 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 
 | Pasta | Para que serve |
 |---|---|
-| `run/` | Servidor de teste: mundo, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`). |
-| `run/client/`, `run/alice/`, `run/bob/` | Pastas dos clientes de teste (uma por cliente, para dois clientes abertos não brigarem pelos mesmos arquivos). |
-| `run-fabric-1.21.11/` | A pasta de testes da versão Fabric, guardada. **Não abra esse mundo na 26.1.2**: ele seria convertido sem volta. |
+| `run-1.21.1/` | Servidor de teste da 1.21.1: mundo `world_1211`, `eula.txt`, `server.properties` (`online-mode=false`, `spawn-protection=0`) e `mods/` com a seleção de mods do ATM 10 (lápide, claims, Curios, mochila, Apotheosis). |
+| `run/` | Pasta de testes da 26.1.2, guardada. **Não abra esses mundos na 1.21.1**: um mundo de versão mais nova se estraga numa mais antiga. |
+| `run-1.21.1/client/`, `run-1.21.1/alice/`, `run-1.21.1/bob/` | Pastas dos clientes de teste (uma por cliente, para dois clientes abertos não brigarem pelos mesmos arquivos). |
+| `run-fabric-1.21.11/` | A pasta de testes da versão Fabric, guardada. **Não abra esse mundo na 1.21.1**: ele seria convertido sem volta. |
 
 ### `src/main/templates` e `src/main/resources`
 
@@ -81,8 +84,9 @@ Este guia é o mapa do código. Para as regras de design, veja o `DESIGN.md`.
 | `resources/data/im_still_here/tags/item/jnpc_tool_containers.json` | Itens que contam como **cinto de ferramentas**: o JNPC pega emprestadas as ferramentas guardadas neles (padrão: `toolbelt:belt`, opcional). |
 | `resources/data/im_still_here/jnpc_hunt_targets/default.json` | Apelidos de animais da tarefa "caçar" ("vaca" → `minecraft:cow`, "animais" → `#im_still_here:jnpc_huntable`...). |
 | `resources/data/im_still_here/tags/block/jnpc_hand_breakable.json` | Blocos que o JNPC também quebra com a mão (tronco, terra, folhas, plantas), quando não tem ferramenta melhor. |
-| `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:substrate_overworld`, que inclui o podzol do pinheiro gigante). |
+| `resources/data/im_still_here/tags/block/jnpc_tree_soil.json` | **Solo de árvore**: blocos onde uma base de tronco conta como árvore natural e onde a muda pode ser plantada (padrão `#minecraft:dirt`, que na 1.21.1 inclui o podzol do pinheiro gigante; na 26.1.2 era `#minecraft:substrate_overworld`). |
 | `resources/data/im_still_here/tags/block/jnpc_diggable.json` | Blocos que podem ser "blocos de acesso" (pedras-base, terra, netherrack...): os únicos que o JNPC quebra para alcançar um veio escondido. |
+| `resources/data/im_still_here/tags/block/jnpc_shear_vines.json` | Vinhas que o JNPC corta com tesoura ao derrubar uma árvore (`GatherBehavior.nextVine`). Vazia = nunca. |
 | `resources/data/im_still_here/tags/entity_type/jnpc_huntable.json` | Animais caçáveis (vaca, porco, galinha, ovelha, coelho, coguvaca). |
 | `resources/data/im_still_here/tags/entity_type/jnpc_hunt_unavailable.json` | Mobs que o livro recusa com "não é possível caçar ... no momento" (padrão: Phantom). |
 | `resources/data/im_still_here/tags/entity_type/jnpc_risk_ignored.json` | Monstros que **não** contam no perigo da área (Fase 4): chefes e o Warden (Wither, Dragão, Warden, Guardião Ancião). |
@@ -113,7 +117,7 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | Arquivo | Papel |
 |---|---|
 | `jnpc/JnpcManager.java` | **O gerente.** Cria e remove JNPCs, mantém a lista salva em dia, faz a **viagem para casa** e a **viagem de depósito** (sumir, esperar, reaparecer), as saídas por fome e por bolsa cheia, a morte (`requestDeath`) e grava os relógios na ficha. Ao reaparecer, aplica o tempo passado longe (`FarClock.catchUp`). |
-| `jnpc/FarSimulation.java` | **A fronteira perto/longe** (Fase 4): a cada 1 s tira do mundo o JNPC sem jogador real na distância de simulação (vira "só dados") e o traz de volta quando alguém chega perto, na hora prevista do fim ou no meio da viagem para casa (no chão seguro mais perto do ponto do caminho). No login do jogador com o JNPC longe, aplica o cálculo direto no jogador. |
+| `jnpc/FarSimulation.java` | **A fronteira perto/longe** (Fase 4): a cada 1 s tira do mundo o JNPC sem jogador real na distância de simulação (vira "só dados") e o traz de volta quando alguém chega perto, na hora prevista do fim ou no meio da viagem para casa (no chão seguro mais perto do ponto do caminho). No login do jogador com o JNPC longe, aplica o cálculo direto no jogador. O chão seguro (`isSafeFeet`) nunca fica dentro de um portal; no lugar da expedição, o `sideStep` tenta antes o chão ao lado (2026-12-28). |
 | `jnpc/FarClock.java` | **O relógio longe**: calcula de uma vez, "por eventos", o que o tempo longe fez com a fome (comer, vida, "sem comida", bolsa cheia, viagem) e chama as lutas (`FarCombat`) e o rendimento (`FarWork`). Também prevê quando a sessão longe acaba. |
 | `jnpc/DangerScanner.java` | **O perigo da área**: na saída para longe, olha a área da tarefa uma vez e anota a chance de cada monstro de dia e de noite, com as regras de criação do jogo (bioma, estrutura, luz). |
 | `jnpc/FarCombat.java` | **As lutas esperadas** (na patrulha pacífica, multiplicadas por `risk.pacific_encounter_multiplier`): plano de luta por monstro (golpes, dano tomado, desgaste, XP; espada ou arco, o que tomar menos dano), sorteio repetível das lutas e, no fim, desgaste, flechas, drops e XP aplicados de verdade. Também "terras desconhecidas". |
@@ -129,11 +133,12 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `jnpc/JnpcConnection.java` | A "conexão de mentira" do JNPC: canal embutido de teste, configurado como cliente NeoForge completo; descarta tudo o que o servidor manda. |
 | `jnpc/JnpcFoodData.java` | A barra de fome do JNPC: a do jogo (gasta e regenera), com um piso em `hunger.starving_level` para ele nunca morrer de fome. |
 | `jnpc/ApothMobs.java` | **Elites e invasores do Apotheosis longe** (Fase 5): lê os dados do Apotheosis (elites, invasores, raridades, chances por nível de mundo) como JSON, lê o nível de mundo do dono pelo nome do attachment e põe os bônus na cópia do monstro que o `FarCombat` mede. Sem o Apotheosis, não faz nada. |
+| `jnpc/FtbTeams.java` | Pergunta ao FTB Teams, se instalado, se dois jogadores são do mesmo time (por reflexão, sem depender do mod). |
 | `jnpc/JnpcMessages.java` | Lê as falas do JNPC dos arquivos `jnpc_messages` (reload listener, também no `/reload`) e sorteia uma frase por motivo. Motivo sem frase = o JNPC fica calado. |
 | `jnpc/JnpcPresence.java` | **O JNPC "não está presente"** (Fase 5, etapa 6): nenhum Phantom por causa dele (evento `PlayerSpawnPhantomsEvent`) e a lista sem JNPCs usada pelos mixins do `/list` e do menu de servidores. |
 | `jnpc/RadarExport.java` | **O radar** (ferramenta de debug, fora do jogo e do release): com `radar.enabled`, grava a cada `radar.interval_seconds` um retrato em JSON (`<mundo>/im_still_here/radar/radar.json`, troca atômica) com jogadores, JNPCs (ao vivo, longe ou viajando), bases, tarefas e fila; opções de privacidade (coordenadas deslocadas, nomes anônimos) e histórico em `history.jsonl`. Na Fase 6, cada JNPC leva o campo `event` (Pedido de Socorro em andamento, "acampando (previsto)" ou "nenhum") e a contagem de eventos da sessão contra o teto. A página que desenha é `tools/radar/radar.html`. |
 | `jnpc/ActivityLog.java` | **Log de ações do radar:** as últimas 12 ações de cada JNPC, em português, só na memória (troca de ação pelo `JnpcBrain`, itens e mobs mortos pela `ExpeditionBag`, golpes pelo `CombatEvents`, comida pelo `JnpcHunger`, viagens e ida para longe pelo `JnpcManager`, resumo longe pelo `FarClock`, morte pelo `JnpcDeath`). Repetições seguidas com a mesma chave se juntam numa linha. |
-| `jnpc/ExpeditionPlaces.java` | **Os lugares da expedição:** desbloqueio quando o jogador real pisa num bioma ou estrutura (a "foto": perigo, blocos, animais, baús e blocos suspeitos, inclusive os do Lootr; `lootIn` olha o bloco suspeito antes do baú), a marca nos blocos suspeitos colocados à mão (`onBlockPlaced`), a contagem dos blocos suspeitos refeita quando um jogador pisa de novo no lugar (`refreshBrushables`, no máximo a cada `expedition.photo_refresh_minutes`), busca pelo texto do livro, lugar mais perto da base, sorteio das terras desconhecidas, dificuldade e recompensa, a ficha do trabalho e do perigo da linha "expedição", tempo de trabalho e login do dono no meio. |
+| `jnpc/ExpeditionPlaces.java` | **Os lugares da expedição:** desbloqueio quando o jogador real pisa num bioma ou estrutura (a "foto": perigo, blocos, animais, baús e blocos suspeitos, inclusive os do Lootr; `lootIn` olha o bloco suspeito antes do baú), a marca nos blocos suspeitos colocados à mão (`onBlockPlaced`), a contagem dos blocos suspeitos refeita quando um jogador pisa de novo no lugar (`refreshBrushables`, no máximo a cada `expedition.photo_refresh_minutes`), busca pelo texto do livro, lugar mais perto da base, sorteio das terras desconhecidas, dificuldade e recompensa, a ficha do trabalho e do perigo da linha "expedição", tempo de trabalho e login do dono no meio. `atDestination` mede só na horizontal: o lugar pode ter sido gravado numa caverna (2026-12-28). |
 | `jnpc/JnpcXpOrbs.java` | As orbes de XP ignoram o JNPC e vão para um jogador real próximo (senão ficariam girando em volta dele). `onPickupXp` cancela o XP que chega ao JNPC por ímãs de mods (Simple Magnets), que tocam a orbe direto. |
 | `jnpc/StatusViewer.java` | **Debug Status Viewer** (ferramenta de debug, `/ish debug status`): mostra acima de cada JNPC, só para quem ligou, o nick, a vida, a fome, a ação e a chance de vencer a luta. O texto é um "Text Display" que existe só nos pacotes de rede mandados para aquele cliente: nada entra no mundo nem é gravado. |
 
@@ -158,8 +163,9 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `data/DangerProfile.java` | O perigo da área gravado na ficha: cada monstro com a chance de dia, de noite e o tamanho do grupo (ou "desconhecido"). |
 | `data/WorkProfile.java` | O que a tarefa pode render longe, gravado na ficha: os blocos-alvo e os animais caçáveis da área, com quantidades. |
 | `data/ExpeditionPlace.java` | Um lugar desbloqueado (bioma ou estrutura): onde, quando, perigo, blocos, animais, baús, a hora em que os baús rendem de novo e os blocos suspeitos ainda não escavados (`brushables`, com a hora da última contagem; 0 = nunca contados). |
-| `data/ExpeditionState.java` | O andamento da expedição em curso (linha, lugar, destino, fase GOING/DONE/RETURNING, tempo trabalhado, se é às terras desconhecidas). Attachment `expedition_state` no `.dat`. |
+| `data/ExpeditionState.java` | O andamento da expedição em curso (linha, lugar, destino, fase GOING/DONE/RETURNING, tempo trabalhado, se é às terras desconhecidas). Attachment `expedition_state` no `.dat`. Também conta os blocos e animais que já renderam (`withHarvested`), que o `ExpeditionPlaces.workProfile` desconta na conta seguinte (2026-12-29). |
 | `data/ExpeditionCatalog.java` | **Catálogo do mundo** (SavedData `expedition_catalog.dat`): todos os lugares desbloqueados por qualquer jogador; é dele que as terras desconhecidas sorteiam o destino. `updateBrushables` grava a contagem nova dos blocos suspeitos. |
+| `data/CompanionBonds.java` | **O laço dos companheiros** (SavedData `companions.dat`): segundos que cada par de jogadores passou perto um do outro, com validade em dias. |
 | `data/PendingReplant.java` | Uma árvore 2x2 reservada: onde plantar as 4 mudas e de qual espécie (gravada na ficha até a bolsa ter as mudas; esquecida no login do jogador). |
 | `data/JnpcSavedData.java` | A lista de fichas, salva em `world/data/im_still_here/jnpcs.dat`. Também a **fila de JNPCs** (Fase 5, etapa 5): fichas de quem deslogou com o limite cheio, em ordem de chegada. |
 | `data/ModAttachments.java` | Os dados que o mod pendura no jogador (gravados no `.dat` dele): "livro já entregue", a bolsa de expedição, os avisos do JNPC ao jogador e a marca da última sessão longe já aplicada (`FAR_CLOCK_APPLIED`, contra cobrança dupla) a árvore em corte (`TREE_CUT`, ver `TreeCut`) e o começo da sessão de trabalho (`WORK_SESSION_START`, ver `WorkPace`). Na Fase 6, os dados do Diário de Expedição (`JOURNAL_SESSION`, `JOURNAL_HISTORY`, `JOURNAL_EXPEDITION` e o livro pendente `JOURNAL_PENDING`) e a memória dos mapas do tesouro (`TREASURE_MAPS`). |
@@ -192,13 +198,15 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `ai/HuntBehavior.java` | A tarefa "caçar [alvo] [raio]" (etapa 7c): caça com as regras e o intervalo da patrulha, em qualquer modo; esperando o intervalo, passeia em volta da base (custo de fome `hunger.hunt_wait_cost`); bolsa cheia → guarda e continua; nenhum animal do alvo sobrando → guarda e segue para a próxima linha. |
 | `ai/DepositBehavior.java` | O JNPC anda até o Baú de Expedição, guarda a bolsa e volta ao que fazia. Baú cheio, quebrado ou recusado → guarda em **baús temporários** ao lado (`OverflowChests.placeTemporary`); sem solução → próxima linha (ou modo bolsa cheia na patrulha). Baú na mesma dimensão a mais de `gather.chest_max_distance`: **viagem de depósito** (Fase 4): anda um pouco na direção dele, guarda com o clique normal e some pelo tempo de ida e volta. |
 | `ai/TreeReplantBehavior.java` | Depois de cortar uma árvore na patrulha: quebra as folhas soltas que alcança (enxada ou mão; pela torre se estiverem altas) para ganhar mudas e replanta com a muda da espécie de folha mais quebrada no lugar do tronco. Sem muda, não replanta; árvore 2x2 com menos de 4 mudas vira uma reserva (`PendingReplant`). Depois volta à patrulha. |
-| `ai/ReturnHomeBehavior.java` | Volta para casa: a pé se a base está perto; senão some longe dos jogadores e pede a viagem ao gerente. No fim de uma viagem encontrada no caminho (Fase 4), vai a pé até a base enquanto alguém o vê. |
+| `ai/ReturnHomeBehavior.java` | Volta para casa: a pé se a base está perto; senão some longe dos jogadores e pede a viagem ao gerente. No fim de uma viagem encontrada no caminho (Fase 4), vai a pé até a base enquanto alguém o vê. Se fica sozinho no meio da caminhada, a `FarSimulation.travelsTheRestHome` troca o resto por uma viagem (2026-12-28). |
 | `ai/GreetBehavior.java` | **O gesto da Saudação** (evento 10): ~3 s parado olhando para o jogador, de 2 a 6 agachos sorteados, 2 acenos, o escudo (qualquer item com `BLOCKS_ATTACKS`, em qualquer mão) levantando e abaixando em momentos sorteados e a fala no fim; no modo "encarar", só olha por 5 s. **Não é um JnpcBehavior:** roda por cima do comportamento atual, como o combate (`JnpcBrain.tick`), para o JNPC voltar à mesma tarefa de onde parou. Uma luta interrompe (`cancel`: levanta e abaixa o escudo, sem fala) |
-| `ai/CelebrateBehavior.java` | **A comemoração do Retorno triunfal** (evento 9): ~4 s parado olhando para quem viu, 3 saltos agachando no ar, chifre, até 6 foguetes em sequência rápida e a fala; os aldeões da tag `jnpc_celebrating_villagers` a até 16 blocos saltam, fazem o som e as partículas de comemoração e podem soltar um foguete cosmético (como na raid vencida). No fim devolve o comportamento escolhido na chegada (`JnpcBrain.endCelebration`) |
+| `ai/CelebrateBehavior.java` | **A comemoração do Retorno triunfal** (evento 9): ~4 s parado olhando para quem viu, 3 saltos agachando no ar, chifre, até 6 foguetes em sequência (gestos do `CelebrationMoves`) e a fala; os aldeões da tag `jnpc_celebrating_villagers` a até 16 blocos saltam, fazem o som e as partículas de comemoração e podem soltar um foguete cosmético (como na raid vencida). No fim devolve o comportamento escolhido na chegada (`JnpcBrain.endCelebration`) |
+| `ai/CelebrationMoves.java` | **Os gestos das comemorações** (eventos 1 e 9): saltos agachando, chifre e foguetes com o intervalo de `events.rocket_interval_seconds`. Usado pelo `CelebrateBehavior` e pelo `SosCelebration` |
+| `ai/SosCelebration.java` | **A comemoração do Pedido de Socorro vencido** (evento 1): 4 s de festa, o agradecimento e 3 s parado. Roda por cima da tarefa, como o `GreetBehavior`; enquanto dura, o `JnpcManager` segura a viagem. Uma luta no meio a pausa por até 10 s |
 | `ai/ExpeditionBehavior.java` | A linha "expedição": escolhe o lugar (o mais perto da base, ou o sorteado das terras desconhecidas), pede a viagem ao gerente, volta para casa quando o trabalho acaba e encerra a expedição na chegada (com o depósito da bolsa). |
 | `ai/FarCatchUp.java` | A colheita e as árvores que a patrulha teria feito longe, aplicadas **de verdade** quando o JNPC volta ao mundo, em ritmo acelerado e sem o JNPC andar: plantas a `far.blocks_per_tick` por tick, árvores de `far.trees_per_tick` em `far.trees_per_tick` (cada bloco vai para a bolsa como se o jogador o quebrasse), e árvores com mais de `far.big_tree_blocks` blocos somem aos poucos (`far.big_tree_blocks_per_tick`), contra lag. |
 | `ai/HomePoint.java` | A base: ponto de respawn (cama, âncora) ou spawn do mundo. |
-| `ai/JnpcNavigator.java` | As "pernas": caminho calculado por um zumbi fantasma (nunca colocado no mundo) e as "teclas" de andar, pular e correr. Modo "correr + pular" (`enableSprintJump`) para fugas mais rápidas. |
+| `ai/JnpcNavigator.java` | As "pernas": caminho calculado por um zumbi fantasma (nunca colocado no mundo) e as "teclas" de andar, pular e correr. Modo "correr + pular" (`enableSprintJump`) para fugas mais rápidas. `findPath` só calcula e `follow` anda (o `moveTo` faz os dois). O pulo só sai com chão seguro à frente (`canHopTowards`). |
 | `ai/BlockBreaker.java` | **As "mãos"** (etapa 3): quebra um bloco pelo mesmo caminho do servidor para um jogador real (claims, proteção do spawn, loot table, desgaste), escolhendo a melhor ferramenta; folhas não pedidas só com enxada ou mão. |
 | `ai/ToolContainers.java` | **Ferramentas do cinto** (ToolBelt e outros da tag `jnpc_tool_containers`): o `BlockBreaker` pergunta se há no cinto (inventário ou Curios) uma ferramenta mais rápida; ela sai do cinto para um espaço vazio, é usada e volta ao mesmo lugar (`returnBorrowed`, chamado pelo `JnpcBrain` e pelo `FarWork`). Lê e grava o componente `minecraft:container` direto, porque a capability do ToolBelt não grava no item. |
 | `ai/BlockReach.java` | Contas de "alcançar um bloco" usadas por minerar/coletar, pela colheita e pela torre: face aberta, pontos de mira, linha de visão (`canSee`), onde ficar de pé para quebrar. |
@@ -217,9 +225,14 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `ai/CombatEquipment.java` | Escolhe a melhor arma pelos atributos do item, arco/besta com munição e escudo na mão secundária. |
 | `ai/CombatEvents.java` | Eventos de dano: o golpe que mataria é anulado e vira a **morte do JNPC** (Fase 4, `JnpcDeath`); quem bate vira alvo; e a rede de segurança contra raids. |
 | `ai/PotionSupport.java` | Poções de arremesso no alvo seguido (cura, fogo, ar, buffs), com mira por simulação do voo. |
-| `ai/RaiderAvoidance.java` | Fuga de pillagers e dos mobs da `jnpc_flee_from` (áreas evitadas, encurralado; enquanto o mob persegue o JNPC, a fuga vai até `raids.chased_flee_distance`; do ciclope, correndo e pulando) e Mau Presságio (não entra em vila). |
+| `ai/RaiderAvoidance.java` | Fuga de pillagers e dos mobs da `jnpc_flee_from` (áreas evitadas, encurralado; enquanto o mob persegue o JNPC, a fuga vai até `raids.chased_flee_distance`; correndo e pulando do ciclope ou com 60% da vida ou menos: `sprintJumpFrom`) e Mau Presságio (não entra em vila). |
+| `ai/EscapeRoutes.java` | As saídas da fuga (2026-12-29): compara o caminho preferido e mais 8 direções, e devolve o que termina mais longe do perigo sem passar por cima dele. Sem nenhum, o `RaiderAvoidance` considera o JNPC sem saída. |
+| `ai/EdgeJump.java` | O pulo de uma beira alta (2026-12-29): decide se compensa (chance de vencer, dano da queda, chão seguro) e conduz o JNPC até o chão. |
+| `ai/PortalStepOut.java` | Tira o JNPC de dentro de um portal quando ele para ali por 1 s (2026-12-29); quem segue um jogador pelo portal fica de fora. |
 | `ai/PlayerThreat.java` | Jogador atacando o JNPC (2026-12-08): a cada golpe, a chance de vencer (`FarCombat.winChanceAgainstPlayer`, arma e armadura reais dos dois); com `combat.player_min_win_chance` ou mais, luta (`JnpcCombat.defendAgainstPlayer`); abaixo, foge (`RaiderAvoidance.fleeFromPlayer`) por `combat.player_flee_seconds`. |
-| `ai/GazeGuard.java` | Para onde o JNPC **não** olha (2026-12-08): desvia o olhar do rosto da górgona (tag `jnpc_avoid_gaze`) e, com chance de vencer abaixo de `combat.enderman_min_win_chance`, olha para os pés do homem do Fim em vez de encará-lo. Roda no fim de cada tick do JNPC (`JnpcPlayer.tick`), depois da IA. |
+| `ai/AggressiveMode.java` | **Modo agressivo** do seguir e da patrulha (2026-12-29): escolhe quem atacar por iniciativa, confere a chance de vencer, poupa fazenda, times e amigos e avisa jogadores desconhecidos. O `JnpcCombat` pede o alvo a ele e luta; o `RaiderAvoidance` pergunta se é para enfrentar pillagers. |
+| `ai/FollowTolerance.java` | **Golpes de jogadores durante o "seguir"** (2026-12-29): perdoa quem ele segue, tolera companheiros, avisa estranhos; vida crítica: afasta-se sem revidar. O `PlayerThreat` pergunta a ele antes da regra comum; o passo atrás fica no `FollowBehavior.stepBackFrom`. |
+| `ai/GazeGuard.java` | Para onde o JNPC **não** olha (2026-12-08): desvia o olhar do rosto da górgona (tag `jnpc_avoid_gaze`) e, com chance de vencer abaixo de `combat.enderman_min_win_chance`, olha para os pés do homem do Fim em vez de encará-lo. Roda no fim de cada tick do JNPC (`JnpcPlayer.tick`), depois da IA. `isStaringAt` diz se ele encara mesmo o mob (ângulo e linha de visão); o `CombatEvents.onEnderManAnger` também usa (2026-12-28). |
 
 **`bag/`: a bolsa de expedição e os baús**
 
@@ -248,7 +261,7 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `event/ExcavationEvent.java` | **A Escavação** (evento 7): `tryExcavate`, chamado pelo `FarClock.catchUp` logo depois do Achado: regras comuns, chance pelas horas de trabalho com a semente da sessão longe, pincel, estruturas com blocos suspeitos no raio (`ExplorationFind.knownStructures`, a da própria expedição inclusive), de 1 a 3 blocos cortados pelo que o pincel aguenta, um sorteio de arqueologia por bloco (`rollBlock`, com os mesmos dados do jogo), cada item para a bolsa (`FarWork.putInBag`), desgaste só pelos itens entregues, registro e linha do radar (`announce`). Também o modo forçado do `/ish debug event 7`. |
 | `event/ExcavationBrush.java` | **O pincel da Escavação**: acha o de mais durabilidade livre no inventário principal ou na mão secundária (`find`, tag `jnpc_brushes`), diz quantos blocos ele aguenta sem passar do piso `gather.min_tool_durability` (`maxBlocks`) e gasta o pincel real (`wear`, 1 ponto por bloco mais o extra de 15% pelo `ExtraWear`), sem nunca quebrá-lo. |
 | `event/GolemHelpEvent.java` | **A Ajuda do golem** (evento 8): `rememberGate` (chamado pelo `FarClock.predictEnd`, antes da conta: permissão e vila, com `isVillage` nas tarefas na base); o `Planner` usado dentro do `FarClock.simulate` (10% por luta no ponto de trabalho, fora da viagem e de dragões; na primeira, dano × 0,5; morte na luta desfaz); `onApplied` (cooldown, registro `golem_help`, linha do radar); `force` do `/ish debug event 8`. |
-| `event/Greeting.java` | **A Saudação** (evento 10): `tick`, chamado pelo `JnpcManager.onServerTick` a cada tick, acompanha os agachos dos jogadores (3 em 2 s = cumprimento, `onPlayerGreets`) e, 1 vez por segundo, confere quem ENTROU no raio de cada JNPC (`scan`). Decide a saudação por iniciativa (`tryGreet`: visão, exceções, limite da sessão fora do teto, cooldown do par na ficha de eventos com a chave `greeting@<uuid>`, cooldown de qualquer JNPC no `EventSavedData`, chance), a encarada do jogador agachado (`tryStare`) e a resposta. Guarda **a bandeira** de cada jogador na `Memory` do cérebro (nasce vazia a cada aparição do JNPC), quem atacou o JNPC (`markHostile`, pelo `PlayerThreat`) e o registro do Diário (um por jogador, com `greets` e `replies`, por `JnpcEventState.withRecordMerged`). Modo forçado e último resultado na memória (comando de teste) |
+| `event/Greeting.java` | **A Saudação** (evento 10): `tick`, chamado pelo `JnpcManager.onServerTick` a cada tick, acompanha os agachos dos jogadores (3 em 2 s = cumprimento, `onPlayerGreets`) e, 1 vez por segundo, confere quem ENTROU no raio de cada JNPC (`scan`). Decide a saudação por iniciativa (`tryGreet`: visão, exceções, limite da sessão fora do teto, cooldown do par na ficha de eventos com a chave `greeting@<uuid>`, cooldown de qualquer JNPC no `EventSavedData`, chance), a encarada do jogador agachado (`tryStare`) e a resposta. Guarda **a bandeira** de cada jogador na `Memory` do cérebro (nasce vazia a cada aparição do JNPC), quem atacou o JNPC (`markHostile`, pelo `PlayerThreat`) e o registro do Diário (um por jogador, com `greets` e `replies`, por `JnpcEventState.withRecordMerged`). Modo forçado e último resultado na memória (comando de teste) `answerPending` responde aos cumprimentos guardados enquanto o JNPC estava fora do chão; quem atacou o JNPC na sessão não recebe resposta (2026-12-29). |
 | `event/TriumphantReturn.java` | **O Retorno triunfal** (evento 9): `onArrivedHome`, chamado pelo `JnpcBrain.resumeAt` numa chegada ao vivo à base. Confere a testemunha a até 64 blocos, a boa exploração (`expeditionHaul`, pelo log da expedição: 32 itens, outro evento ou terras desconhecidas; ou `stacksHaul`, 4 pilhas de um mesmo item na bolsa), as regras fora do teto, o 1 por sessão, o cooldown e a chance. Depois começa a comemoração e grava o registro (`onCelebrated`) e a linha do radar. A marca do modo forçado e o último resultado ficam na memória (`force`, comando de teste) |
 | `event/EventSignals.java` | **Sinais comuns** de chifre e foguete (eventos 1 e 9): tocar o chifre do inventário (não se gasta), soltar um foguete de verdade (até 64 blocos, com som distante além disso), achar e tirar um foguete do inventário |
 | `event/MishapEvents.java` | **Os Contratempos** (evento 5): **se perder** (`rollLost`, chamado na partida da viagem por `JnpcManager.startTrip`: chance, × 3 nas terras desconhecidas, tempo a mais) e **tempestade** (`rememberStormPlace` na previsão; `tick` observa a trovoada real a cada tick do servidor e grava a janela; `stormPlan` dá ao `FarClock.simulate` a janela; `onStormApplied` registra na volta). Também o campo do radar (`radarState`) e os comandos de teste (`forceLost`, `forceStorm`). |
@@ -275,7 +288,7 @@ Comece a leitura por `ImStillHere.java` (liga tudo), depois `jnpc/JnpcManager.ja
 | `mixin/ClientboundPlayerInfoUpdatePacketMixin.java` | Esconde os JNPCs do TAB, mantendo a skin. |
 | `mixin/BookEditMixin.java` | Avisa o `ToDoListBook` quando um livro é editado ou assinado (não há evento do NeoForge para isso). |
 | `mixin/PlayerTouchMixin.java` | O JNPC não pega itens, XP, flechas nem tridentes do chão. |
-| `mixin/ItemStackWearMixin.java` | Soma o desgaste a mais (`ExtraWear`) a todo item usado pelo JNPC ao vivo: ferramentas, armas e armadura, inclusive de outros mods. Mixin porque o NeoForge 26.1.2 não tem evento de desgaste de item. |
+| `mixin/ItemStackWearMixin.java` | Soma o desgaste a mais (`ExtraWear`) a todo item usado pelo JNPC ao vivo: ferramentas, armas e armadura, inclusive de outros mods. Mixin porque o NeoForge (na 26.1.2 e na 1.21.1) não tem evento de desgaste de item. |
 | `mixin/PlayerAdvancementsMixin.java` | O JNPC não ganha conquistas em nome do jogador. |
 
 ---
@@ -318,7 +331,7 @@ Jogador A sai do servidor
 **Por que esperar o tick?** O evento de logout dispara **antes** de o jogo salvar o `.dat` e de tirar o jogador da lista.
 Se o JNPC fosse criado ali, leria um arquivo velho e ficariam dois jogadores com o mesmo UUID.
 
-Os passos 1 a 7 copiam o login normal da 26.1.2 (classe `PrepareSpawnTask` do jogo), trocando só a conexão.
+Os passos 1 a 7 copiam o login normal do jogo, trocando só a conexão. Na 1.21.1 esse login fica dentro de `PlayerList.placeNewPlayer`, que lê o `.dat` de novo; o JnpcManager entrega a ele os dados já lidos (na 26.1.2 o login ficava na classe `PrepareSpawnTask`).
 
 ### A conexão falsa no NeoForge
 
@@ -586,7 +599,7 @@ dono entra no meio → ExpeditionPlaces.onOwnerLogin → aparece na base
 - **Quem o JNPC ataca:** quem o machucou (`CombatEvents.onLivingDamagePost` → `JnpcBrain.onHurtBy`), quem machucou o alvo seguido ou foi atacado por ele (anotações do próprio jogo: `getLastHurtByMob`, `getLastHurtMob`) e os invasores da patrulha ativa.
 - **Como:** melhor arma pela "nota" dano × velocidade; golpe só com a barra cheia (`Player.attack`, o mesmo do clique de um jogador); escudo levantado enquanto a barra enche; creeper só de longe (arco/besta) ou fugindo; vida abaixo de 30% → retirada.
 - **Arco e besta (Fase 4):** alvo a mais de 5 blocos (até 20), com munição, linha de visão e ninguém que não seja inimigo no caminho → para e atira. Longe, a conta (`FarCombat`) compara espada e arco e usa o que toma menos dano, enquanto houver flechas.
-- **Pillagers:** `RaiderAvoidance` os vê a até 24 blocos e foge (para o alvo seguido ou a base); a área fica evitada por 5 min; perto por 2 s seguidos mesmo fugindo = encurralado → luta por 10 s.
+- **Pillagers:** `RaiderAvoidance` os vê a até 24 blocos e foge (para o alvo seguido ou a base); a área fica evitada por 5 min; perto por 2 s seguidos → tenta outras direções (`EscapeRoutes`) por mais 4 s; sem saída, ou ainda com o perigo perto, pula da beira se compensar (`EdgeJump`) ou fica encurralado → luta por 10 s.
 - **Mau Presságio:** continua no JNPC; o JNPC não entra em vila (`ServerLevel.isVillage`); se a base fica numa vila, espera fora (a viagem também para fora da vila). Rede de segurança: `CombatEvents.onEffectApplicable` recusa o Presságio de Raid.
 
 ### Pedido de Socorro (Fase 6, evento 1)
@@ -604,11 +617,14 @@ SosEvents.tick (1 vez por segundo, pelo JnpcManager)
         → startAmbush: monstros do perigo do lugar (tag jnpc_ambush_mobs), fase ACTIVE
   ↓ a luta (JnpcCombat.tickAmbush: o JNPC luta até o fim; JnpcManager segura a viagem)
 fins:
-  ├─ todos os monstros mortos → succeed: bônus (teto × (1 − vida perdida ÷ vida máxima)),
-  │     recompensa e cooldown de 360 min de cada ajudante, agradecimento
+  ├─ todos os monstros mortos → succeed: bônus (teto × (1 − dano somado ÷ vida máxima)),
+  │     recompensa e cooldown de 360 min de cada ajudante
+  │     → SosCelebration (ajudante a até 64 blocos): festa, agradecimento, espera; senão só agradece
   ├─ ninguém perto (goFar) → onJnpcLeaving: abandono, monstros pela conta, "salvo por dados"
   ├─ JNPC morre → onJnpcDeath (JnpcManager.processDeaths): sem recompensa
   └─ jogador do JNPC entra → metade ou mais morta = sucesso; menos = cancelado
+        ARMADILHA: o JNPC sai do mundo até ~1 s antes do PlayerLoggedInEvent; tickActive espera
+        enquanto JnpcManager.isLoggingIn, senão cancelaria antes de a regra ser olhada
 depois (B): ao sair do mundo, o JNPC volta a ser dados no lugar de antes (EventSavedData "returning")
 ```
 
@@ -682,6 +698,7 @@ saída para longe → FarClock.predictEnd → MishapEvents.rememberStormPlace (s
   bioma seco, Nether, Fim e tag jnpc_storm_sheltered) → StormGate (lugar, chegada) no events.dat
 cada tick do servidor → MishapEvents.tick: trovoada real (WeatherData) e JNPC longe?
   → trovoada nova (rolledUntil) → janela = da chegada (ou agora) até o fim da trovoada, teto
+     (acampado agora? a janela começa no fim do acampamento; menos de 1 min de sobra não vale)
   → sorteio da chance + canStart → startStorm: janela gravada, markStarted, fim previsto + duração
 FarClock.simulate → MishapEvents.stormPlan: dentro da janela, sem trabalho e sem fome da atividade,
   lutas filtradas por keepsFight (mishap_storm_fight_multiplier), acampamento esperando
@@ -830,6 +847,13 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Mobs que o livro avisa que não podem ser caçados no momento | datapack: tag `entity_type/jnpc_hunt_unavailable.json` |
 | Raio de minerar/coletar/caçar, blocos de acesso, ferramenta mínima, espaços da bolsa | config `gather.default_radius`, `max_radius`, `access_blocks`, `min_tool_durability`, `bag_slots` |
 | Apelidos de minerar/coletar | datapack: `data/<namespace>/jnpc_targets/*.json` |
+| O que acontece se o login do dono não termina | `JnpcManager.processInterruptedLogins` |
+| Modo agressivo (alcance, jogadores, aviso, chance mínima, lutas longe) | config `follow.aggressive_range`, `combat.aggressive_*`, `combat.player_min_win_chance`, `risk.aggressive_encounter_multiplier`; mobs poupados: tag `entity_type/jnpc_aggressive_ignored.json`; falas `aggressive_warning` |
+| Mobs em que flecha não funciona | datapack: tag `entity_type/jnpc_ranged_immune.json` |
+| Quando o golpe em área da espada é desligado | `CombatEvents.onSweepAttack` |
+| Seguir defensivo (o que ele não ataca) | `JnpcCombat.acquireFollowTarget`; a palavra do livro em `TaskParser.parseFollow` |
+| Companheiros do seguir (quantos golpes perdoar, tempo próximo, vida crítica) | config `follow`: `companion_*`, `stranger_warn_seconds`, `step_back_seconds`, `critical_hearts`; as falas do aviso em `jnpc_messages` (`follow_warning`) |
+| Vinhas cortadas com tesoura | datapack: tag `block/jnpc_shear_vines.json`; alcance em `GatherBehavior.VINE_SIDE_RANGE` |
 | O que pode ser bloco de acesso / o que a mão quebra | datapack: tags `block/jnpc_diggable.json` e `block/jnpc_hand_breakable.json` |
 | Raio do baú de sobra | config `gather.overflow_chest_radius` |
 | Golpe que mataria (hoje: morte do JNPC) | `CombatEvents.onLivingDamagePre` e `JnpcDeath` |
@@ -839,7 +863,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Velocidade de trabalho do JNPC comparada a um jogador | config `balance.efficiency` (0.7 = 70%) |
 | Rendimento decrescente (a cada quantas horas, quanto a mais, piso) | config `balance.fatigue_step_hours` (3), `balance.fatigue_per_step` (0.15), `balance.min_performance` (0.4) |
 | Combate do JNPC (autodefesa, desistir, creeper, arco, escudo, invasores, espera depois da barra de ataque cheia, espera entre flechas, rebater bola de fogo, chance mínima contra o homem do Fim, pernas do homem do Fim, tiro em parábola, ghast e blaze de longe) | config `combat.*` (Fase 5, etapa 7; `melee_extra_delay_seconds`, `ranged_shot_cooldown_seconds`, `fireball_deflect_chance`, `enderman_min_win_chance`, `enderman_leg_aim_chance`, `long_shot_max_distance` e `long_sight_distance` em 2026-12-08); datapack `jnpc_ranged_priority`, `jnpc_long_sight_targets`, `jnpc_avoid_gaze` |
-| Fuga (distância, perseguido, correr + pular, espera depois da fuga, beira alta) | config `raids.flee_distance`, `raids.chased_flee_distance`, `raids.after_flee_wait_seconds`, `raids.after_flee_max_wait_seconds`, `raids.edge_drop_blocks` (2026-12-08); datapack `jnpc_flee_from`, `jnpc_sprint_jump_from` |
+| Fuga (distância, perseguido, correr + pular, espera depois da fuga, beira alta) | config `raids.flee_distance`, `raids.chased_flee_distance`, `raids.after_flee_wait_seconds`, `raids.after_flee_max_wait_seconds`, `raids.edge_drop_blocks` (2026-12-08), `raids.edge_threat_distance`, `raids.edge_jump_min_hearts`, `raids.sprint_jump_health`, `raids.cornered_detour_seconds` (2026-12-29); datapack `jnpc_flee_from`, `jnpc_sprint_jump_from` |
 | Jogador atacando o JNPC (lutar ou fugir) e mobs atacados correndo (cocatriz) | config `combat.player_min_win_chance`, `combat.player_flee_seconds`, `combat.rush_distance` (2026-12-08); datapack `jnpc_rush_targets` |
 | Regras da caça (fugas, recusas, fim da tarefa, altura, intervalo mínimo longe) | config `hunt.*` (Fase 5, etapa 7) |
 | Pausas da patrulha, procura de plantações, raios mínimos do livro | config `patrol.pause_min_seconds`, `pause_max_seconds`, `harvest_scan_seconds`, `harvest_retry_minutes`, `patrol.min_radius`, `gather.min_radius` |
@@ -872,6 +896,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Ferramenta das folhas não pedidas (hoje: enxada sem Toque Suave, senão a mão) | `BlockBreaker.isFoliageTool` |
 | Tempo só patrulhando com a bolsa cheia sem baú (padrão 15 min) | config `patrol.full_bag_patrol_time` |
 | Pedido de Socorro: chances, distâncias, quantidade de monstros, bônus, cooldowns, ritmo dos avisos, XP da recompensa | config, área `events` (`/ish events <chave> [valor]`; lista no `PROXIMOS_PASSOS.md`, evento 1) |
+| Comemoração do socorro, foguetes e chance de dia | config, área `events`: `sos_celebrate_seconds`, `sos_celebrate_wait_seconds`, `sos_celebrate_min_rockets`, `sos_celebrate_max_rockets`, `rocket_interval_seconds` (também no Retorno triunfal), `sos_day_chance_multiplier` |
 | Monstros da emboscada e capacetes de dia | datapack: tags `entity_type/jnpc_ambush_mobs.json` e `item/jnpc_ambush_helmets.json` |
 | Recompensa do ajudante | datapack: loot table `loot_table/events/sos_reward.json` |
 | Acampamento: chance por noite, cooldown, ligar/desligar | config `events.camp_chance` (0.2), `events.camp_cooldown_hours` (6), `events.camp_enabled` |
@@ -888,7 +913,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 | Ajuda do golem: quais estruturas são vila | datapack: tag de estrutura `im_still_here:jnpc_golem_villages` |
 | Ajuda do golem: textos do Diário | datapack: `jnpc_journal`, chaves `event.golem_help.helped`, `.base` e as versões `_full` (lacunas `{place}`, `{mob}`, `{hearts}`) |
 | Retorno triunfal: chance, cooldown, itens da expedição, pilhas da bolsa, foguetes, duração, testemunha, raio dos aldeões, ligar/desligar | config `events.triumphant_return_chance` (0.5), `_cooldown_hours` (2), `_min_items` (32), `_min_stacks` (4), `_max_rockets` (6), `_pause_seconds` (4), `_witness_distance` (64), `_villager_radius` (16), `_enabled` |
-| Saudação: chance, raio, cooldowns, limite, duração, agachos, quem ouve a fala, encarada, cumprimento do jogador, ligar/desligar | config `events.greeting_chance` (0.4), `_distance` (8), `_player_cooldown_minutes` (20), `_any_jnpc_cooldown_minutes` (1), `_max_per_session` (10), `_pause_seconds` (3), `_min_crouches` (2), `_max_crouches` (6), `_hear_distance` (16), `_stare_seconds` (5), `_stare_cooldown_minutes` (1), `_reply_crouches` (3), `_reply_window_seconds` (2), `_enabled` |
+| Saudação: chance, raio, cooldowns, limite, duração, agachos, quem ouve a fala, encarada, cumprimento do jogador, ligar/desligar | config `events.greeting_reply_wait_seconds` (10, espera da resposta atrasada), `events.greeting_chance` (0.4), `_distance` (8), `_player_cooldown_minutes` (20), `_any_jnpc_cooldown_minutes` (1), `_max_per_session` (10), `_pause_seconds` (3), `_min_crouches` (2), `_max_crouches` (6), `_hear_distance` (16), `_stare_seconds` (5), `_stare_cooldown_minutes` (1), `_reply_crouches` (3), `_reply_window_seconds` (2), `_enabled` |
 | Saudação: falas e textos do Diário | datapack: `jnpc_messages`, motivos `greeting`, `greeting_again` e `greeting_reply` (lacuna `{player}`); `jnpc_journal`, chaves `event.greeting.greeting`, `.reply`, `.again` (com `.one`; lacunas `{player}`, `{count}`) e `older.greeting` |
 | Retorno triunfal: quais mobs comemoram junto | datapack: tag de entidade `im_still_here:jnpc_celebrating_villagers` |
 | Retorno triunfal: falas e textos do Diário | datapack: `jnpc_messages`, motivos `triumphant_return_expedition`, `_stacks` e `triumphant_return` (lacunas `{place}`, `{count}`); `jnpc_journal`, chaves `event.triumphant_return.*` (lacunas `{place}`, `{item}`, `{count}`, `{witnesses}`, `{rockets}`, `{villagers}`) |
@@ -934,7 +959,7 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 ## 4. Como testar
 
 1. **Build:** `./gradlew build` (o `.jar` fica em `build/libs/im_still_here-<versão>.jar`).
-2. **Servidor:** `./gradlew runServer`. Na primeira vez, aceite a EULA em `run/eula.txt`; para contas sem login, `online-mode=false` em `run/server.properties`.
+2. **Servidor:** `./gradlew runServer`. Na primeira vez, aceite a EULA em `run-1.21.1/eula.txt`; para contas sem login, `online-mode=false` em `run-1.21.1/server.properties`.
 3. **Clientes:** `./gradlew runClientAlice` e `./gradlew runClientBob` entram sozinhos em `localhost` com esses nomes. `./gradlew runClient` abre um cliente comum, no menu. `./gradlew runClientWatcher` (Fase 5) entra como "Watcher" só para assistir: no console, `gamerule spectators_generate_chunks false` e `gamemode spectator Watcher` (assim ele não carrega chunks nem conta como "perto"). Não feche a janela do Watcher com o servidor ligado: ele viraria um JNPC (remova com `/ish clear Watcher`).
 4. **Skins:** no modo offline não há skin própria; o jogo escolhe uma skin padrão pelo UUID. Como o JNPC tem o mesmo UUID, a skin padrão bate.
 
@@ -943,8 +968,8 @@ Na emboscada do Pedido de Socorro, cada morte de monstro vai para o log com a ca
 O servidor lê comandos de um arquivo, e derrubar o processo do cliente simula o logout:
 
 ```
-tail -f run/console-in.txt | ./gradlew runServer      # num terminal (Git Bash)
-echo "ish list" >> run/console-in.txt           # manda um comando ao servidor
+tail -f run-1.21.1/console-in.txt | ./gradlew runServer      # num terminal (Git Bash)
+echo "ish list" >> run-1.21.1/console-in.txt           # manda um comando ao servidor
 ```
 
 Comandos de teste do mod: `/ish debug walk <jogador> <x y z>` (anda até um bloco) e `/ish debug restart <jogador>` (relê o livro e recomeça da primeira linha, sem relogar o jogador). `/ish debug huntcheck <jogador>` lista os animais perto do JNPC e diz se cada um pode ser caçado ou por que não (não caça nada).
@@ -1000,7 +1025,7 @@ Comandos de teste da Fase 4:
 | **NeoForge** | Carregador de mods (loader) usado pelo modpack All The Mods: lê os mods e os injeta no Minecraft. |
 | **MDK** | "Mod Development Kit": o projeto-modelo oficial do NeoForge, de onde este projeto partiu. |
 | **ModDevGradle** | Plugin do Gradle que baixa o Minecraft, aplica os patches do NeoForge, gera os fontes do jogo e cria as tarefas `run...`. |
-| **Nomes oficiais da Mojang** | Desde a 26.1, o jogo vem com os nomes legíveis das classes (`ServerPlayer`, não `class_3222`). |
+| **Nomes oficiais da Mojang** | O NeoForge usa os nomes legíveis das classes (`ServerPlayer`, não `class_3222`), inclusive na 1.21.1. O Parchment acrescenta nomes legíveis aos parâmetros dos métodos. |
 | **Classe `@Mod`** | A classe de entrada do mod (`ImStillHere`). O NeoForge cria um objeto dela ao carregar o jogo. |
 | **Evento / event bus** | Um evento é um aviso de que algo aconteceu (jogador saiu, tick, servidor ligou). O event bus é o "quadro de avisos": o mod se inscreve com `addListener`. O `NeoForge.EVENT_BUS` traz os eventos do jogo; o bus do mod, os do carregamento (registros). |
 | **Tick** | Uma "batida" do servidor; são 20 por segundo. |
@@ -1018,7 +1043,7 @@ Comandos de teste da Fase 4:
 | **UUID** | Identificador único e permanente de uma conta (o nome pode mudar; o UUID não). |
 | **NBT** | Formato binário dos arquivos salvos do Minecraft (uma árvore de nomes e valores). |
 | **`.dat` do jogador** | `world/playerdata/<uuid>.dat`: todo o estado do jogador, em NBT. |
-| **SavedData** | Dados de um mod salvos junto com o mundo. Na 26.1.2, o servidor tem um armazenamento próprio (`server.getDataStorage()`), em `world/data/<namespace>/<nome>.dat`. |
+| **SavedData** | Dados de um mod salvos junto com o mundo. Na 1.21.1 fica no armazenamento da dimensão principal (`server.overworld().getDataStorage()`), em `world/data/im_still_here_<nome>.dat` (ex.: `im_still_here_jnpcs.dat`); na 26.1.2 o servidor tinha um armazenamento próprio. |
 | **Codec** | "Receita" que converte um objeto Java em NBT (ou JSON) e de volta. |
 | **Brigadier** | Biblioteca de comandos do Minecraft (árvore de `literal` e `argument`). |
 | **OP / nível de permissão** | Operador do servidor. Os comandos do mod exigem o nível padrão de OP. |

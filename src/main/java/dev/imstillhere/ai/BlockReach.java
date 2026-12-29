@@ -173,10 +173,10 @@ public final class BlockReach {
 	 * @return {@code true} se pode quebrar dali
 	 */
 	public static boolean canHit(JnpcPlayer jnpc, BlockPos pos) {
-		if (!jnpc.isWithinBlockInteractionRange(pos, 0.0)) {
+		if (!jnpc.canInteractWithBlock(pos, 0.0)) {
 			return false;
 		}
-		return canSee(jnpc.level(), jnpc.getEyePosition(), pos, CollisionContext.of(jnpc));
+		return canSee(jnpc.serverLevel(), jnpc.getEyePosition(), pos, CollisionContext.of(jnpc));
 	}
 
 	/**

@@ -49,7 +49,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -109,8 +109,8 @@ public final class WorkScanner {
 				return new WorkProfile(i, List.of(), scanAnimals(jnpc, hunt.filter(), hunt.radius()));
 			}
 			if (task instanceof JnpcTask.Patrol patrol) {
-				// Só a patrulha ATIVA caça (a pacífica só se defende).
-				boolean active = patrol.effectiveMode() == ImStillHereConfig.PatrolMode.ACTIVE;
+				// A patrulha ativa e a agressiva caçam (a pacífica só se defende).
+				boolean active = patrol.effectiveMode() != ImStillHereConfig.PatrolMode.PEACEFUL;
 				return new WorkProfile(i, List.of(), active ? scanAnimals(jnpc, HuntTarget.ANY, patrol.radius()) : List.of());
 			}
 		}
@@ -148,8 +148,8 @@ public final class WorkScanner {
 	 */
 	public static List<WorkProfile.BlockCount> scanBlocks(ServerPlayer player, ServerLevel level, BlockPos center, int radius,
 			TagKey<Block> tag, boolean checkTool) {
-		int minY = Math.max(level.getMinY(), center.getY() - radius);
-		int maxY = Math.min(level.getMaxY(), center.getY() + radius);
+		int minY = Math.max(level.getMinBuildHeight(), center.getY() - radius);
+		int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + radius);
 
 		// Passada 1: blocos que passam nas regras. Troncos: a regra da árvore natural é cara (anda pela
 		// árvore), então o resultado de cada árvore fica guardado em naturalLogs/builtLogs.
@@ -192,7 +192,7 @@ public final class WorkScanner {
 		}
 
 		// Passada 2: só os à mostra e os ligados a eles (o "veio começado").
-		Map<Identifier, Integer> counts = new HashMap<>();
+		Map<ResourceLocation, Integer> counts = new HashMap<>();
 		Set<BlockPos> counted = new HashSet<>();
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 		for (BlockPos pos : targets) {
@@ -219,7 +219,7 @@ public final class WorkScanner {
 		List<WorkProfile.BlockCount> result = new ArrayList<>();
 		counts.forEach((id, count) -> result.add(new WorkProfile.BlockCount(id, count)));
 		result.sort((a, b) -> Integer.compare(b.count(), a.count()));
-		ImStillHere.LOGGER.debug("Work scan of {}: {} target(s) passed the rules, {} counted", player.getPlainTextName(), targets.size(), total);
+		ImStillHere.LOGGER.debug("Work scan of {}: {} target(s) passed the rules, {} counted", player.getScoreboardName(), targets.size(), total);
 		return result;
 	}
 
@@ -255,19 +255,19 @@ public final class WorkScanner {
 		// não conta (como ao vivo, onde o JNPC também não o veria).
 		List<Animal> animals = level.getEntitiesOfClass(Animal.class, area, animal ->
 				animal.isAlive()
-						&& animal.is(HuntRules.HUNTABLE)
+						&& animal.getType().is(HuntRules.HUNTABLE)
 						&& target.matches(animal)
 						&& Math.sqrt(animal.distanceToSqr(center.getX() + 0.5, animal.getY(), center.getZ() + 0.5)) <= radius
 						&& HuntRules.protectionReason(animal) == null);
-		Map<Identifier, Integer> free = new HashMap<>();
-		Map<Identifier, Integer> adults = new HashMap<>();
+		Map<ResourceLocation, Integer> free = new HashMap<>();
+		Map<ResourceLocation, Integer> adults = new HashMap<>();
 		int penRadius = ImStillHereConfig.PATROL_PEN_RADIUS.get();
 		int checked = 0;
 		for (Animal animal : animals) {
 			if (checked++ >= MAX_ANIMALS) {
 				break;
 			}
-			Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType());
+			ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType());
 			adults.merge(id, 1, Integer::sum); // protectionReason já tirou os filhotes
 			if (!HuntRules.isPenned(level, animal.blockPosition(), penRadius)) {
 				free.merge(id, 1, Integer::sum);

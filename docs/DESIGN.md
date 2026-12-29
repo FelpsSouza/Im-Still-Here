@@ -19,8 +19,8 @@ O loader, a versão do Minecraft e a forma de implementar o JNPC precisam ser fi
 
 | Item | Decisão atual | Observações |
 | Loader | NeoForge | O modpack alvo, All The Mods, roda em NeoForge. As Fases 1 a 3 foram feitas antes em Fabric (tag v0.3.0-mc1.21.11) e foram refeitas em NeoForge |
-| Versão do Minecraft | 26.1.2 | A versão do All The Mods; fixar também no contexto do Claude Code |
-| Modpack alvo | All The Mods (NeoForge 26.1.2) | Compatibilidade com os mods do pack é objetivo (testada na Fase 5 com os mods do ATM11) |
+| Versão do Minecraft | 1.21.1 | A versão do All The Mods 10 (port de 2026-12-13; a versão anterior, 26.1.2, está congelada na tag `v0.6.0-mc26.1.2`); fixar também no contexto do Claude Code |
+| Modpack alvo | All The Mods 10 (NeoForge 21.1 na 1.21.1) | Compatibilidade com os mods do pack é objetivo (testada na Fase 5 com os mods do ATM11, na 26.1.2, e no port com uma seleção do ATM 10: Corail Tombstone, FTB Chunks, Curios, Sophisticated Backpacks e Apotheosis) |
 | Implementação do JNPC | Jogador falso (como no Carpet) | Decidido pelo autor; compatibilidade nativa com lápides, claims e gamerules |
 | Alternativa | Entidade customizada | Mais controle de IA, mas exige integração manual com outros mods |
 | Instalação | Cliente e servidor obrigatórios | Decidido pelo autor; pensado para modpacks; permite GUIs e materiais personalizados; jogadores sem o mod não entram |
@@ -93,7 +93,7 @@ O livro To Do List, entregue ao jogador no início, define as tarefas que o JNPC
 | Formato (futuro) | Tela com botões | Possível porque o cliente é obrigatório |
 | Validação | Ao fechar o livro; erros avisados no chat | Decidido na Fase 2: linha com erro é avisada e ignorada, as outras valem; raio opcional (padrão 16), acima do máximo da config (padrão 64) é reduzido com aviso |
 | Item (Fase 2) | Livro e Pena comum, com nome próprio e marca escondida (UUID do jogador) | Sem textura própria; tela na Fase 7 |
-| Formato do texto (Fase 2) | Uma tarefa por linha, palavras em português ou inglês; a ordem das linhas é a prioridade | Ex.: "patrulhar 16", "patrulhar 16 ativo", "seguir Bob". Na patrulha, a palavra de modo (pacifico ou ativo; inglês: peaceful, active) é opcional; sem ela vale o modo padrão da config |
+| Formato do texto (Fase 2) | Uma tarefa por linha, palavras em português ou inglês; a ordem das linhas é a prioridade | Ex.: "patrulhar 16", "patrulhar 16 ativo", "seguir Bob". Na patrulha, a palavra de modo (pacifico, ativo ou agressivo; inglês: peaceful, active, aggressive) é opcional; sem ela vale o modo padrão da config |
 | Linha "caçar" depois de patrulha pacífica | Recusada (a ordem das linhas é a prioridade, e a patrulha pacífica não caça) | Decidido no fechamento da Fase 3 |
 
 Tarefas
@@ -101,9 +101,9 @@ Tarefas
 | Tarefa | Parâmetros | Status |
 | Minerar | Alvo por apelido ou tag (ex.: "minerar carvão 16"), raio em volta da base | Implementada (Fase 3) |
 | Coletar madeira | Alvo por apelido ou tag (ex.: "coletar madeira"), raio em volta da base | Implementada (Fase 3) |
-| Patrulhar | Raio ao redor da base ou cama; modo opcional (pacífico ou ativo; padrão: ativo) | Implementada (Fases 2 e 3 em NeoForge), com colheita, replantio, árvores e caça |
+| Patrulhar | Raio ao redor da base ou cama; modo opcional (pacífico, ativo ou agressivo; padrão: ativo) | Implementada (Fases 2 e 3 em NeoForge), com colheita, replantio, árvores e caça |
 | Caçar | Alvo opcional por apelido, tipo de animal ou tag (ex.: "caçar vaca 12"), raio em volta da base | Implementada (Fase 3 em NeoForge) |
-| Seguir como companion | Jogador alvo; sem modo pacífico por enquanto | Implementada (Fase 2 em NeoForge), com defesa do alvo e apoio com poções |
+| Seguir como companion | Jogador alvo e modo opcional (defensivo ou agressivo) | Implementada (Fase 2 em NeoForge; modos em 2026-12-29), com defesa do alvo e apoio com poções |
 | Expedição | "expedição <bioma, estrutura ou desconhecida>": viaja pela conta até um lugar que o jogador já pisou, trabalha longe e volta | Implementada (Fase 5); ver "Expedição" |
 
 Regras de patrulha e seguir (decididas no início da Fase 2)
@@ -153,8 +153,9 @@ Seguir, patrulha e pillagers (decididas após a Fase 3)
 Estas regras ampliam as tarefas "seguir" e "patrulhar". Entram na refação das Fases 2 e 3 em NeoForge; a simulação com o JNPC longe fica para a Fase 4. Todos os números abaixo são valores iniciais e ajustáveis (ver "Configuração pelo usuário"). Mochilas de outros mods ficam de fora por enquanto.
 
 | Caso | Comportamento | Notas |
-| Seguir | "seguir <jogador>" (inglês: follow <player>). O modo pacífico foi removido por enquanto: o JNPC que segue sempre defende e apoia o alvo | Decidido; o modo pacífico do seguir pode ser revisado mais tarde |
-| Patrulhar | "patrulhar [raio] [pacifico ou ativo]" (inglês: patrol [radius] [peaceful ou active]) | Decidido; sem a palavra de modo, vale o modo padrão da config (patrol default_mode, valor inicial: ativo, decidido depois do teste da Fase 2 em NeoForge) |
+| Seguir | "seguir <jogador> [defensivo ou agressivo]" (inglês: follow <player> [defensive ou aggressive]). Sem modo (padrão): defende o alvo e ajuda nos ataques dele. Defensivo ("pacifico" nos livros antigos): só ataca quem machucar o alvo ou o próprio JNPC. Agressivo: também ataca por iniciativa o que estiver a até 12 blocos do alvo | Decidido (modos: 2026-12-29) |
+| Patrulhar | "patrulhar [raio] [pacifico, ativo ou agressivo]" (inglês: patrol [radius] [peaceful, active ou aggressive]) | Decidido; sem a palavra de modo, vale o modo padrão da config (patrol default_mode, valor inicial: ativo, decidido depois do teste da Fase 2 em NeoForge) |
+| Modo agressivo | No seguir e na patrulha (2026-12-29): ataca o que estiver à vista, se tiver 55% ou mais de chance de vencer: monstros, pillagers, neutros, animais soltos e jogadores desconhecidos. Nunca ataca aldeões, golens, pets, animais de cercado, gente do time ou com laço de amizade. Neutros e pillagers contam com o grupo em volta. Creeper, só com arma de longe e munição. Desconhecido: 25% de ataque sem aviso; senão, aviso e espera sorteada de 3 a 10 s; sair da área encerra a luta. Longe: 1,5 vez as lutas esperadas, sem jogadores | Decidido e implementado; os números esperam partidas de verdade |
 | Patrulha pacífica | Só realiza ações hostis (atacar) para se defender. Pode colher e replantar plantas e árvores, mas não caça | Decidido |
 | Patrulha ativa | Realiza todas as ações abaixo, por ordem de prioridade | Decidido |
 
@@ -250,8 +251,8 @@ Pillagers e raids
 | Caso | Comportamento | Notas |
 | Quem conta | Pillager, vindicator, evoker, ravager e illusioner (e qualquer um que carregue estandarte) | Por tag de datapack (im_still_here:jnpc_flee_from), sem IDs fixos. A bruxa fica fora da lista de fuga: é tratada como mob hostil comum (decidido no início da Fase 2 em NeoForge) |
 | Reação | O JNPC não os ataca por iniciativa. Ao ver um a até 24 blocos, se afasta em direção à base (ou ao alvo seguido) e evita a área por 5 min | Decidido |
-| Encurralado | O JNPC tenta se defender | Encurralado = pillager a até 6 blocos por 2 s seguidos durante a fuga → 10 s de luta. As áreas evitadas ficam só na memória (somem num reinício) |
-| Capitães | Só os ataca em autodefesa | Na 26.1.2, matar um capitão (quem carrega o estandarte) não dá Mau Presságio: ele deixa cair uma Garrafa Sinistra, e o efeito só vem ao beber. O JNPC não pega itens nem bebe |
+| Encurralado | O JNPC tenta se defender por 10 s e depois volta a fugir | Vale para todo perigo do qual ele foge (decisão de 2026-12-29). Só está encurralado quem **não acha saída** em 8 direções (numa beira alta, ou com o perigo a até 6 blocos por 2 s) ou quem **tentou outras direções** por mais 4 s (`raids.cornered_detour_seconds`) e continua com o perigo colado. As áreas evitadas ficam só na memória (somem num reinício) |
+| Capitães | Só os ataca em autodefesa | Desde a 1.21 (vale na 1.21.1), matar um capitão (quem carrega o estandarte) não dá Mau Presságio: ele deixa cair uma Garrafa Sinistra, e o efeito só vem ao beber. O JNPC não pega itens nem bebe |
 | Mau Presságio do jogador | Se o jogador deslogou com Mau Presságio, o efeito continua no JNPC e corre até acabar (continuidade). Enquanto ele durar, o JNPC não entra em área de vila; se a base fica numa vila, ele espera fora dela | Decidido no início da Fase 2 em NeoForge (substitui a remoção do efeito ao devolver o estado). Evita raid disparada offline |
 | Revisão futura | Reavaliar quando existir o complemento They Are Here | |
 
@@ -262,11 +263,16 @@ Combate e sobrevivência (decididos na Fase 5)
 | Patrulha pacífica | Foge de monstros que o veem ou o têm como alvo (patrol pacific_flee_distance); luta só com quem o ataca primeiro e foge com a vida baixa; atirador que ataca primeiro: revida com arco ou besta, sem eles foge | Longe, menos lutas, mas não nenhuma (risk pacific_encounter_multiplier 0,25) |
 | Autodefesa | Revida qualquer mob que o tem como alvo, inclusive neutros bravos e golens; nunca provoca um neutro calmo | Jogadores, aldeões e pets ficam fora da autodefesa |
 | Jogador que ataca o JNPC | Luta se a chance de vencer for de 55% ou mais; senão foge | Mais testes contra jogadores nos próximos releases |
+| Jogador que bate no JNPC enquanto ele segue alguém | Quem ele segue: sempre perdoado. Companheiro (mesmo time do jogo ou do FTB Teams, ou 10 min somados a até 16 blocos de quem ele segue): 3 golpes em 30 s; no 4º, o laço pelo tempo se quebra e o JNPC fica atrás de quem segue, sem revidar. Estranho: no 1º golpe, aviso e passo atrás; no 2º em até 10 s, a regra comum. Com 3 corações ou menos, afasta-se de qualquer agressor, sem revidar | Decidido em 2026-12-29; tudo em `follow` na config. Números à espera de testes em multiplayer |
 | Ritmo do golpe | Espera a barra de ataque cheia mais 0,75 s; 2 s entre flechas | combat melee_extra_delay_seconds e ranged_shot_cooldown_seconds |
 | Creeper | Com arco, atira de longe; sem arco, golpe e recuo, repetindo; nunca para ao lado dele | Creeper vindo para cima vira alvo em qualquer tarefa |
 | Homem do Fim | Com chance de vencer abaixo de 55%, evita provocá-lo (olha para os pés dele); bravo, 75% dos golpes miram as pernas | Limitação aceita: olhando para os pés dele, não mira outro alvo na mesma direção |
 | Monstros que pedem medo | Tag jnpc_flee_from (ex.: ciclope, górgona): foge; jnpc_avoid_gaze: não olha o rosto; jnpc_sprint_jump_from: foge correndo e pulando | Fuga perseguida continua até raids chased_flee_distance (64) |
-| Depois da fuga | Fica longe observando enquanto vê o perigo, sem voltar ao trabalho | Beira alta conta como "encurralado" (não pula de altura na fuga) |
+| Correr pulando | Com 60% da vida ou menos, fugindo ou recuando de qualquer perigo, o JNPC corre pulando para ganhar velocidade; acima disso, só corre (do ciclope, sempre pulando) | `raids.sprint_jump_health`; não pula se não houver chão seguro à frente (2026-12-29) |
+| Pular da beira | Sem saída, numa beira alta e com menos de 55% de chance de vencer, o JNPC pula se sobrar pelo menos 1 coração e meio depois da queda | `raids.edge_jump_min_hearts`; o chão embaixo precisa ser seguro (sem lava, fogo, cacto) e não ficar mais perto do perigo; água de 2 blocos ou mais conta como queda sem dano (2026-12-29) |
+| Empurrão (knockback) | O JNPC é empurrado pelos golpes, também os de jogadores | Corrigido em 2026-12-29 |
+| Portal | O JNPC pode atravessar portais, mas não fica parado dentro de um por acidente: depois de 1 s, anda para fora | Seguindo um jogador que atravessou, ele espera a travessia; lutando ou fugindo, a regra espera (2026-12-29) |
+| Depois da fuga | Fica longe observando enquanto vê o perigo, sem voltar ao trabalho; a espera (5 s) só corre depois que o perigo some de vista, até o teto de 60 s | Fugindo de um **jogador**, espera longe até o medo passar (30 s depois do último golpe) e volta uma vez só. Beira alta (queda de 4 blocos ou mais) só conta com o perigo a até 16 blocos (`raids.edge_threat_distance`) e sem outra saída (2026-12-29) |
 | Tiro em parábola | Já lutando com um inimigo que passou do limite da perseguição, a até 59 blocos: para e atira em arco; mais longe, desiste dele | combat long_shot_max_distance |
 | Ghast e blaze | Notados de longe (combat long_sight_distance) e atacados primeiro, com arco | Tag jnpc_long_sight_targets |
 | Cocatriz | Corre até ela e luta de espada (o olhar dela só fere de longe) | |
@@ -292,6 +298,7 @@ Expedição (decidida na Fase 5)
 | Trabalho | Longe, por valor esperado: blocos, caça e baús do lugar (baús uma vez por expedição, com espera de 24 h); dificuldade = perigo do lugar x multiplicador do lugar | expedition work_minutes (60) |
 | Terras desconhecidas | Sorteio de um lugar do catálogo (de preferência não desbloqueado pelo jogador): dificuldade x1,5 e recompensa x2 | O lugar não fica desbloqueado |
 | Fim | Volta para casa, guarda a bolsa no Baú de Expedição e segue para a próxima linha | Regras novas pedidas para a expedição longa em "Atualizações futuras" |
+| Visita no meio | Cada visita de um jogador ao lugar encerra uma conta longe; a seguinte desconta os blocos e animais que já renderam nesta expedição. Uma expedição nova começa com o lugar cheio | Decisão do usuário (2026-12-29) |
 
 Configuração pelo usuário
 
@@ -321,7 +328,7 @@ Campos de cada tarefa
 
 | Campo | Descrição |
 | Tipo | Minerar, coletar, patrulhar ou seguir |
-| Modo | Só na patrulha: pacífico ou ativo (opcional; padrão da config) |
+| Modo | Patrulha: pacífico, ativo ou agressivo (opcional; padrão da config). Seguir: defensivo ou agressivo (opcional; sem ele, o padrão) |
 | Alvo | Tag de blocos ou itens |
 | Área | Centro e raio (base, cama ou coordenadas) |
 | Prioridade | Ordem entre tarefas |
@@ -510,10 +517,15 @@ Pedido de Socorro
 | Situação B | Um jogador online é sorteado (mesma dimensão, fora do espectador, de preferência em bioma ou estrutura parecido com o lugar do JNPC) e o evento acontece num raio grande em volta dele | **Exceção à regra "nunca puxar o JNPC para perto de um jogador"**; raio: ouve o chifre e os fogos, mas não vê o JNPC de imediato (proposta: 128 a 224 blocos) |
 | Condução | O evento nasce como dados a 128-224 blocos do jogador; chifre, fogos (ponto fixo, sem trajeto) e um sussurro com a direção guiam até lá; o JNPC e os monstros só são criados quando o jogador chega a 48 blocos | Sugestão do usuário (2026-12-09); valores no `PROXIMOS_PASSOS.md` |
 | Emboscada | Monstros do perigo da área nascem em volta do JNPC, marcados como da emboscada; luta real; morte pelas regras das Fases 4 e 5 | Quantidade pela dificuldade: fácil 4-6, normal 6-8, difícil 8-12 |
+| Chance de dia | De dia (relógio do mundo), metade da chance de emboscada, nas duas situações e em qualquer lugar | Decisão de 2026-12-28; `events.sos_day_chance_multiplier` (0,5) |
+| Equipamento dos monstros | Os monstros da emboscada ficam com o equipamento que os outros mods derem (ex.: Apotheosis), sem limite do mod | Decisão de 2026-12-28; elites do Apotheosis podem vir (0,5% a 2%), invasores não |
 | De dia | Num lugar sem monstro de emboscada de dia (superfície com luz), valem os monstros da noite do mesmo lugar; os que queimam no sol vêm de capacete (0% de chance de cair) | Decidido no fechamento do evento 1 (2026-12-10) |
 | Luta | Durante toda a emboscada o JNPC fica em estado de luta: sem retirada por vida baixa, sem desistir e sem fugir; a viagem espera a luta acabar | Pedido do usuário no teste (2026-12-09) |
 | Frequência | 1 pedido por exploração; de 5 a 12 h de jogo entre pedidos do mesmo JNPC (sorteado a cada pedido) | Cooldown por JNPC |
 | Efeito da ajuda | Bônus na taxa de vitória da exploração (o JNPC toma menos dano nas lutas longe), de **no máximo 20%**, variando com a dificuldade | Resolve o antigo "teto de sucesso": a ajuda nunca garante a vitória |
+| Dano que conta no bônus | A soma do dano tomado na emboscada, com o que os corações de absorção seguraram; curar não apaga o dano; armadura e proteção não contam | Decisão de 2026-12-28; bônus = teto × (1 − dano ÷ vida máxima) |
+| Comemoração | Depois do sucesso, com um ajudante a até 64 blocos: 4 s (3 saltos agachando, chifre, 1 a 3 foguetes sorteados, agradecimento) e mais 3 s parado | Decisão de 2026-12-28; chaves `events.sos_celebrate_*`; não conta no teto nem tem cooldown |
+| Jogador do JNPC entra no meio | Metade ou mais dos monstros mortos: sucesso e recompensa aos ajudantes; menos: cancelado. Os que sobraram somem | Testado em 2026-12-28 |
 | Depois do evento | Situação A: o JNPC retoma a tarefa. Situação B: ao sair do mundo (por distância ou ao querer voltar para casa), volta a ser dados no lugar de antes, com o perigo e o rendimento de lá | Como se a viagem tivesse sido interrompida |
 | Aviso | JNPC usa fogos de artifício ou chifre de bode, se tiver | Fogos são consumidos; cooldown entre avisos: 2s; o chifre é ouvido a até 256 blocos, o foguete só chega aos clientes a até 64 (o mod toca o som distante) |
 | Ajudantes | Todo jogador que acertar um monstro da emboscada; vários podem ajudar | Só ganham se o JNPC sobreviver |
@@ -548,10 +560,11 @@ Acampamento
 Contratempos
 
 | Campo | Valor | Notas |
-| Tipos | Tempestade (`mishap_storm`) e se perder (`mishap_lost`), cada um com o seu limite: 1 por sessão e 4 h (servidor ligado) entre um e outro; os dois contam para o teto de eventos | Limite compartilhado (opção A): "Atualizações futuras" |
+| Tipos | Tempestade (`mishap_storm`) e se perder (`mishap_lost`), cada um com o seu limite: 1 por sessão e 4 h (servidor ligado) entre um e outro; os dois contam para o teto de eventos | Limite compartilhado: não (reavaliado em 2026-12-28; os dois juntos já são raros) |
 | Tempestade: quando | Segue a trovoada real do mundo: quando ela começa (ou se já está acontecendo quando o JNPC sai para longe), 30% de chance de pegar o JNPC; dura o que o jogo sorteou para ela, no máximo 13 min | `events.mishap_storm_chance`, `events.mishap_storm_max_minutes` |
 | Tempestade: "Time Skip do jogador" | Uma vez começada, fica definitiva no cálculo: dormir e `/weather clear` não a encurtam | Medida no relógio do servidor ligado |
-| Tempestade: onde | Só na expedição, trabalhando no lugar; nunca em bioma seco, no Nether, no Fim ou nos lugares da tag `jnpc_storm_sheltered`; em bioma com neve vira "nevasca"; na viagem de ida, vale a parte depois da chegada | Outras tarefas longe: "Atualizações futuras" |
+| Tempestade: onde | Só na expedição, trabalhando no lugar; nunca em bioma seco, no Nether, no Fim ou nos lugares da tag `jnpc_storm_sheltered`; em bioma com neve vira "nevasca"; na viagem de ida, vale a parte depois da chegada | Outras tarefas longe: não (decisão de 2026-12-28) |
+| Tempestade: durante o acampamento | Os dois nunca juntos: a trovoada que começa com o JNPC acampado só vale na parte que sobra depois do fim do acampamento (os mesmos 30%); menos de 1 min de sobra é ignorado | Decisão de 2026-12-28 |
 | Tempestade: efeito | Sem trabalho (a expedição termina mais tarde, e o fim previsto é empurrado), sem a fome da atividade, lutas × 0,5; o acampamento espera a tempestade acabar | `events.mishap_storm_fight_multiplier` |
 | Se perder: quando | Sorteado na partida da viagem da expedição (ida e volta) e da volta para casa comum; 5%, × 3 nas terras desconhecidas | A viagem de depósito fica de fora |
 | Se perder: efeito | A viagem fica de 25% a 75% mais longa, de 2 a 30 min a mais (mais fome de andar e mais chance de luta) | `events.mishap_lost_*` |
@@ -619,7 +632,7 @@ Saudação
 | Quando o JNPC não cumprimenta | Lutando ou caçando, fugindo, atacado há pouco, na emboscada do Pedido de Socorro, comemorando, com vida baixa, saindo para longe, comendo, dormindo, fora do chão ou em cima da torre, da escada caracol ou da ponte | |
 | Chance e limites (o JNPC começa) | 40% por aproximação; 20 min (servidor ligado) entre saudações do mesmo JNPC ao mesmo jogador; 1 min entre saudações de qualquer JNPC ao mesmo jogador; 10 por sessão; **fora do teto de eventos por sessão** (só cosmético) | `events.greeting_chance`, `_player_cooldown_minutes`, `_any_jnpc_cooldown_minutes`, `_max_per_session` |
 | A bandeira | Quando o JNPC entra no mundo, a "bandeira de cumprimento" de cada jogador está abaixada: ele pode cumprimentar o jogador ou responder ao cumprimento dele. Feita **uma** das duas, a bandeira daquele jogador levanta e ele não cumprimenta nem responde mais a esse jogador; ela só abaixa quando o JNPC vira dados e volta ao mundo (também depois de um reinício). Evita spam e que a saudação atrapalhe o trabalho | Decisão do usuário no teste (2026-12-12) |
-| O jogador cumprimenta primeiro | Agachar e levantar 3 vezes em até 2 s, a até 8 blocos, olhando para o JNPC: o JNPC que ele olha **sempre responde** (sem chance, sem cooldown, fora do limite); só a bandeira o segura (alterável em atualizações futuras). A resposta também inicia o cooldown de 20 min da iniciativa para aquele jogador (decisão do usuário: evita que o jogador faça o JNPC sair e voltar ao mundo só para repetir o cumprimento) | `events.greeting_reply_crouches`, `_reply_window_seconds` |
+| O jogador cumprimenta primeiro | Agachar e levantar 3 vezes em até 2 s, a até 8 blocos, olhando para o JNPC: o JNPC que ele olha **sempre responde** (sem chance, sem cooldown, fora do limite); só a bandeira o segura, e quem o atacou na sessão fica sem resposta (2026-12-29). Comendo ou fora do chão, ele guarda o cumprimento e responde em até 10 s, se o jogador ainda estiver perto e à vista; lutando, em perigo, com vida baixa, comemorando ou saindo para longe, ignora. A resposta também inicia o cooldown de 20 min da iniciativa para aquele jogador (decisão do usuário: evita que o jogador faça o JNPC sair e voltar ao mundo só para repetir o cumprimento) | `events.greeting_reply_crouches`, `_reply_window_seconds`, `_reply_wait_seconds` |
 | Jogador agachado | Não é cumprimentado. Se o JNPC estiver no campo de visão dele (cone de ~60° do olhar, sem parede no meio), o JNPC o encara por 5 s e volta à atividade; no máximo 1 vez por minuto; não mexe na bandeira nem vai ao Diário | `events.greeting_stare_seconds`, `_stare_cooldown_minutes` |
 | O gesto | ~3 s: para, olha para o jogador, faz de 2 a 6 agachos sorteados e 2 acenos no meio deles; com escudo numa das mãos, levanta e abaixa o escudo em momentos sorteados; no fim, a fala; volta à mesma tarefa, de onde parou; atacado, interrompe (sem a fala) | `events.greeting_pause_seconds`, `_min_crouches`, `_max_crouches` |
 | Fala | `jnpc_messages`: `greeting` (primeira vez na sessão), `greeting_again` (já se encontraram nesta sessão) e `greeting_reply` (resposta), com `{player}`, no formato de chat de jogador, para os jogadores a até 16 blocos | `events.greeting_hear_distance` |
@@ -642,12 +655,12 @@ Roadmap em fases
 O desenvolvimento começa por um MVP simples (JNPC no logout e no login) e só depois ganha tarefas, simulação, risco e eventos.
 
 | Fase | Objetivo | Entregas | Status |
-| 1. MVP | JNPC aparece no logout e some no login | Skin, inventário e equipamento copiados; estado salvo em NBT | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05) |
-| 2. Livro | Configurar tarefas pelo To Do List | Entrega do livro, leitura do texto, patrulhar (com modo pacífico ou ativo) e seguir (com defesa do alvo e apoio com poções), fuga de pillagers | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05) |
-| 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos |
-| 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06) |
-| 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08) |
-| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Concluída (2026-12-12; os 10 eventos de 2026-12-10 a 2026-12-12 e o fechamento) |
+| 1. MVP | JNPC aparece no logout e some no login | Skin, inventário e equipamento copiados; estado salvo em NBT | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05); levada para a 1.21.1 em 2026-12-13 |
+| 2. Livro | Configurar tarefas pelo To Do List | Entrega do livro, leitura do texto, patrulhar (com modo pacífico ou ativo) e seguir (com defesa do alvo e apoio com poções), fuga de pillagers | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-05); levada para a 1.21.1 em 2026-12-13 |
+| 3. Coleta | JNPC trabalha de verdade | Minerar e coletar por tag, Baú de Expedição, consumo de fome, colheita, replantio e caça na patrulha ativa (com animais protegidos e prioridade com fome) | Concluída em Fabric 1.21.11 (2026-12-04) e em NeoForge 26.1.2 (2026-12-06), com a tarefa caçar, baús temporários e torre de blocos; levada para a 1.21.1 em 2026-12-13 |
+| 4. Longe | Simulação preguiçosa | Cálculo por tempo decorrido, perigo da área, combate esperado, morte e punição, rendimento por valor esperado, viagem e baú longe, arco e besta | Concluída em NeoForge 26.1.2 (2026-12-06); levada para a 1.21.1 em 2026-12-13 |
+| 5. Equilíbrio | Anti-farm e compatibilidade | Rendimento decrescente, eficiência, desgaste, 24 h, limite e fila de JNPCs, configuração completa por área, compatibilidade com o ATM11 (lápide, claims, armazenamentos, mochilas, Apotheosis, Ice and Fire), combate refinado, tarefa expedição, testes de monstros e de árvores de mods | Concluída em NeoForge 26.1.2 (2026-12-08); levada para a 1.21.1 em 2026-12-13 |
+| 6. Eventos | Vida ao mundo | 10 eventos: Pedido de Socorro (com aviso por fogos e chifre), Diário de Expedição, Mapa do tesouro, Acampamento, Contratempos, Achado de exploração, Escavação, Ajuda do golem, Retorno triunfal e Saudação | Concluída (2026-12-12; os 10 eventos de 2026-12-10 a 2026-12-12 e o fechamento); levada para a 1.21.1 em 2026-12-13 |
 | 7. Cliente | GUIs e materiais personalizados | Tela do To Do List, itens e blocos com visual próprio | Não iniciada |
 
 Acompanhamento das fases: o que ficou para depois
@@ -656,59 +669,56 @@ Registro, fase por fase, do que foi adiado, do que não foi testado e do que esp
 
 | Fase | Ficou para depois | Tipo | Para quando |
 | 1. MVP | PlayerList.removeAll percorre a lista por índice e pode pular um JNPC no desligamento com jogador real online (sem perda: o saveAll já gravou) | Limitação a reconferir | Sem fase |
-| 2. Livro | Testes com o usuário: âncora no Nether, entra-e-sai rápido com JNPC ativo (editar e craftar o livro, a animação de andar e pular, a skin e o TAB foram testados pelo usuário até 2026-12-10) | Teste visual | Fase de testes visuais |
+| 2. Livro | Testes com o usuário: âncora no Nether e entra-e-sai rápido com JNPC ativo | Teste visual | ✅ Feitos em 2026-12-29; falta só a âncora quebrada ou sem carga |
 | 3. Coleta | Blocos de fungo e verruga do Nether naturais; replantio das plantas extras | Funcionalidade | Atualizações futuras |
-| 4. Longe | Não testados: Nether na busca do chão seguro; nenhum chão seguro em volta; besta e Infinidade; alvo correndo em zigue-zague; baú cheio, trancado ou em outra dimensão longe; reinício no meio da viagem; login no meio da volta para casa (o login no meio da ida da expedição foi testado em 2026-12-12: o jogador vai para a base); fim por bolsa cheia longe; ferramenta no limite longe; crash entre a gravação do .dat e a da ficha; torre de crash no início do servidor | Teste | Fase de testes visuais |
+| 4. Longe | Não testados: Nether na busca do chão seguro; nenhum chão seguro em volta; alvo correndo em zigue-zague; crash entre a gravação do .dat e a da ficha; torre de crash no início do servidor | Teste | Fase de testes visuais |
 | 4. Longe | Comportamento próprio perto do Warden | Funcionalidade | Atualizações futuras |
 | 5. Equilíbrio | Lista de bloqueio configurável (blocos que o JNPC nunca quebra, por datapack ou config) | Entrega adiada | Atualizações futuras |
 | 5. Equilíbrio | Baú duplo construído pelo JNPC (hoje os baús temporários cobrem o baú cheio) | Entrega adiada | Atualizações futuras |
-| 5. Equilíbrio | Testes adiados: corte de todas as árvores do jogo base, ao vivo e longe, e a decisão das vinhas da selva com tesoura; perigo longe com morte e punição; mais testes contra jogadores reais | Teste | Fase de testes visuais |
-| 5. Equilíbrio | Não testados no jogo: bloqueio dos Phantoms (jogador com 3 dias sem dormir); ME Chest do AE2 com célula; desgaste longe da arma, do arco e da armadura; jogador entrando com a bolsa cheia de drops; bolsa cheia no meio da árvore longe; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
-| 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (comportamento confuso no primeiro teste); bloqueio dos Phantoms; desgaste longe da arma, do arco e da armadura | Revisão | Atualizações futuras |
-| 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): piglins e ouro; árvores de mods, só com as que já foram comprovadas | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Mais testes contra jogadores reais (as árvores do jogo base, as vinhas com tesoura e o perigo longe com morte e punição foram testados em 2026-12-29) | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Não testados no jogo: ME Chest do AE2 com célula; correção do livro ao editar a expedição; expedição em outra dimensão; tarefa de minerar inteira com o cinto do ToolBelt | Teste | Fase de testes visuais |
+| 5. Equilíbrio | Analisar (anotação do usuário, 2026-12-10): jogador atacando o JNPC (revisto em 2026-12-29: espera longe, outras saídas, corrida pulando, salto da beira e empurrão) | Revisão | Atualizações futuras |
+| 5. Equilíbrio | Novos testes visuais (pedido do usuário, 2026-12-10): árvores de mods, só com as que já foram comprovadas | Teste | Piglins e ouro: ✅ em 2026-12-29 |
 | 5. Equilíbrio | Decisões aceitas com observação: drops que se perdem longe sem baú; monstros do Apotheosis um pouco mais fracos longe | Revisão | Atualizações futuras |
 | 6. Eventos | Diário de Expedição, teste não feito no fechamento do evento 2 (2026-12-10): árvore grande pela metade na volta do "longe" (a conta longe não reconheceu a árvore montada à mão e os abetos gigantes não couberam no terreno). O Pedido de Socorro vencido com os nomes dos ajudantes foi testado no evento 9 | Teste | Atualizações futuras |
-| 6. Eventos | Pedido de Socorro, testes não feitos no fechamento do evento 1 (2026-12-10): abandono no meio da luta; jogador do JNPC entrando com 50% ou mais e com menos de 50% dos monstros mortos (vão para o chat do evento 1); dois ajudantes (em observação); ajudante offline na entrega; só com fogos e sem chifre nem fogos; revelação com distância de simulação baixa; capacetes de dia | Teste | Atualizações futuras |
-| 6. Eventos | Pedido de Socorro: emboscada mais rara de dia (hoje a frequência é a mesma da noite; sugestão: uma chave de config) | Revisão | Atualizações futuras |
-| 6. Eventos | Pedido de Socorro: curar o JNPC na emboscada (poção de cura do ajudante) pode "enganar" o bônus, como se ele não tivesse tomado o dano que tomou. O código soma cada golpe (`SosEvents.onLivingDamagePost`, `getHealthDamage`), então a cura em si não deveria apagar o dano; conferir no jogo e ver também o dano absorvido pelos corações de absorção (maçã dourada, poção de absorção), que hoje não conta (pedido do usuário, 2026-12-10) | Teste | Chat do evento 1 (texto de partida no PROMPTS_FASE_6.md) |
-| 6. Eventos | Pedido de Socorro: comemoração e uma pequena espera depois do sucesso, antes de o JNPC ir embora e voltar às tarefas (ex.: fala, aceno, chifre ou fogo) (pedido do usuário, 2026-12-10) | Melhoria | Chat do evento 1 (texto de partida no PROMPTS_FASE_6.md) |
-| 6. Eventos | Pedido de Socorro: verificar o nascimento ("respawn") dos monstros da emboscada com mods que os alteram (elites do Apotheosis e afins); no teste de 2026-12-10, com armas do Apotheosis, o JNPC de diamante perdeu ~80% da vida em 16 s | Revisão | Atualizações futuras |
+| 6. Eventos | Pedido de Socorro, testes que faltam (atualizado em 2026-12-28): abandono no meio da luta; dois ajudantes (em observação); ajudante offline na entrega; só com fogos e sem chifre nem fogos; revelação com distância de simulação baixa; a chance menor de dia; a comemoração interrompida por um monstro | Teste | Atualizações futuras |
 | 6. Eventos | Mapa do tesouro, testes não feitos no fechamento do evento 3 (2026-12-10): ruína do oceano (a do mundo de teste não tinha peças montadas); o mapa visto no cliente (desenho e X) e o trecho "achado" lido no livro (o do baú foi conferido); dois mapas na mesma sessão bloqueados pelo limite de 1 por sessão (o cooldown de 6 h foi visto bloqueando) | Teste | Atualizações futuras |
 | 6. Eventos | Acampamento, testes não feitos no fechamento do evento 4 (2026-12-10): expedição no Nether ou no Fim (sem acampamento); ciclo do dia desligado. Testados no fechamento da Fase 6: a luta durante o acampamento (trecho "com ataque") e a previsão contra o fim de verdade. O acampamento forçado com o JNPC já longe não aparece no radar (a previsão não sabia dele) | Teste | Antes do release |
-| 6. Eventos | Contratempos, testes não feitos no fechamento do evento 5 (2026-12-11): luta durante a tempestade; nevasca; lugar da tag `jnpc_storm_sheltered`; Nether e Fim; dormir no meio da tempestade; se perder na volta para casa comum (trecho `_home`). Testados no fechamento da Fase 6: cooldown e limite numa segunda sessão, se perder nas terras desconhecidas (× 3) e a trovoada durante o acampamento (pulada) | Teste | Atualizações futuras |
-| 6. Eventos | Contratempos: tempestade nas outras tarefas longe (análise); limite compartilhado entre os dois tipos (opção A: 1 contratempo por sessão e um cooldown só), para reavaliar | Melhoria | Atualizações futuras |
+| 6. Eventos | Volta a pé para casa interrompida: corrigida em 2026-12-28 (o resto do caminho vira uma viagem). Falta testar com um Pedido de Socorro em curso, em que vale o comportamento de antes | Teste | Atualizações futuras |
 | 6. Eventos | Achado de exploração, testes não feitos no fechamento do evento 6 (2026-12-11): estrutura de mod e baú do Lootr; mapa do tesouro saindo no achado; bolsa cheia sem Baú de Expedição; outras tarefas longe (coletar, caçar, patrulhar); linha no radar; trecho `.one` no livro | Teste | Atualizações futuras |
 | 6. Eventos | Escavação, testes não feitos no fechamento do evento 7 (2026-12-11): pirâmide do deserto e ruínas do oceano; mundo sem o Lootr; corte do número de blocos pelo pincel com mais de 1 bloco pedido; bolsa cheia sem Baú de Expedição; outras tarefas longe; pincel de mod e pincel na mão secundária | Teste | Atualizações futuras |
 | 6. Eventos | Ajuda do golem, testes não feitos no fechamento do evento 8 (2026-12-11): morte do JNPC na própria luta com o golem; teto de eventos já cheio; vila de mod pela tag; elite ou invasor do Apotheosis na luta; trecho `event.golem_help.helped` com corações (vistos: `helped_full` e `base`). Testada no fechamento da Fase 6: a previsão do fim numa sessão com acampamento, tempestade e golem | Teste | Atualizações futuras |
-| 6. Eventos | Retorno triunfal, testes não feitos no fechamento do evento 9 (2026-12-11): aparecer direto na base no fim da viagem (`checkArrivals`); expedição às terras desconhecidas e expedição boa só por outro evento; interrupção da comemoração por ataque; mercador ambulante e aldeões de mods; trabalho ao vivo longe da base; reinício entre a volta e a chegada; visual dos saltos e dos aldeões. Achado: 4 foguetes que sumiram uma vez entre o logout e a chegada (não se repetiu) | Teste | Atualizações futuras |
-| 6. Eventos | Retorno triunfal fora do teto de eventos: reavaliar (decisão do usuário: "analisar") | Análise | Atualizações futuras |
-| 6. Eventos | Saudação, testes não feitos no fechamento do evento 10 (2026-12-12): o seguir (não cumprimenta quem segue, cumprimenta o outro; precisa de dois jogadores reais); jogador invisível; jogador que atacou o JNPC; dois JNPCs perto do mesmo jogador; limite de 10 por sessão; chance e cooldown com os valores padrão; reinício no meio do gesto; escudo na mão principal. O primeiro encontro por iniciativa do JNPC foi testado no fechamento da Fase 6 | Em observação | Depois do lançamento, em servidores de verdade (Atualizações futuras) |
-| 6. Eventos | Saudação: o JNPC "sempre responde" ao cumprimento do jogador (só a bandeira segura); rever se precisa de mais regras | Análise | Atualizações futuras |
+| 6. Eventos | Retorno triunfal: pendências fechadas em 2026-12-28. Fica fora do teto de eventos (decisão do usuário). Sem teste: aldeões de mods pela tag | Teste | Atualizações futuras |
+| 6. Eventos | Saudação: pendências fechadas em 2026-12-29. Sem teste: escudo na mão principal; chance e cooldowns com os valores padrão; dois jogadores cumprimentando o mesmo JNPC ao mesmo tempo; o seguir (não cumprimenta quem segue, cumprimenta o outro). Quem atacou o JNPC é esquecido num reinício do servidor | Em observação | Depois do lançamento, em servidores de verdade (Atualizações futuras) |
 | 6. Eventos | Trechos do Diário com o nome do monstro depois de "um" ou "o" saem com o gênero errado em português quando o nome é feminino ("um Aranha"), como os outros trechos com nomes do jogo | Revisão | Atualizações futuras |
 | 6. Eventos | Fotos antigas com as tabelas de arqueologia na lista de baús (erro do Lootr corrigido no evento 7) só se corrigem com um desbloqueio novo; avaliar refazer também a lista de baús na visita | Revisão | Atualizações futuras |
-| 6. Eventos | Fechamento da Fase 6 (2026-12-12), testes do grupo A que sobraram: login do jogador com 50% ou mais dos monstros da emboscada mortos (o JNPC de diamante vence antes de um cliente entrar); trechos `lost_unknown` e `_home` do Diário; Achado e Escavação em outras tarefas longe, com a bolsa cheia sem Baú de Expedição e o trecho `.one`; limite de 1 mapa por sessão; reinício do servidor entre a volta e a chegada do Retorno triunfal | Teste | Atualizações futuras |
+| 6. Eventos | Fechamento da Fase 6 (2026-12-12), testes do grupo A que sobraram: trechos `lost_unknown` e `_home` do Diário; Achado e Escavação em outras tarefas longe, com a bolsa cheia sem Baú de Expedição e o trecho `.one`; limite de 1 mapa por sessão | Teste | Atualizações futuras |
 | 6. Eventos | Testes com dois jogadores reais: dois ajudantes no mesmo Pedido de Socorro; o seguir na Saudação (não cumprimenta quem segue, cumprimenta o outro) | Em observação | Depois do lançamento, em servidores de verdade (Atualizações futuras) |
 | 6. Eventos | Diário: estruturas e biomas aparecem pelo ID ("village_taiga"); "Foi rapidinho" numa sessão de 22 min (achados do fechamento) | Revisão | Atualizações futuras (ver "Nomes traduzidos de estruturas e biomas") |
+| Port 1.21.1 | Achados dos testes do port (2026-12-13): a caminhada de depósito no baú é interrompida quando o JNPC vira dados (a bolsa chega no login, sem perda); o Acampamento forçado com `/ish debug event 4` durante a viagem se perde (só a ferramenta de teste); avisos de arquivo travado ao gravar o radar no Windows | Revisão | Atualizações futuras |
+| Port 1.21.1 | Teste com os mods do ATM 10 (2026-12-13), observações: a primeira lápide da Alice sumiu com o Bob no criativo ao lado (não reproduzido); `/damage ... minecraft:generic` não machuca o JNPC com os mods (golpes de monstros sim); com o Baú de Expedição numa área protegida, o aviso diz "os 3 baús temporários estão cheios" em vez de "protegidos" | Teste / Revisão | Fase de testes visuais |
+| Port 1.21.1 | Teste com o pacote ATM 10 inteiro (decisão 5 do port: a seleção foi testada; o pacote inteiro fica para um teste final) e o Mapa do tesouro forçado no jogo (`/ish debug event 3`, só funciona digitado por um jogador) | Teste | Antes do release na 1.21.1 |
 | 7. Cliente | Telas (To Do List, aviso ao desconectar sem Baú de Expedição), pacotes de rede e visuais próprios | Espera a fase | Fase 7 (TODO(fase7)) |
 
 Questões em aberto e ideias futuras
 
 Estas decisões ainda precisam de resposta antes ou durante o desenvolvimento.
 
-- [x] Loader (Fabric ou NeoForge): NeoForge 26.1.2, por causa do All The Mods
+- [x] Loader (Fabric ou NeoForge): NeoForge, por causa do All The Mods (na 26.1.2 até 2026-12-12; na 1.21.1, a do ATM 10, desde o port de 2026-12-13)
 - [x] Jogador falso ou entidade customizada
 - [x] Efeito no jogador real quando o JNPC morre
 - [x] Comportamento com baú destruído, em chunk descarregado ou em outra dimensão
 - [x] Blocos minerados durante a simulação longe: valor esperado, nada é quebrado (Fase 4)
 - [x] Tabela de mobs prováveis: regras de spawn do próprio jogo (Fase 4)
-- [ ] Vários JNPCs ao mesmo tempo: impacto no servidor (o limite e a fila foram feitos na Fase 5)
+- [x] Vários JNPCs ao mesmo tempo: medido em 2026-12-29; 5 JNPCs somam cerca de 2 ms por tick, e cada um cerca de 35 ms na gravação do mundo
 - [x] JNPCs não contam para o sono nem aparecem no /list (Fase 5)
 - [x] Teto de horas offline e percentuais do anti-farm
 - [x] Sem comida: patrulhar ou deslogar (fixo, configuração do servidor ou do livro)
 - [x] Reposição do livro To Do List se for perdido
 - [x] Seguir com defesa do alvo e apoio com poções; patrulha pacífica ou ativa; fuga de pillagers; configuração por área
 - [x] Mochilas de outros mods: a mochila é um item e o JNPC come de dentro dela (Fase 5)
-- [ ] Revisar o modo pacífico do seguir (removido por enquanto)
+- [x] Modo pacífico do seguir: volta a existir; só ataca para proteger quem está sendo seguido (feito em 2026-12-29; no mesmo dia passou a se chamar defensivo)
+- [x] Modo agressivo do seguir e da patrulha (feito em 2026-12-29)
 
 Ideias futuras
 
@@ -751,6 +761,8 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Baús temporários | O limite de 3 conta os baús do jogador no mundo todo; contar só os perto do Baú de Expedição atual, ou avisar onde estão os antigos | Pedido na Fase 5, para depois |
 | Escolher uma região para explorar | Tarefa com coordenadas | Ideia da Fase 5 |
 | Radar no mapa | Marcadores no BlueMap ou Dynmap | Ideia da Fase 5 |
+| Radar como funcionalidade | O radar fica fora do release por enquanto; talvez uma funcionalidade à parte, com privacidade própria | Decisão do usuário (2026-12-29) |
+| Cortar o mangue inteiro | As raízes tapam o caminho e sobram troncos, ao vivo e longe. Ideia: tratar as raízes do mangue como blocos de acesso | Achado do teste de 2026-12-29 |
 | Versão beta 0.2 | Falas na voz do JNPC; o JNPC chama o jogador pelo nome que ele escolher; blocos de interação; saída com Ender Pearl visual; ver a bolsa e o estado do JNPC; debug no nome | Pedidos da Fase 5, depois do primeiro grande release |
 | Encontro entre JNPCs | Dois JNPCs se cruzam, conversam e dividem comida (troca sem duplicar; talvez só entre jogadores do mesmo time ou claim) | Tirado da Fase 6 em 2026-12-09; antes, uma análise de desempenho decide se é viável |
 | Presença na base | O JNPC "vive" na base quando o livro acaba (anda, fica perto da cama, olha a plantação), só visual | Tirado da Fase 6 em 2026-12-09; por enquanto o JNPC fica como está; liga com o "Stand By" e as tarefas cotidianas |
@@ -768,4 +780,5 @@ Mudanças já pedidas pelo autor, sem fase marcada.
 | Nomes traduzidos de estruturas e biomas | Nos registros (Diário, falas, radar, chat), estruturas e alguns biomas aparecem pelo ID ("village taiga", "shipwreck", "trail ruins"). Criar uma tabela de nomes por idioma (por exemplo, `shipwreck` → "Naufrágio"), por datapack ou arquivo de idioma, com o ID como reserva; estruturas de mods entram pelo mesmo arquivo. Hoje: `JournalBook.placeName` e `ExpeditionPlaces` (biomas já tentam a tradução do jogo; estruturas usam o ID) | Pedido na Fase 6 (evento 9, 2026-12-11) |
 | Fotos pré-determinadas dos lugares | O jogador desbloqueia o lugar pisando nele, como hoje, mas a expedição usa uma foto pronta do lugar, com loot table baseada na original, em vez da foto tirada do mundo | Pedido na Fase 6 (evento 7, 2026-12-11) |
 | Modo Desespero (nome a definir) | Em poucos casos (1 a cada 3 lutas entre um JNPC e um jogador real), o JNPC toma uma poção suspeita (só visual) e entra num modo de sobrevivência em que espera menos depois que a barra de ataque enche | Anotação do usuário na STORYLINE (2026-12-10) |
-| Aceitar dano para sobreviver | Jogadores reais aceitam levar uma parte do dano se isso os faz sobreviver a uma luta perigosa; analisar o risco de sobrevivência do JNPC na fuga e na espera depois dela | Anotação do usuário na STORYLINE (2026-12-10) |
+| Aceitar dano para sobreviver | **Em parte feito em 2026-12-29** (pular da beira quando compensa). Ideia original: Jogadores reais aceitam levar uma parte do dano se isso os faz sobreviver a uma luta perigosa; analisar o risco de sobrevivência do JNPC na fuga e na espera depois dela | Anotação do usuário na STORYLINE (2026-12-10) |
+| Luta ou fuga: conta completa | Hoje a chance de vencer só é calculada quando um **jogador** bate no JNPC, pela arma na mão dele e um inimigo por vez. Doze cenários e as soluções propostas estão no `PROXIMOS_PASSOS.md` ("Cenários de luta ou fuga"). Ordem sugerida: 2, 4, 5 e 6; depois 8, 10 e 11; por último 3, 7 e 9 | Adiado pelo usuário em 2026-12-29 |

@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,8 +39,8 @@ public record HomePoint(ServerLevel level, Vec3 position, float yaw) {
 	 * @return a base
 	 */
 	public static HomePoint of(ServerPlayer player) {
-		TeleportTransition transition = player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING);
-		return new HomePoint(transition.newLevel(), transition.position(), transition.yRot());
+		DimensionTransition transition = player.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+		return new HomePoint(transition.newLevel(), transition.pos(), transition.yRot());
 	}
 
 	/**

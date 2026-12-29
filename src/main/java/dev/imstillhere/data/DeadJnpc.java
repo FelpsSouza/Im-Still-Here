@@ -39,7 +39,8 @@ public record DeadJnpc(GameProfile profile, int modelCustomisation, HumanoidArm 
 	 * Codec: a "receita" para gravar a ficha em NBT e ler de volta. Os nomes dos campos são os do arquivo.
 	 */
 	public static final Codec<DeadJnpc> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			ExtraCodecs.STORED_GAME_PROFILE.forGetter(DeadJnpc::profile),
+			// 1.21.1: o perfil (UUID, nome e skin) fica num campo "profile" (a 26.1.2 tinha um formato "solto").
+			ExtraCodecs.GAME_PROFILE.fieldOf("profile").forGetter(DeadJnpc::profile),
 			Codec.INT.fieldOf("model_customisation").forGetter(DeadJnpc::modelCustomisation),
 			HumanoidArm.CODEC.fieldOf("main_hand").forGetter(DeadJnpc::mainHand),
 			GlobalPos.CODEC.fieldOf("death_pos").forGetter(DeadJnpc::deathPos),
@@ -73,11 +74,11 @@ public record DeadJnpc(GameProfile profile, int modelCustomisation, HumanoidArm 
 
 	/** @return o UUID do jogador */
 	public UUID uuid() {
-		return this.profile.id();
+		return this.profile.getId();
 	}
 
 	/** @return o nome do jogador */
 	public String name() {
-		return this.profile.name();
+		return this.profile.getName();
 	}
 }

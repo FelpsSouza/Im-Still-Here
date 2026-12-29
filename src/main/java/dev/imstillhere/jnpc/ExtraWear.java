@@ -7,7 +7,7 @@
  *
  * DOIS CAMINHOS:
  *  - AO VIVO (o JNPC é uma entidade no mundo): todo desgaste de item no jogo passa por
- *    ItemStack.processDurabilityChange, que o ItemStackWearMixin intercepta e manda para live(...).
+ *    ItemStack.hurtAndBreak (na conta do Inquebrável), que o ItemStackWearMixin intercepta e manda para live(...).
  *    Como cada golpe ou bloco gasta 1 ponto, "15% de 1" daria sempre zero se arredondássemos golpe a
  *    golpe. Por isso a fração vai sendo somada em cada item (o "acumulador"), e só quando passa de um
  *    ponto inteiro esse ponto é aplicado: 7 blocos x 0,15 = 1,05 → 1 ponto a mais no 7º bloco.
@@ -70,8 +70,8 @@ public final class ExtraWear {
 	}
 
 	/**
-	 * AO VIVO: o desgaste final de um uso de item. Chamado pelo ItemStackWearMixin no fim de
-	 * ItemStack.processDurabilityChange, com o desgaste que o jogo já calculou (depois do Inquebrável).
+	 * AO VIVO: o desgaste final de um uso de item. Chamado pelo ItemStackWearMixin dentro de
+	 * ItemStack.hurtAndBreak, com o desgaste que o jogo já calculou (depois do Inquebrável).
 	 *
 	 * @param owner  quem está usando o item (pode ser nulo)
 	 * @param stack  o item
