@@ -369,8 +369,14 @@ public class RaiderAvoidance {
 		// O perigo ainda vivo e à vista: continua observando (renova a espera), até o teto.
 		LivingEntity seen = this.lastThreat;
 		double watch = ImStillHereConfig.RAIDS_CHASED_FLEE_DISTANCE.get();
-		// JOGADOR: não renova (decisão do usuário, 2026-12-29). Parado até 60 s olhando para quem acabou de
-		// bater nele, o JNPC parecia confuso. Se apanhar de novo, o PlayerThreat decide de novo: fugir ou lutar.
+		// JOGADOR (decisão do usuário, 2026-12-29): espera longe até o medo passar (playerThreatUntil:
+		// combat.player_flee_seconds depois do último golpe), vendo o jogador ou não. Mais que isso, parado
+		// olhando para quem bateu nele, parecia confuso; menos (só os 5 s), ele voltava, via o jogador e fugia
+		// de novo, em ciclo. O activePlayerThreat, chamado neste mesmo tick, já esqueceu um medo vencido.
+		if (seen != null && seen == this.playerThreat && this.calmBudgetTicks > 0) {
+			this.calmTicks = Math.max(this.calmTicks, 1);
+			this.lastThreatPosition = seen.position();
+		}
 		if (seen != null && !(seen instanceof Player) && seen.isAlive() && !seen.isRemoved() && seen.level() == jnpc.level()
 				&& jnpc.distanceToSqr(seen) <= watch * watch && jnpc.hasLineOfSight(seen)) {
 			// Volta a contar a espera inteira: ela só corre a partir do momento em que o perigo some de vista
