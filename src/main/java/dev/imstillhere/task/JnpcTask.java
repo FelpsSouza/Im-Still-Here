@@ -76,20 +76,22 @@ public sealed interface JnpcTask permits JnpcTask.Patrol, JnpcTask.Follow, JnpcT
 	}
 
 	/**
-	 * "seguir &lt;jogador&gt;": acompanhar, defender e apoiar outro jogador.
+	 * "seguir &lt;jogador&gt; [pacifico]": acompanhar, defender e apoiar outro jogador.
 	 *
 	 * @param targetName nome do jogador como escrito no livro (comparado sem diferença de maiúsculas)
+	 * @param peaceful   {@code true} se a linha pediu o modo pacífico: o JNPC só ataca para proteger o
+	 *                   jogador seguido (ou a si mesmo), sem ajudar nos ataques dele
 	 */
-	record Follow(String targetName) implements JnpcTask {
+	record Follow(String targetName, boolean peaceful) implements JnpcTask {
 
 		/**
 		 * A linha como o JNPC a entendeu, para mostrar de volta ao jogador.
 		 *
-		 * @return por exemplo "seguir Bob"
+		 * @return por exemplo "seguir Bob" ou "seguir Bob pacifico"
 		 */
 		@Override
 		public String describe() {
-			return "seguir " + this.targetName;
+			return "seguir " + this.targetName + (this.peaceful ? " pacifico" : "");
 		}
 
 		/**

@@ -1024,7 +1024,7 @@ public class JnpcBrain {
 		// "switch" com "pattern matching": cada "case" já dá a tarefa com o tipo certo.
 		return switch (task) {
 			case JnpcTask.Patrol patrol -> new PatrolBehavior(patrol);
-			case JnpcTask.Follow follow -> FollowBehavior.tryStart(this, follow.targetName());
+			case JnpcTask.Follow follow -> FollowBehavior.tryStart(this, follow.targetName(), follow.peaceful());
 			case JnpcTask.Gather gather -> GatherBehavior.tryStart(this, gather);
 			case JnpcTask.Hunt hunt -> new HuntBehavior(hunt);
 			case JnpcTask.Expedition expedition -> ExpeditionBehavior.tryStart(this, index, expedition);

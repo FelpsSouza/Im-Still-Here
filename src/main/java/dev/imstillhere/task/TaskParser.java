@@ -8,12 +8,13 @@
  *  - linha com erro: avisada e ignorada; as outras valem;
  *  - raio da patrulha opcional (padrão da config); acima do máximo é reduzido, com aviso;
  *  - modo da patrulha opcional (pacifico ou ativo; peaceful ou active); sem ele, vale o padrão da config;
+ *  - seguir: modo pacífico opcional depois do nome ("ativo" também é aceito: é o comportamento normal);
  *  - minerar/coletar: alvo por apelido (TargetAliases) ou por tag com "#"; raio opcional no fim;
  *  - caçar: alvo opcional por apelido (HuntTargetAliases), tipo de entidade ou tag com "#"; raio
  *    opcional no fim (mesmo padrão e máximo do minerar/coletar).
  *
  * Exemplos válidos: "patrulhar", "patrulhar 16", "patrulhar ativo", "patrulhar 16 pacifico",
- * "patrol 20 active", "seguir Bob", "follow Bob", "minerar carvão 16", "coletar madeira",
+ * "patrol 20 active", "seguir Bob", "seguir Bob pacifico", "follow Bob", "minerar carvão 16", "coletar madeira",
  * "coletar carvalho escuro 20", "mine #c:ores/iron 16", "caçar", "caçar vaca 16", "hunt 20".
  *
  * CONEXÕES: usado pelo ToDoListBook (ao fechar o livro, para avisar erros; e ao criar o JNPC,
@@ -128,7 +129,7 @@ public final class TaskParser {
 					tasks.add(parseExpedition(words));
 				} else {
 					problems.add(where + ": tarefa desconhecida \"" + words[0]
-							+ "\". Use \"patrulhar [raio] [pacifico|ativo]\", \"seguir <jogador>\", "
+							+ "\". Use \"patrulhar [raio] [pacifico|ativo]\", \"seguir <jogador> [pacifico]\", "
 							+ "\"minerar <alvo> [raio]\", \"coletar <alvo> [raio]\", \"caçar [alvo] [raio]\" ou \"expedição <bioma|estrutura|desconhecida>\".");
 				}
 			}
@@ -179,7 +180,8 @@ public final class TaskParser {
 	}
 
 	/**
-	 * Lê "seguir &lt;jogador&gt;".
+	 * Lê "seguir &lt;jogador&gt; [pacifico]". O modo vem sempre depois do nome, para não confundir a
+	 * palavra com um jogador que se chame "pacifico".
 	 *
 	 * @param words     palavras da linha
 	 * @param where     "página X, linha Y"
@@ -189,9 +191,18 @@ public final class TaskParser {
 	 */
 	private static void parseFollow(String[] words, String where, @Nullable String ownerName,
 			List<JnpcTask> tasks, List<String> problems) {
-		if (words.length != 2) {
-			problems.add(where + ": use \"seguir <jogador>\", com o nome de um jogador.");
+		if (words.length < 2 || words.length > 3) {
+			problems.add(where + ": use \"seguir <jogador> [pacifico]\", com o nome de um jogador.");
 			return;
+		}
+		boolean peaceful = false;
+		if (words.length == 3) {
+			String mode = normalize(words[2]);
+			peaceful = PEACEFUL_WORDS.contains(mode);
+			if (!peaceful && !ACTIVE_WORDS.contains(mode)) {
+				problems.add(where + ": \"" + words[2] + "\" não é um modo do seguir. Use \"pacifico\" ou deixe só o nome do jogador.");
+				return;
+			}
 		}
 		String target = words[1];
 		if (!PLAYER_NAME.matcher(target).matches()) {
@@ -202,7 +213,7 @@ public final class TaskParser {
 			problems.add(where + ": o JNPC não pode seguir a si mesmo (ele é o próprio personagem do jogador).");
 			return;
 		}
-		tasks.add(new JnpcTask.Follow(target));
+		tasks.add(new JnpcTask.Follow(target, peaceful));
 	}
 
 	/**

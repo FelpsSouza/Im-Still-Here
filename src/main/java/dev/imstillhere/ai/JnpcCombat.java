@@ -6,7 +6,8 @@
  *  - autodefesa, em qualquer tarefa (inclusive parado): um mob hostil o machucou. Na patrulha
  *    pacífica (Fase 5), só contra quem atacou primeiro; dos outros monstros ele foge (RaiderAvoidance);
  *  - seguir: um mob hostil machucou o jogador seguido (com o JNPC a até follow.defend_range blocos
- *    dele), ou o jogador seguido está atacando um mob hostil (follow.assist_attack);
+ *    dele), ou o jogador seguido está atacando um mob hostil (follow.assist_attack; nunca no
+ *    seguir pacífico, que só protege);
  *  - patrulha ativa: um mob hostil (invasor) dentro do raio da patrulha;
  *  - caça (Fase 3, etapa 7b): o HuntWork escolhe um animal e chama startHunt. Qualquer outra luta
  *    (autodefesa, invasor) passa na frente da caça.
@@ -606,6 +607,9 @@ public class JnpcCombat {
 		if (player.tickCount - player.getLastHurtByMobTimestamp() <= REACT_WINDOW_TICKS && CombatTargets.isInitiativeTarget(attacker)) {
 			this.setTarget(attacker, Reason.DEFEND_TARGET);
 			return;
+		}
+		if (follow.isPeaceful()) {
+			return; // seguir pacífico: protege o jogador, mas não entra nas lutas que ele começa
 		}
 		LivingEntity victim = player.getLastHurtMob();
 		if (ImStillHereConfig.FOLLOW_ASSIST_ATTACK.get() && player.tickCount - player.getLastHurtMobTimestamp() <= REACT_WINDOW_TICKS

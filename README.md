@@ -39,7 +39,7 @@ patrulhar 16 ativo
 | Tarefa | Inglês | O que faz |
 |---|---|---|
 | `patrulhar [raio] [pacifico ou ativo]` | `patrol [radius] [peaceful or active]` | Anda em volta da base, dentro do raio (padrão 16 blocos), colhendo, replantando e cortando árvores. **Pacífico** evita a luta: foge de monstros e só enfrenta quem o atacou primeiro; **ativo** também caça e ataca monstros dentro do raio. Sem o modo, vale o padrão do servidor (ativo). |
-| `seguir <jogador>` | `follow <player>` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. |
+| `seguir <jogador> [pacifico]` | `follow <player> [peaceful]` | Anda atrás de um jogador, inclusive através de portais do Nether, e o defende. **Pacífico**: só ataca quem machucar o jogador (ou o próprio JNPC), sem ajudar nas lutas que o jogador começa. |
 | `minerar <alvo> [raio]` | `mine <target> [radius]` | Quebra os blocos do alvo em volta da base: `carvão`, `ferro`, `minérios`, `pedra`... ou uma tag com `#` (`#c:ores/iron`). Funciona com blocos de outros mods. |
 | `coletar <alvo> [raio]` | `collect <target> [radius]` | O mesmo que minerar, com nomes de "coleta": `madeira`, `carvalho`, `areia`... Só árvores naturais (casas de madeira ficam). |
 | `caçar [alvo] [raio]` | `hunt [target] [radius]` | Caça animais em volta da base: sem alvo, qualquer animal caçável; ou `vaca`, `porco`, `galinha`, `ovelha`, `coelho`, `coguvaca`, ou uma tag com `#`. |

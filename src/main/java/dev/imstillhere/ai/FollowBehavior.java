@@ -1,5 +1,5 @@
 /*
- * FollowBehavior.java: a tarefa "seguir <jogador>" (a parte de andar atrás do alvo e de portais).
+ * FollowBehavior.java: a tarefa "seguir <jogador> [pacifico]" (a parte de andar atrás do alvo e de portais).
  *
  * Regras (DESIGN.md, "Regras de patrulha e seguir"):
  *  - só começa com o alvo online, na mesma dimensão e a até follow.start_distance blocos;
@@ -16,6 +16,10 @@
  * PORTAIS DE OUTROS MODS: o mod não procura o portal do Nether pelo nome. Ele usa o bloco por onde o
  * alvo entrou (Entity.portalProcess, público na 26.1.2): qualquer bloco que implemente a interface
  * Portal do jogo serve, desde que a dimensão de destino esteja na lista permitida.
+ *
+ * MODO PACÍFICO (decisão do usuário, 2026-12-29): o JNPC não ataca por iniciativa própria. Ele só
+ * enfrenta quem machucou o jogador seguido (ou a ele mesmo) e não ajuda nos ataques do jogador. Aqui
+ * o modo só é guardado; quem o respeita é o JnpcCombat (acquireFollowTarget).
  *
  * A defesa do alvo fica em JnpcCombat e as poções em PotionSupport (rodam antes desta classe).
  * O prazo do "seguir" é a comida: quando ela acaba, o JnpcBrain troca esta tarefa pelo
@@ -63,6 +67,9 @@ public class FollowBehavior implements JnpcBehavior {
 	/** A tarefa do livro (nome do alvo). */
 	private final String targetName;
 
+	/** Modo pacífico: só defende, sem ajudar nos ataques do jogador seguido. */
+	private final boolean peaceful;
+
 	/** Estado atual. */
 	private State state = State.FOLLOWING;
 
@@ -79,9 +86,16 @@ public class FollowBehavior implements JnpcBehavior {
 	 * Cria o "seguir" (use {@link #tryStart}).
 	 *
 	 * @param targetName nome do alvo
+	 * @param peaceful   {@code true} no modo pacífico
 	 */
-	private FollowBehavior(String targetName) {
+	private FollowBehavior(String targetName, boolean peaceful) {
 		this.targetName = targetName;
+		this.peaceful = peaceful;
+	}
+
+	/** @return {@code true} se a linha do livro pediu o modo pacífico (lido pelo JnpcCombat) */
+	public boolean isPeaceful() {
+		return this.peaceful;
 	}
 
 	/**
@@ -89,9 +103,10 @@ public class FollowBehavior implements JnpcBehavior {
 	 *
 	 * @param brain      o cérebro
 	 * @param targetName nome do alvo
+	 * @param peaceful   {@code true} no modo pacífico
 	 * @return o comportamento, ou {@code null} se não pode começar agora
 	 */
-	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName) {
+	public static @Nullable FollowBehavior tryStart(JnpcBrain brain, String targetName, boolean peaceful) {
 		ServerPlayer target = findTarget(brain, targetName);
 		if (target == null || target.level() != brain.jnpc().level()) {
 			return null;
@@ -100,7 +115,7 @@ public class FollowBehavior implements JnpcBehavior {
 		if (target.distanceToSqr(brain.jnpc()) > maxDistance * maxDistance) {
 			return null;
 		}
-		return new FollowBehavior(targetName);
+		return new FollowBehavior(targetName, peaceful);
 	}
 
 	/**
