@@ -409,4 +409,35 @@ public class JnpcPlayer extends ServerPlayer {
 	public void resetStat(Stat<?> stat) {
 		// De propósito vazio (ver awardStat).
 	}
+
+	/**
+	 * O empurrão de um golpe (knockback). Chamado pelo jogo a cada golpe com empurrão.
+	 *
+	 * <p>Além do normal, liga a física até o JNPC tocar o chão ({@code settling}): parado e sem tarefa, ele
+	 * não roda a física, e o empurrão ficaria guardado sem mover nada.
+	 *
+	 * @param strength a força
+	 * @param x        a direção em X (de quem bate para trás)
+	 * @param z        a direção em Z
+	 */
+	@Override
+	public void knockback(double strength, double x, double z) {
+		super.knockback(strength, x, z);
+		this.settling = true;
+	}
+
+	/**
+	 * Não marca que a velocidade mudou por causa de um golpe. Chamado pelo jogo quando o JNPC é machucado.
+	 *
+	 * <p>POR QUE (defeito achado pelo usuário, 2026-12-29: o JNPC não era empurrado): quando um jogador acerta
+	 * outro jogador, o {@code Player.attack} olha esta marca ({@code hurtMarked}); com ela, manda o empurrão
+	 * para o computador da vítima e DESFAZ a velocidade no servidor, porque quem move um jogador real é o
+	 * cliente dele. O JNPC não tem cliente: o empurrão ia para lugar nenhum e sumia. Sem a marca, a velocidade
+	 * fica no servidor, que é quem move o JNPC. Os jogadores em volta veem o movimento pela posição, que o
+	 * jogo já envia sempre.
+	 */
+	@Override
+	protected void markHurt() {
+		// vazio de propósito (ver acima)
+	}
 }
