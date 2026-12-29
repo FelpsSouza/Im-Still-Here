@@ -484,7 +484,15 @@ public final class FarSimulation {
 			// Fase 6, evento 1 (situação B): o JNPC apareceu num Pedido de Socorro perto de um jogador e agora
 			// volta a ser dados NO LUGAR DE ANTES, com o perigo e o rendimento de lá (decisão do usuário). O
 			// lugar de verdade fica no .dat até ele voltar: a volta e o login usam a posição guardada.
-			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(restore.get().work());
+			// EXCEÇÃO: numa expedição, a anotação é refeita, porque a conta de antes do pedido já rendeu uma parte
+			// (blocos, animais e baús) e a guardada ainda tem o lugar cheio. Ela só usa a foto do lugar, então
+			// não importa onde o JNPC está agora.
+			WorkProfile work = restore.get().work();
+			dev.imstillhere.data.ExpeditionState expedition = jnpc.getData(dev.imstillhere.data.ModAttachments.EXPEDITION_STATE);
+			if (expedition.active() && expedition.line() == work.line()) {
+				work = ExpeditionPlaces.workProfile(jnpc, work.line());
+			}
+			far = record.withFar(restore.get().farPos(), now).withDanger(restore.get().danger()).withWork(work);
 			ImStillHere.LOGGER.info("JNPC of {} leaves the SOS spot and becomes data again at its previous place {}", jnpc.getScoreboardName(),
 					restore.get().farPos().pos().toShortString());
 		} else {

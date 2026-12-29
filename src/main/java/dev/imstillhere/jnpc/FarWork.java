@@ -183,6 +183,9 @@ public final class FarWork {
 	 */
 	private static Summary applyExpedition(ServerPlayer player, JnpcRecord record, WorkProfile work, long taskTicks) {
 		Map<ResourceLocation, Integer> done = new LinkedHashMap<>();
+		// Separados do "done" (que é só para o log e mistura tudo): o que a próxima conta vai descontar.
+		Map<ResourceLocation, Integer> minedNow = Map.of();
+		Map<ResourceLocation, Integer> huntedNow = Map.of();
 		int items = 0;
 		int xp = 0;
 		List<String> reasons = new ArrayList<>();
@@ -192,6 +195,7 @@ public final class FarWork {
 			items += blocks.items();
 			xp += blocks.xp();
 			reasons.add("blocks: " + blocks.reason());
+			minedNow = blocks.mined();
 		}
 		if (!work.animals().isEmpty()) {
 			Summary hunts = applyHunts(player, record, work, taskTicks);
@@ -199,7 +203,9 @@ public final class FarWork {
 			items += hunts.items();
 			xp += hunts.xp();
 			reasons.add("hunt: " + hunts.reason());
+			huntedNow = hunts.mined();
 		}
+		ExpeditionPlaces.markHarvested(player, minedNow, huntedNow);
 		if (!work.chests().isEmpty()) {
 			int rolls = Math.max(1, Math.round(work.reward()));
 			int chestItems = 0;

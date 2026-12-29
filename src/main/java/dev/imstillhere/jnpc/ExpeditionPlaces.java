@@ -845,7 +845,8 @@ public final class ExpeditionPlaces {
 	 * dificuldade e a recompensa do lugar. Terras desconhecidas com lugar sorteado do catálogo: o mesmo,
 	 * vezes expedition.unknown_difficulty_multiplier e expedition.unknown_reward_multiplier. Terras
 	 * desconhecidas sem lugar (catálogo vazio): nada anotado além da linha (as lutas de lá já rendem em
-	 * dobro, risk.unknown_reward_multiplier).
+	 * dobro, risk.unknown_reward_multiplier). O que já rendeu nesta expedição, antes de uma visita de um
+	 * jogador, é descontado.
 	 *
 	 * @param player o JNPC
 	 * @param line   a linha do livro
@@ -867,7 +868,37 @@ public final class ExpeditionPlaces {
 		}
 		long now = player.level().getServer().overworld().getGameTime();
 		List<WorkProfile.LootCount> chests = place.lootReadyAt() <= now ? place.chests() : List.of();
-		return new WorkProfile(line, place.blocks(), place.animals(), chests, difficulty, reward);
+		// Desconta o que já rendeu nesta expedição (ExpeditionState.withHarvested explica o porquê).
+		List<WorkProfile.BlockCount> blocks = new ArrayList<>();
+		for (WorkProfile.BlockCount entry : place.blocks()) {
+			int left = entry.count() - state.minedBlocks().getOrDefault(entry.block(), 0);
+			if (left > 0) {
+				blocks.add(new WorkProfile.BlockCount(entry.block(), left));
+			}
+		}
+		List<WorkProfile.AnimalCount> animals = new ArrayList<>();
+		for (WorkProfile.AnimalCount entry : place.animals()) {
+			int left = entry.count() - state.huntedAnimals().getOrDefault(entry.animal(), 0);
+			if (left > 0) {
+				animals.add(new WorkProfile.AnimalCount(entry.animal(), left));
+			}
+		}
+		return new WorkProfile(line, List.copyOf(blocks), List.copyOf(animals), chests, difficulty, reward);
+	}
+
+	/**
+	 * Anota na expedição em curso o que uma conta longe rendeu, para a próxima conta descontar (FarWork chama
+	 * isto no fim da conta da expedição).
+	 *
+	 * @param player  quem recebeu (o JNPC que voltou ou o jogador que entrou)
+	 * @param blocks  quantos blocos de cada tipo renderam
+	 * @param animals quantos animais de cada tipo renderam
+	 */
+	static void markHarvested(ServerPlayer player, Map<ResourceLocation, Integer> blocks, Map<ResourceLocation, Integer> animals) {
+		ExpeditionState state = player.getData(ModAttachments.EXPEDITION_STATE);
+		if (state.active() && !(blocks.isEmpty() && animals.isEmpty())) {
+			player.setData(ModAttachments.EXPEDITION_STATE, state.withHarvested(blocks, animals));
+		}
 	}
 
 	/**
