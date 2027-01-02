@@ -1,0 +1,6 @@
+{
+  "values": [
+    "minecraft:brush",
+    { "id": "#c:tools/brush", "required": false }
+  ]
+}
